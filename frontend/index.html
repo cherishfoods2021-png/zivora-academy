@@ -5,7 +5,9 @@
 @media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.students{grid-template-columns:1fr}.lower{grid-template-columns:1fr}.side{width:190px}}@media(max-width:600px){.shell{display:block}.side{width:100%;padding:15px}.nav{display:flex;gap:4px;overflow:auto;margin-top:13px}.nav button{white-space:nowrap;width:auto;margin:0;padding:8px 10px;font-size:11px}.sidefoot{display:none}.main{padding:20px 13px}.grid{gap:8px}.card{padding:13px}.h1{font-size:24px}.top{align-items:flex-start}.subjectgrid,.formgrid{grid-template-columns:1fr}.pill{font-size:10px}}
 .quizoptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:10px}.quizoptions .task{margin:0;cursor:pointer}.quizoptions input{accent-color:var(--green)}@media(max-width:700px){.quizoptions{grid-template-columns:1fr}}\n
 .tutorTranscript{min-height:180px;max-height:360px;overflow:auto;background:#f7f8f5;border:1px solid var(--line);border-radius:12px;padding:12px}.bubble{padding:10px 12px;border-radius:12px;margin:7px 0;max-width:88%;font-size:12px;white-space:pre-wrap}.tutorbubble{background:white;border:1px solid var(--line)}.childbubble{background:var(--mint);margin-left:auto}.tutorTranscript strong{font-size:10px;color:var(--green)}@media(max-width:700px){.tutorTranscript .bubble{max-width:100%}}
-</style></head><body><div class="shell"><aside class="side"><div class="brand">ZIVORA</div><div class="tag">ACADEMY · Learn with purpose</div><nav class="nav"><button class="active" data-view="overview">Overview</button><button data-view="students">Students</button><button data-view="studentspace">Student Space</button><button data-view="tutor">AI Tutor</button><button data-view="practice">Practice & Check</button><button data-view="pathway">Learning Path</button><button data-view="assessments">Assessments</button><button data-view="planner">Planner</button><button data-view="studio">AI Learning Studio</button><button data-view="resources">Resources</button><button data-view="reports">Reports & Backup</button></nav><div class="sidefoot">Academic Foundation<br>Mastery · AI · Life Skills<br><br>Family learning workspace</div></aside>
+
+.prefgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.prefoption{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12px;cursor:pointer}.prefoption:has(input:checked){background:var(--mint);border-color:#9bb9a8}.prefoption input{accent-color:var(--green);width:16px;height:16px}@media(max-width:650px){.prefgrid{grid-template-columns:1fr}}
+</style></head><body><div class="shell"><aside class="side"><div class="brand">ZIVORA</div><div class="tag">ACADEMY · Learn with purpose</div><nav class="nav"><button class="active" data-view="overview">Overview</button><button data-view="students">Students</button><button data-view="studentspace">Student Space</button><button data-view="tutor">AI Tutor</button><button data-view="personality">Learning Preferences</button><button data-view="practice">Practice & Check</button><button data-view="pathway">Learning Path</button><button data-view="assessments">Assessments</button><button data-view="planner">Planner</button><button data-view="studio">AI Learning Studio</button><button data-view="resources">Resources</button><button data-view="reports">Reports & Backup</button></nav><div class="sidefoot">Academic Foundation<br>Mastery · AI · Life Skills<br><br>Family learning workspace</div></aside>
 <main class="main"><div class="top"><div><div class="eyebrow">Parent workspace</div><h1 class="h1" id="pageTitle">Learning overview</h1><div class="date" id="todayDate">A calm, clear view of learning at Zivora.</div></div><div class="pill">● Family dashboard · Local demo</div></div>
 <section class="view active" id="overview"><div class="grid"><div class="card"><div class="statlabel">Students</div><div class="stat">3</div><div class="sub">Individual learning pathways</div></div><div class="card"><div class="statlabel">Learning areas</div><div class="stat">6</div><div class="sub">Across each pathway</div></div><div class="card"><div class="statlabel">Today's plan</div><div class="stat" id="doneCount">0 / 6</div><div class="sub">Activities completed</div></div><div class="card"><div class="statlabel">Assessment records</div><div class="stat" id="assessmentCount">0</div><div class="sub">Saved in this browser</div></div></div>
 <div class="section"><div class="sectionhead"><h2>Our learners</h2><button class="btn light" onclick="show('students')">View all students</button></div><div class="students" id="studentCards"></div></div>
@@ -51,7 +53,45 @@
 </section>
 
 
-<section class="view" id="tutor">
+
+<section class="view" id="personality">
+ <div class="card">
+  <div class="sectionhead"><h2>Learning personality & preferences</h2><span class="tagline">Version 9.0 · Learner voice</span></div>
+  <p class="empty">Help Zivora understand what makes learning enjoyable for each child. These preferences guide activity choices and presentation—not a fixed label or limit on what a child can learn.</p>
+  <label class="formlabel">Choose learner</label>
+  <select class="field" id="prefStudent" onchange="loadPreferences()"></select>
+ </div>
+ <div class="card section">
+  <div class="sectionhead"><h2>How do you enjoy learning?</h2><span class="sub">Choose as many as you like</span></div>
+  <div id="prefMethods" class="prefgrid">
+   <label class="prefoption"><input type="checkbox" value="Stories and real-life examples"> 📚 Stories and real-life examples</label>
+   <label class="prefoption"><input type="checkbox" value="Games and friendly challenges"> 🎮 Games and friendly challenges</label>
+   <label class="prefoption"><input type="checkbox" value="Puzzles and problem-solving"> 🧩 Puzzles and problem-solving</label>
+   <label class="prefoption"><input type="checkbox" value="Experiments and discovery"> 🔬 Experiments and discovery</label>
+   <label class="prefoption"><input type="checkbox" value="Talking things through"> 💬 Talking things through</label>
+   <label class="prefoption"><input type="checkbox" value="Pictures, diagrams and videos"> 🎨 Pictures, diagrams and videos</label>
+   <label class="prefoption"><input type="checkbox" value="Making and hands-on activities"> 🛠️ Making and hands-on activities</label>
+   <label class="prefoption"><input type="checkbox" value="Reading and independent exploration"> 📖 Reading and independent exploration</label>
+  </div>
+ </div>
+ <div class="card section">
+  <h2 style="font-size:15px;margin-top:0">Comfort and learning rhythm</h2>
+  <div class="formgrid">
+   <div><label class="formlabel">How do you prefer to learn?</label><select class="field" id="prefMode"><option value="A mix of different activities">A mix of different activities</option><option>Mostly by talking and listening</option><option>Mostly by reading and writing</option><option>Mostly by seeing examples</option><option>Mostly by trying things myself</option></select></div>
+   <div><label class="formlabel">Preferred session length</label><select class="field" id="prefLength"><option>10–15 minutes</option><option>15–20 minutes</option><option>20–30 minutes</option><option>Flexible, depending on the activity</option></select></div>
+   <div><label class="formlabel">Tutor interaction</label><select class="field" id="prefInteraction"><option>Friendly conversation and questions</option><option>Short instructions, then independent work</option><option>Step-by-step guidance</option><option>A mixture, depending on the task</option></select></div>
+   <div><label class="formlabel">Voice or text?</label><select class="field" id="prefVoice"><option>Both voice and text</option><option>Mostly voice</option><option>Mostly text</option></select></div>
+  </div>
+  <label class="formlabel">Topics and interests (optional)</label>
+  <input class="field" id="prefInterests" placeholder="e.g. space, animals, cooking, sports, stories…">
+  <label class="formlabel">What helps when something feels difficult?</label>
+  <select class="field" id="prefSupport"><option>Encouragement and a small hint</option><option>Another explanation with an example</option><option>A short break, then try again</option><option>Break the task into smaller steps</option><option>Let me try independently first</option></select>
+  <div class="formactions"><button class="btn" onclick="savePreferences()">Save preferences</button><button class="btn light" onclick="resetPreferences()">Reset this learner</button></div>
+  <div id="prefSaved" class="sub" style="margin-top:9px" aria-live="polite"></div>
+ </div>
+ <div class="note"><strong>Our principle:</strong> all children receive the same warm, friendly, encouraging tutor experience. Preferences help vary examples, activities and interaction. They are not permanent personality categories; children can change their answers whenever they like.</div>
+</section>
+\n<section class="view" id="tutor">
  <div class="card">
   <div class="sectionhead"><h2>Zivora AI Tutor</h2><span class="tagline">Version 8.0 · Voice + text prototype</span></div>
   <p class="empty">A friendly learning companion. Voice input and spoken playback use your browser; intelligent AI answers will activate after a secure backend is connected.</p>
@@ -133,7 +173,7 @@ document.getElementById('plannerRows').innerHTML=['Monday','Tuesday','Wednesday'
 document.getElementById('resourceGrid').innerHTML=resources.map(r=>`<div class="card subjectbox"><h3>${r[0]}</h3><p>${r[1]}</p><p style="margin-top:11px"><a href="${r[2]}" target="_blank" rel="noopener" style="color:var(--green);font-weight:650">Open resource ↗</a></p></div>`).join('');
 document.getElementById('aStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('studioStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('masterStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('spaceStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('quizStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} (age ${s.age})</option>`).join('');document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();renderMastery();}
 function updateTasks(){let n=0;activities.forEach((a,i)=>{let el=document.querySelectorAll('#tasks input')[i];if(el){localStorage['zivora-task-'+i]=el.checked?'1':'0';if(el.checked)n++;}});document.getElementById('doneCount').textContent=n+' / 6';}
-function show(id){if(id==='studentspace')renderStudentSpace();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('pageTitle').textContent={overview:'Learning overview',students:'Student profiles',assessments:'Assessment centre',planner:'Learning planner',resources:'Learning resources',reports:'Reports & backup',studentspace:'Student learning space',practice:'Practice & Check',pathway:'Personal learning pathway',tutor:'Zivora AI Tutor'}[id];if(id==='assessments')renderHistory();if(id==='studio')renderMastery();if(id==='practice'){initQuiz();renderQuizHistory();}if(id==='pathway'){initPathway();renderPathway();}if(id==='tutor'){initTutor();}if(id==='reports')renderReports();}
+function show(id){if(id==='studentspace')renderStudentSpace();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('pageTitle').textContent={overview:'Learning overview',students:'Student profiles',assessments:'Assessment centre',planner:'Learning planner',resources:'Learning resources',reports:'Reports & backup',studentspace:'Student learning space',practice:'Practice & Check',pathway:'Personal learning pathway',tutor:'Zivora AI Tutor',personality:'Learning Preferences'}[id];if(id==='assessments')renderHistory();if(id==='studio')renderMastery();if(id==='practice'){initQuiz();renderQuizHistory();}if(id==='pathway'){initPathway();renderPathway();}if(id==='tutor'){initTutor();}if(id==='personality'){initPreferences();}if(id==='reports')renderReports();}
 function openProfile(i){let s=learners[i],records=getRecords().filter(r=>r.student===s.name);let p=document.getElementById('profilePanel');p.classList.remove('hidden');p.innerHTML=`<div class="profilehead"><div class="avatar">${s.initial}</div><div><h2 style="margin:0">${s.name}</h2><span class="sub">Age ${s.age} · Learning profile</span></div></div><p class="empty">${s.focus}. Use assessment records to build this learner's pathway over time.</p><hr class="mutedline"><h3 style="font-size:14px">Recorded assessments (${records.length})</h3>${records.length?records.map(r=>`<div class="task"><span class="tasktext"><strong>${r.subject} · ${r.topic||r.type}</strong><small>${r.date} · ${r.type} · ${r.confidence}</small></span><b>${r.score===''?'—':r.score+'%'}</b></div>`).join(''):'<p class="empty">No assessment records yet.</p>'}<div class="formactions"><button class="btn" onclick="show('assessments');document.getElementById('aStudent').value='${i}'">Add assessment</button><button class="btn ghost" onclick="document.getElementById('profilePanel').classList.add('hidden')">Close profile</button></div>`;p.scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('assessmentForm').addEventListener('submit',e=>{e.preventDefault();let records=getRecords();records.unshift({id:Date.now(),student:learners[+document.getElementById('aStudent').value].name,subject:document.getElementById('aSubject').value,date:document.getElementById('aDate').value,score:document.getElementById('aScore').value,type:document.getElementById('aType').value,confidence:document.getElementById('aConfidence').value,topic:document.getElementById('aTopic').value.trim(),notes:document.getElementById('aNotes').value.trim()});localStorage.setItem('zivora-assessments',JSON.stringify(records));e.target.reset();document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();document.getElementById('assessmentCount').textContent=records.length;alert('Assessment saved in this browser.');});
 function renderHistory(){let r=getRecords();document.getElementById('assessmentCount').textContent=r.length;document.getElementById('assessmentHistory').innerHTML=r.length?`<table><thead><tr><th>Date</th><th>Student</th><th>Subject</th><th>Topic</th><th>Type</th><th>Score</th><th>Support</th><th></th></tr></thead><tbody>${r.map(x=>`<tr><td>${x.date}</td><td>${x.student}</td><td>${x.subject}</td><td>${escapeHtml(x.topic||'—')}</td><td>${x.type}</td><td>${x.score===''?'—':x.score+'%'}</td><td>${x.confidence}</td><td><button class="btn danger" onclick="deleteRecord(${x.id})">Delete</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No assessments recorded yet. Add the first assessment using the form above.</p>';}
@@ -389,7 +429,7 @@ function initTutor(){
 }
 function updateTutorStyle(){
  const s=learners[+(document.getElementById('tutorStudent').value||0)];
- document.getElementById('tutorStyleNote').textContent=`${s.name}'s tutor style: warm, friendly, encouraging and guided — the same familiar style used for all learners. We will adjust the depth and challenge of explanations to ${s.name}'s progress, not make the interaction more formal because of age.`;
+ const p=readPreferences()[s.name];const likes=p?.methods?.length?p.methods.join(', '):'a mix of stories, games, puzzles, conversation and hands-on discovery';document.getElementById('tutorStyleNote').textContent=`${s.name}'s tutor style: warm, friendly, encouraging and guided — the same familiar style used for all learners. Learning preferences: ${likes}. We will adjust the depth and challenge of explanations to ${s.name}'s progress, not make the interaction more formal because of age.`;
 }
 function toggleTutorMic(){
  if(!tutorRecognition){alert('Speech recognition is not available in this browser. You can still type, and supported browsers can read replies aloud.');return;}
@@ -412,4 +452,42 @@ function speakTutorLast(){
  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(tutorLastReply);u.lang='en-US';speechSynthesis.speak(u);
 }
 function stopTutorSpeech(){if('speechSynthesis'in window)speechSynthesis.cancel();}
+</script>
+
+<script>
+const PREF_KEY='zivora_learning_preferences_v1';
+function readPreferences(){try{return JSON.parse(localStorage.getItem(PREF_KEY)||'{}')}catch(e){return {}}}
+function initPreferences(){
+ const sel=document.getElementById('prefStudent');
+ if(sel&&!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ loadPreferences();
+}
+function loadPreferences(){
+ const learner=learners[+(document.getElementById('prefStudent').value||0)],data=readPreferences()[learner.name]||{};
+ document.querySelectorAll('#prefMethods input').forEach(el=>el.checked=(data.methods||[]).includes(el.value));
+ ['prefMode','prefLength','prefInteraction','prefVoice','prefSupport'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=data[id]||el.options[0].value;});
+ document.getElementById('prefInterests').value=data.interests||'';
+ document.getElementById('prefSaved').textContent=data.updated?'Saved preferences loaded. Last updated: '+data.updated:'No preferences saved yet. You can explore these together and update them anytime.';
+}
+function savePreferences(){
+ const learner=learners[+(document.getElementById('prefStudent').value||0)];
+ const all=readPreferences();
+ all[learner.name]={
+  methods:[...document.querySelectorAll('#prefMethods input:checked')].map(x=>x.value),
+  prefMode:document.getElementById('prefMode').value,
+  prefLength:document.getElementById('prefLength').value,
+  prefInteraction:document.getElementById('prefInteraction').value,
+  prefVoice:document.getElementById('prefVoice').value,
+  prefSupport:document.getElementById('prefSupport').value,
+  interests:document.getElementById('prefInterests').value.trim(),
+  updated:new Date().toLocaleDateString()
+ };
+ localStorage.setItem(PREF_KEY,JSON.stringify(all));
+ document.getElementById('prefSaved').textContent='Preferences saved on this device. You can change them anytime.';
+}
+function resetPreferences(){
+ const learner=learners[+(document.getElementById('prefStudent').value||0)],all=readPreferences();
+ delete all[learner.name];localStorage.setItem(PREF_KEY,JSON.stringify(all));loadPreferences();
+}
+
 </script>
