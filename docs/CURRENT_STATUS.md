@@ -34,8 +34,8 @@ Each of these stays **not done** until it has been tested against the real setup
 | Item | Where it stands |
 |---|---|
 | Backup and restore | **Done** (21 December 2026). The nightly workflow backed up the live database and its restore drill passed: every table's row count matched after restoring into an empty database (GitHub Actions run 50694073337). It runs every night at 02:30 Pakistan time, and encrypted backups are kept for 30 days. The Supabase free plan has no backups of its own, so this is the only backup. See `docs/BACKUP_AND_RESTORE.md`. |
-| Audit log of record changes | **Not done.** Records keep `assessed_by` and `updated_at`, but earlier values are not kept. |
-| Automatic tests on every PR | **Not done.** Tests are run by hand before each PR. |
+| Audit log of record changes | **Not done (built, not live).** Migration 011 logs every insert, update and delete on learner tables (who, when, which record, what changed), cannot be edited or deleted, and only guardians (for their own children) and admins can read it. It passes 15 database tests and the full browser test locally, but is not yet applied to the live database. Done once 011 is live and checked there. |
+| Automatic tests on every PR | **Not done (built, first run pending).** `.github/workflows/tests.yml` runs the unit, database security and browser tests on every PR. Done once it has run green on GitHub. |
 | Child-data consent and retention | **Not done.** There is no written consent, retention period or deletion process yet (see the open questions in `docs/DECISIONS.md`). |
 
 ## Not yet proven

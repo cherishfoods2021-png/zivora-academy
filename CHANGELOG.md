@@ -3,6 +3,7 @@
 Newest first. Each entry lists changes people will notice, then technical ones.
 
 ## Unreleased
+- Audit log (migration 011): every change to a learner's records is logged with who, when and what changed; the log cannot be edited or deleted. Parents can read the entries about their own children.
 - Automatic tests on every pull request (`.github/workflows/tests.yml`): unit, database security and browser tests.
 - Nightly backups are switched on. The first run backed up the live database and passed its restore drill.
 - Assessment guidelines added to the repository (`docs/ASSESSMENT_GUIDELINES.md`) as the source of truth.
