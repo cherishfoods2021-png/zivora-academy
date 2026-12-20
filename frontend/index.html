@@ -7,7 +7,7 @@
 .tutorTranscript{min-height:180px;max-height:360px;overflow:auto;background:#f7f8f5;border:1px solid var(--line);border-radius:12px;padding:12px}.bubble{padding:10px 12px;border-radius:12px;margin:7px 0;max-width:88%;font-size:12px;white-space:pre-wrap}.tutorbubble{background:white;border:1px solid var(--line)}.childbubble{background:var(--mint);margin-left:auto}.tutorTranscript strong{font-size:10px;color:var(--green)}@media(max-width:700px){.tutorTranscript .bubble{max-width:100%}}
 
 .prefgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.prefoption{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12px;cursor:pointer}.prefoption:has(input:checked){background:var(--mint);border-color:#9bb9a8}.prefoption input{accent-color:var(--green);width:16px;height:16px}@media(max-width:650px){.prefgrid{grid-template-columns:1fr}}
-</style></head><body><div class="shell"><aside class="side"><div class="brand">ZIVORA</div><div class="tag">ACADEMY · Learn with purpose</div><nav class="nav"><button class="active" data-view="overview">Overview</button><button data-view="students">Students</button><button data-view="parentportal">Parent Dashboard</button><button data-view="learnerportal">Student Portal</button><button data-view="studentspace">Student Space</button><button data-view="tutor">AI Tutor</button><button data-view="personality">Learning Preferences</button><button data-view="discovery">Discovery Centre</button><button data-view="engine">Learning Engine</button><button data-view="practice">Practice & Check</button><button data-view="pathway">Learning Path</button><button data-view="assessments">Assessments</button><button data-view="planner">Planner</button><button data-view="studio">AI Learning Studio</button><button data-view="resources">Resources</button><button data-view="reports">Reports & Backup</button><button data-view="academyhub">Academy Hub</button></nav><div class="sidefoot">Academic Foundation<br>Mastery · AI · Life Skills<br><br>Family learning workspace</div></aside>
+</style></head><body><div class="shell"><aside class="side"><div class="brand">ZIVORA</div><div class="tag">ACADEMY · Learn with purpose</div><nav class="nav"><button class="active" data-view="overview">Overview</button><button data-view="students">Students</button><button data-view="parentportal">Parent Dashboard</button><button data-view="learnerportal">Student Portal</button><button data-view="studentspace">Student Space</button><button data-view="tutor">AI Tutor</button><button data-view="personality">Learning Preferences</button><button data-view="discovery">Discovery Centre</button><button data-view="engine">Learning Engine</button><button data-view="practice">Practice & Check</button><button data-view="pathway">Learning Path</button><button data-view="assessments">Assessments</button><button data-view="planner">Planner</button><button data-view="studio">AI Learning Studio</button><button data-view="resources">Resources</button><button data-view="reports">Reports & Backup</button><button data-view="academyhub">Academy Hub</button><button data-view="pilot">Pilot & Feedback</button></nav><div class="sidefoot">Academic Foundation<br>Mastery · AI · Life Skills<br><br>Family learning workspace</div></aside>
 <main class="main"><div class="top"><div><div class="eyebrow">Parent workspace</div><h1 class="h1" id="pageTitle">Learning overview</h1><div class="date" id="todayDate">A calm, clear view of learning at Zivora.</div></div><div class="pill">● Family dashboard · Local demo</div></div>
 <section class="view active" id="overview"><div class="grid"><div class="card"><div class="statlabel">Students</div><div class="stat">3</div><div class="sub">Individual learning pathways</div></div><div class="card"><div class="statlabel">Learning areas</div><div class="stat">6</div><div class="sub">Across each pathway</div></div><div class="card"><div class="statlabel">Today's plan</div><div class="stat" id="doneCount">0 / 6</div><div class="sub">Activities completed</div></div><div class="card"><div class="statlabel">Assessment records</div><div class="stat" id="assessmentCount">0</div><div class="sub">Saved in this browser</div></div></div>
 <div class="section"><div class="sectionhead"><h2>Our learners</h2><button class="btn light" onclick="show('students')">View all students</button></div><div class="students" id="studentCards"></div></div>
@@ -346,6 +346,55 @@
  <div id="hubBackupStatus" class="note" style="margin-top:12px">Backup status will appear here.</div></div>
  <div class="card section"><div class="sectionhead"><h2>Release readiness</h2><span class="sub">What is ready and what remains</span></div><div id="hubReadiness"></div></div>
 </section>
+
+<section class="view" id="pilot">
+ <div class="card">
+  <div class="sectionhead"><h2>Family Pilot & Feedback</h2><span class="tagline">V20 · Learn by using</span></div>
+  <p class="empty">Use this space during the first 2–3 weeks of real family use. Keep sessions short, notice what helps each child learn, and record problems so improvements are based on evidence—not assumptions.</p>
+  <div class="grid" id="pilotStats"></div>
+ </div>
+ <div class="card section">
+  <div class="sectionhead"><h2>Learning session log</h2><span class="sub">A quick record after each session</span></div>
+  <form id="pilotSessionForm">
+   <div class="formgrid">
+    <label>Student<select id="pilotStudent"></select></label>
+    <label>Date<input id="pilotDate" type="date" required></label>
+    <label>Subject / activity<select id="pilotSubject"><option>Mathematics</option><option>English / Reading</option><option>Science</option><option>Logical Reasoning</option><option>Coding</option><option>Practical Life Skills</option><option>Discovery / Creative</option></select></label>
+    <label>Duration<select id="pilotDuration"><option>5–10 minutes</option><option>10–15 minutes</option><option>15–20 minutes</option><option>20–30 minutes</option><option>30+ minutes</option></select></label>
+    <label>Engagement<select id="pilotEngagement"><option>Highly engaged</option><option>Mostly engaged</option><option>Mixed</option><option>Not engaged</option></select></label>
+    <label>Understanding<select id="pilotUnderstanding"><option>Understood independently</option><option>Understood with a little help</option><option>Needed guided support</option><option>Not clear yet</option></select></label>
+    <label>Confidence<select id="pilotConfidence"><option>Confident</option><option>Growing confidence</option><option>Hesitant</option><option>Frustrated / tired</option></select></label>
+    <label>Next step<select id="pilotNext"><option>Move forward</option><option>Practise again</option><option>Explain another way</option><option>Take a break and revisit</option></select></label>
+   </div>
+   <label style="display:block;margin-top:12px">What worked / what did you notice?<textarea id="pilotNotes" rows="3" placeholder="A short observation is enough."></textarea></label>
+   <div class="formactions"><button class="btn" type="submit">Save session</button></div>
+  </form>
+ </div>
+ <div class="card section">
+  <div class="sectionhead"><h2>Session history</h2><button class="btn ghost" onclick="exportPilotData()">Export pilot records</button></div>
+  <div id="pilotHistory"><p class="empty">No pilot sessions recorded yet.</p></div>
+ </div>
+ <div class="card section">
+  <div class="sectionhead"><h2>Issue & improvement register</h2><span class="sub">Record friction while it is fresh</span></div>
+  <form id="pilotIssueForm">
+   <div class="formgrid">
+    <label>Area<select id="pilotIssueArea"><option>Navigation / usability</option><option>Student experience</option><option>Learning content</option><option>AI Tutor</option><option>Assessment / progress</option><option>Technical / device</option><option>Other</option></select></label>
+    <label>Priority<select id="pilotIssuePriority"><option>Low</option><option>Medium</option><option>High</option></select></label>
+    <label>Status<select id="pilotIssueStatus"><option>Open</option><option>Testing fix</option><option>Resolved</option><option>Won't fix / not needed</option></select></label>
+    <label>Who noticed?<select id="pilotIssueWho"><option>Parent</option><option>Mayeda</option><option>Hoorab</option><option>Anamta</option></select></label>
+   </div>
+   <label style="display:block;margin-top:12px">Issue or improvement idea<textarea id="pilotIssueText" rows="2" required placeholder="What happened? What would make it better?"></textarea></label>
+   <div class="formactions"><button class="btn" type="submit">Add to register</button></div>
+  </form>
+  <div id="pilotIssues" style="margin-top:14px"></div>
+ </div>
+ <div class="card section">
+  <div class="sectionhead"><h2>Family pilot checklist</h2><span class="sub">Tick when genuinely completed</span></div>
+  <div id="pilotChecklist"></div>
+  <p class="note" style="margin-top:12px">Privacy reminder: this version stores pilot notes in this browser only. It has no separate child logins or cloud sync. Keep notes respectful and avoid entering sensitive personal information.</p>
+ </div>
+</section>
+
 </main></div>
 <script>
 const learners=[{name:'Mayeda',age:12,initial:'M',status:'Mathematics assessment paused',focus:'Resume mathematics baseline assessment',subjects:['Mathematics','English','Science','Logical reasoning','Coding','Life skills']},{name:'Hoorab',age:9,initial:'H',status:'Mathematics assessment in progress',focus:'Continue mathematics baseline assessment',subjects:['Mathematics','English','Science','Logical reasoning','Coding','Life skills']},{name:'Anamta',age:7,initial:'A',status:'Baseline assessment pending',focus:'Begin age-appropriate baseline assessment',subjects:['Mathematics','English','Science','Logical reasoning','Coding','Life skills']}];
@@ -359,7 +408,7 @@ document.getElementById('plannerRows').innerHTML=['Monday','Tuesday','Wednesday'
 document.getElementById('resourceGrid').innerHTML=resources.map(r=>`<div class="card subjectbox"><h3>${r[0]}</h3><p>${r[1]}</p><p style="margin-top:11px"><a href="${r[2]}" target="_blank" rel="noopener" style="color:var(--green);font-weight:650">Open resource ↗</a></p></div>`).join('');
 document.getElementById('aStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('studioStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('masterStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('spaceStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('quizStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} (age ${s.age})</option>`).join('');document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();renderMastery();}
 function updateTasks(){let n=0;activities.forEach((a,i)=>{let el=document.querySelectorAll('#tasks input')[i];if(el){localStorage['zivora-task-'+i]=el.checked?'1':'0';if(el.checked)n++;}});document.getElementById('doneCount').textContent=n+' / 6';}
-function show(id){if(id==='studentspace')renderStudentSpace();if(id==='parentportal')renderParentPortal();if(id==='learnerportal')renderLearnerPortal();if(id==='academyhub')refreshAcademyHub();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('pageTitle').textContent={overview:'Learning overview',students:'Student profiles',assessments:'Assessment centre',planner:'Learning planner',resources:'Learning resources',reports:'Reports & backup',studentspace:'Student learning space',practice:'Practice & Check',pathway:'Personal learning pathway',tutor:'Zivora AI Tutor',personality:'Learning Preferences',discovery:'Discovery Centre',engine:'Individual Learning Engine',parentportal:'Parent Dashboard',learnerportal:'Student Portal',academyhub:'Academy Hub'}[id];if(id==='assessments'){renderHistory();initAssessmentInsight();}if(id==='studio')renderMastery();if(id==='practice'){initQuiz();renderQuizHistory();}if(id==='pathway'){initPathway();renderPathway();}if(id==='tutor'){initTutor();}if(id==='personality'){initPreferences();}if(id==='discovery'){initDiscovery();}if(id==='engine'){initLearningEngine();}if(id==='reports')renderReports();}
+function show(id){if(id==='pilot')renderPilot();if(id==='studentspace')renderStudentSpace();if(id==='parentportal')renderParentPortal();if(id==='learnerportal')renderLearnerPortal();if(id==='academyhub')refreshAcademyHub();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('pageTitle').textContent={overview:'Learning overview',students:'Student profiles',assessments:'Assessment centre',planner:'Learning planner',resources:'Learning resources',reports:'Reports & backup',studentspace:'Student learning space',practice:'Practice & Check',pathway:'Personal learning pathway',tutor:'Zivora AI Tutor',personality:'Learning Preferences',discovery:'Discovery Centre',engine:'Individual Learning Engine',parentportal:'Parent Dashboard',learnerportal:'Student Portal',academyhub:'Academy Hub',pilot:'Family Pilot & Feedback'}[id];if(id==='assessments'){renderHistory();initAssessmentInsight();}if(id==='studio')renderMastery();if(id==='practice'){initQuiz();renderQuizHistory();}if(id==='pathway'){initPathway();renderPathway();}if(id==='tutor'){initTutor();}if(id==='personality'){initPreferences();}if(id==='discovery'){initDiscovery();}if(id==='engine'){initLearningEngine();}if(id==='reports')renderReports();}
 function openProfile(i){let s=learners[i],records=getRecords().filter(r=>r.student===s.name);let p=document.getElementById('profilePanel');p.classList.remove('hidden');p.innerHTML=`<div class="profilehead"><div class="avatar">${s.initial}</div><div><h2 style="margin:0">${s.name}</h2><span class="sub">Age ${s.age} · Learning profile</span></div></div><p class="empty">${s.focus}. Use assessment records to build this learner's pathway over time.</p><hr class="mutedline"><h3 style="font-size:14px">Recorded assessments (${records.length})</h3>${records.length?records.map(r=>`<div class="task"><span class="tasktext"><strong>${r.subject} · ${r.topic||r.type}</strong><small>${r.date} · ${r.type} · ${r.confidence}</small></span><b>${r.score===''?'—':r.score+'%'}</b></div>`).join(''):'<p class="empty">No assessment records yet.</p>'}<div class="formactions"><button class="btn" onclick="show('assessments');document.getElementById('aStudent').value='${i}'">Add assessment</button><button class="btn ghost" onclick="document.getElementById('profilePanel').classList.add('hidden')">Close profile</button></div>`;p.scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('assessmentForm').addEventListener('submit',e=>{e.preventDefault();let records=getRecords();records.unshift({id:Date.now(),student:learners[+document.getElementById('aStudent').value].name,subject:document.getElementById('aSubject').value,date:document.getElementById('aDate').value,score:document.getElementById('aScore').value,type:document.getElementById('aType').value,confidence:document.getElementById('aConfidence').value,topic:document.getElementById('aTopic').value.trim(),notes:document.getElementById('aNotes').value.trim()});localStorage.setItem('zivora-assessments',JSON.stringify(records));e.target.reset();document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();document.getElementById('assessmentCount').textContent=records.length;alert('Assessment saved in this browser.');});
 function renderHistory(){let r=getRecords();document.getElementById('assessmentCount').textContent=r.length;document.getElementById('assessmentHistory').innerHTML=r.length?`<table><thead><tr><th>Date</th><th>Student</th><th>Subject</th><th>Topic</th><th>Type</th><th>Score</th><th>Support</th><th></th></tr></thead><tbody>${r.map(x=>`<tr><td>${x.date}</td><td>${x.student}</td><td>${x.subject}</td><td>${escapeHtml(x.topic||'—')}</td><td>${x.type}</td><td>${x.score===''?'—':x.score+'%'}</td><td>${x.confidence}</td><td><button class="btn danger" onclick="deleteRecord(${x.id})">Delete</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No assessments recorded yet. Add the first assessment using the form above.</p>';}
@@ -776,7 +825,56 @@ function generateAssessmentInsight(){
  document.getElementById('insightOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · age ${s.age} · ${escapeHtml(subject)} · ${escapeHtml(topic)}</strong><br>Observed challenge: ${escapeHtml(challengeLabel)}</div>${history}<h3 style="font-size:14px">Try these follow-up questions</h3><ol>${bank[challenge].map(q=>`<li style="margin:9px 0">${escapeHtml(q)}</li>`).join('')}</ol><h3 style="font-size:14px">Suggested teaching response</h3><p>${escapeHtml(strategies[challenge])}</p><p class="note">Ask one question at a time. Give thinking time. The goal is to understand the learner’s reasoning, not to test speed or label ability.</p>`;
 }
 
-</script></body></html>
+</script>
+<script>
+const PILOT_SESSION_KEY='zivora-pilot-sessions-v20';
+const PILOT_ISSUE_KEY='zivora-pilot-issues-v20';
+const PILOT_CHECK_KEY='zivora-pilot-checklist-v20';
+const pilotChecklistItems=[
+ 'Parent has opened the Academy Hub and reviewed the local-data limitation',
+ 'Each child has tried opening their Student Portal preview',
+ 'Each child has completed at least one short learning session',
+ 'Parent has recorded what felt easy and what felt confusing',
+ 'At least one learning preference has been checked with each child',
+ 'Family has tested the backup export and stored it safely',
+ 'Parent has reviewed the AI Tutor status and understands live AI needs deployment',
+ 'A short weekly review has identified one useful improvement'
+];
+function pilotRead(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return []}}
+function renderPilot(){
+ const s=document.getElementById('pilotStudent');
+ if(s && !s.options.length) s.innerHTML=learners.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('');
+ document.getElementById('pilotDate').value ||= new Date().toISOString().slice(0,10);
+ const sessions=pilotRead(PILOT_SESSION_KEY), issues=pilotRead(PILOT_ISSUE_KEY);
+ document.getElementById('pilotStats').innerHTML=[
+  ['Sessions logged',sessions.length],['Learners tried',new Set(sessions.map(x=>x.student)).size],['Open issues',issues.filter(x=>!['Resolved',"Won't fix / not needed"].includes(x.status)).length],['Checklist complete',pilotRead(PILOT_CHECK_KEY).filter(Boolean).length+' / '+pilotChecklistItems.length]
+ ].map(x=>`<div class="stat"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('');
+ document.getElementById('pilotHistory').innerHTML=sessions.length?`<table><thead><tr><th>Date</th><th>Student</th><th>Activity</th><th>Time</th><th>Engagement</th><th>Understanding</th><th>Next step</th><th></th></tr></thead><tbody>${sessions.map(x=>`<tr><td>${escapeHtml(x.date)}</td><td>${escapeHtml(x.student)}</td><td>${escapeHtml(x.subject)}</td><td>${escapeHtml(x.duration)}</td><td>${escapeHtml(x.engagement)}</td><td>${escapeHtml(x.understanding)}</td><td>${escapeHtml(x.next)}</td><td><button class="btn danger" onclick="deletePilotSession(${x.id})">Delete</button></td></tr>`).join('')}</tbody></table><div class="note" style="margin-top:10px">${sessions.slice(0,5).map(x=>`<p><strong>${escapeHtml(x.student)} · ${escapeHtml(x.date)}:</strong> ${escapeHtml(x.notes||'No extra note.')}</p>`).join('')}</div>`:'<p class="empty">No pilot sessions recorded yet.</p>';
+ document.getElementById('pilotIssues').innerHTML=issues.length?issues.map(x=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(x.area)} · ${escapeHtml(x.priority)} priority</strong><small>${escapeHtml(x.text)} · Noticed by ${escapeHtml(x.who)}</small></span><select aria-label="Issue status" onchange="updatePilotIssue(${x.id},this.value)">${['Open','Testing fix','Resolved',"Won't fix / not needed"].map(v=>`<option ${x.status===v?'selected':''}>${v}</option>`).join('')}</select><button class="btn danger" onclick="deletePilotIssue(${x.id})">Delete</button></div>`).join(''):'<p class="empty">No issues recorded. Add one when something needs attention.</p>';
+ const checks=pilotRead(PILOT_CHECK_KEY);
+ document.getElementById('pilotChecklist').innerHTML=pilotChecklistItems.map((x,i)=>`<label class="task"><input type="checkbox" ${checks[i]?'checked':''} onchange="togglePilotCheck(${i},this.checked)"><span class="tasktext"><strong>${escapeHtml(x)}</strong></span></label>`).join('');
+}
+document.getElementById('pilotSessionForm').addEventListener('submit',e=>{
+ e.preventDefault();const v=id=>document.getElementById(id).value;
+ const a=pilotRead(PILOT_SESSION_KEY);a.unshift({id:Date.now(),student:learners[+v('pilotStudent')].name,date:v('pilotDate'),subject:v('pilotSubject'),duration:v('pilotDuration'),engagement:v('pilotEngagement'),understanding:v('pilotUnderstanding'),confidence:v('pilotConfidence'),next:v('pilotNext'),notes:v('pilotNotes').trim()});
+ localStorage.setItem(PILOT_SESSION_KEY,JSON.stringify(a));document.getElementById('pilotNotes').value='';renderPilot();alert('Pilot session saved in this browser.');
+});
+document.getElementById('pilotIssueForm').addEventListener('submit',e=>{
+ e.preventDefault();const v=id=>document.getElementById(id).value;const a=pilotRead(PILOT_ISSUE_KEY);
+ a.unshift({id:Date.now(),area:v('pilotIssueArea'),priority:v('pilotIssuePriority'),status:v('pilotIssueStatus'),who:v('pilotIssueWho'),text:v('pilotIssueText').trim()});
+ localStorage.setItem(PILOT_ISSUE_KEY,JSON.stringify(a));document.getElementById('pilotIssueText').value='';renderPilot();
+});
+function togglePilotCheck(i,on){const a=pilotRead(PILOT_CHECK_KEY);a[i]=on;localStorage.setItem(PILOT_CHECK_KEY,JSON.stringify(a));renderPilot();}
+function updatePilotIssue(id,status){const a=pilotRead(PILOT_ISSUE_KEY);const x=a.find(z=>z.id===id);if(x){x.status=status;localStorage.setItem(PILOT_ISSUE_KEY,JSON.stringify(a));renderPilot();}}
+function deletePilotIssue(id){if(!confirm('Delete this issue?'))return;localStorage.setItem(PILOT_ISSUE_KEY,JSON.stringify(pilotRead(PILOT_ISSUE_KEY).filter(x=>x.id!==id)));renderPilot();}
+function deletePilotSession(id){if(!confirm('Delete this session record?'))return;localStorage.setItem(PILOT_SESSION_KEY,JSON.stringify(pilotRead(PILOT_SESSION_KEY).filter(x=>x.id!==id)));renderPilot();}
+function exportPilotData(){
+ const data={academy:'Zivora Academy',version:20,exportedAt:new Date().toISOString(),sessions:pilotRead(PILOT_SESSION_KEY),issues:pilotRead(PILOT_ISSUE_KEY),checklist:pilotRead(PILOT_CHECK_KEY)};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='zivora-v20-pilot-records.json';a.click();URL.revokeObjectURL(a.href);
+}
+</script>
+
+</body></html>
 
 <script>
 function initPathway(){
