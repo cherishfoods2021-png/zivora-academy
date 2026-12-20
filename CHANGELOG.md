@@ -3,6 +3,7 @@
 Newest first. Each entry lists changes people will notice, then technical ones.
 
 ## Unreleased
+- Draft data-protection plan (`docs/DATA_PROTECTION.md`) for the owner's decisions. AI calls ask OpenAI not to store responses (`store: false`).
 - Audit log (migration 011): every change to a learner's records is logged with who, when and what changed; the log cannot be edited or deleted. Parents can read the entries about their own children.
 - Automatic tests on every pull request (`.github/workflows/tests.yml`): unit, database security and browser tests.
 - Nightly backups are switched on. The first run backed up the live database and passed its restore drill.
