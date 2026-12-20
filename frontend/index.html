@@ -166,7 +166,19 @@
  </div>
  <div class="note">Important: recommendations are rule-based. They are generated from records saved in this browser; no live AI tutor or automatic sync is connected. If there is no evidence for a subject, the dashboard will suggest a short baseline check rather than assuming a weakness.</div>
 </section>
-\n<section class="view" id="assessments"><div class="lower"><div class="card"><div class="sectionhead"><h2>Record an assessment</h2><span class="tagline">Parent / educator entry</span></div><p class="empty">Save a diagnostic result, practice check or mastery assessment. Use notes to capture what the child could do independently and where support was needed.</p><form id="assessmentForm"><div class="formgrid"><div><label class="formlabel">Student</label><select class="field" id="aStudent" required></select></div><div><label class="formlabel">Subject</label><select class="field" id="aSubject"><option>Mathematics</option><option>English</option><option>Science</option><option>Logical reasoning</option><option>Coding</option><option>Practical life skills</option></select></div><div><label class="formlabel">Assessment date</label><input class="field" id="aDate" type="date" required></div><div><label class="formlabel">Score (%) — optional</label><input class="field" id="aScore" type="number" min="0" max="100" placeholder="Leave blank if not scored"></div><div><label class="formlabel">Assessment type</label><select class="field" id="aType"><option>Baseline diagnostic</option><option>Practice check</option><option>Mastery check</option><option>Project / practical</option></select></div><div><label class="formlabel">Confidence</label><select class="field" id="aConfidence"><option>Not recorded</option><option>Independent</option><option>Mostly independent</option><option>Needed some support</option><option>Needed significant support</option></select></div></div><label class="formlabel">Skills tested / topic</label><input class="field" id="aTopic" placeholder="e.g. Fractions, reading inference, plant life cycles"><label class="formlabel">Observations and next steps</label><textarea class="field" id="aNotes" rows="3" placeholder="What went well? What needs more practice?"></textarea><div class="formactions"><button class="btn" type="submit">Save assessment</button><button class="btn ghost" type="reset">Clear form</button></div></form></div><div class="card"><h2 style="font-size:16px;margin:0 0 10px">Assessment guidance</h2><div class="task"><span class="tasktext"><strong>1. Check understanding</strong><small>Ask the child to explain their thinking.</small></span></div><div class="task"><span class="tasktext"><strong>2. Record evidence</strong><small>Capture the topic, score if useful, and level of support.</small></span></div><div class="task"><span class="tasktext"><strong>3. Identify next step</strong><small>Reteach, practise, or move forward when secure.</small></span></div><div class="note">Mastery is not defined by a single score. Consider accuracy, explanation, retention and independent application.</div></div></div><div class="card section"><div class="sectionhead"><h2>Assessment history</h2><button class="btn ghost" onclick="exportAssessments()">Export CSV</button></div><div id="assessmentHistory" class="tablewrap"></div></div></section>
+\n<section class="view" id="assessments"><div class="lower"><div class="card"><div class="sectionhead"><h2>Record an assessment</h2><span class="tagline">Parent / educator entry</span></div><p class="empty">Save a diagnostic result, practice check or mastery assessment. Use notes to capture what the child could do independently and where support was needed.</p><form id="assessmentForm"><div class="formgrid"><div><label class="formlabel">Student</label><select class="field" id="aStudent" required></select></div><div><label class="formlabel">Subject</label><select class="field" id="aSubject"><option>Mathematics</option><option>English</option><option>Science</option><option>Logical reasoning</option><option>Coding</option><option>Practical life skills</option></select></div><div><label class="formlabel">Assessment date</label><input class="field" id="aDate" type="date" required></div><div><label class="formlabel">Score (%) — optional</label><input class="field" id="aScore" type="number" min="0" max="100" placeholder="Leave blank if not scored"></div><div><label class="formlabel">Assessment type</label><select class="field" id="aType"><option>Baseline diagnostic</option><option>Practice check</option><option>Mastery check</option><option>Project / practical</option></select></div><div><label class="formlabel">Confidence</label><select class="field" id="aConfidence"><option>Not recorded</option><option>Independent</option><option>Mostly independent</option><option>Needed some support</option><option>Needed significant support</option></select></div></div><label class="formlabel">Skills tested / topic</label><input class="field" id="aTopic" placeholder="e.g. Fractions, reading inference, plant life cycles"><label class="formlabel">Observations and next steps</label><textarea class="field" id="aNotes" rows="3" placeholder="What went well? What needs more practice?"></textarea><div class="formactions"><button class="btn" type="submit">Save assessment</button><button class="btn ghost" type="reset">Clear form</button></div></form></div>
+<div class="card">
+ <div class="sectionhead"><h2>Assessment Insight Lab</h2><span class="tagline">Turn observations into next questions</span></div>
+ <p class="empty">Use this after a short assessment. Select the kind of difficulty you observed to prepare a focused follow-up, rather than relying on the total score alone.</p>
+ <div class="formgrid">
+  <div><label class="formlabel">Learner</label><select class="field" id="insightStudent"></select></div>
+  <div><label class="formlabel">Subject</label><select class="field" id="insightSubject"><option>Mathematics</option><option>English</option><option>Science</option><option>Logical reasoning</option><option>Coding</option><option>Practical life skills</option></select></div>
+  <div><label class="formlabel">Topic / skill</label><input class="field" id="insightTopic" placeholder="e.g. multiplication, inference, habitats"></div>
+  <div><label class="formlabel">Observed challenge</label><select class="field" id="insightChallenge"><option value="concept">Does not yet understand the main concept</option><option value="steps">Understands idea but loses track of steps</option><option value="transfer">Can answer familiar questions but struggles with new examples</option><option value="language">May misunderstand the wording or vocabulary</option><option value="confidence">Knows some of it but lacks confidence</option><option value="careless">Makes occasional accuracy or checking errors</option></select></div>
+ </div>
+ <button class="btn" onclick="generateAssessmentInsight()">Generate follow-up questions</button>
+ <div id="insightOutput" class="section"></div>
+</div><div class="card"><h2 style="font-size:16px;margin:0 0 10px">Assessment guidance</h2><div class="task"><span class="tasktext"><strong>1. Check understanding</strong><small>Ask the child to explain their thinking.</small></span></div><div class="task"><span class="tasktext"><strong>2. Record evidence</strong><small>Capture the topic, score if useful, and level of support.</small></span></div><div class="task"><span class="tasktext"><strong>3. Identify next step</strong><small>Reteach, practise, or move forward when secure.</small></span></div><div class="note">Mastery is not defined by a single score. Consider accuracy, explanation, retention and independent application.</div></div></div><div class="card section"><div class="sectionhead"><h2>Assessment history</h2><button class="btn ghost" onclick="exportAssessments()">Export CSV</button></div><div id="assessmentHistory" class="tablewrap"></div></div></section>
 <section class="view" id="planner"><div class="card"><div class="sectionhead"><h2>Weekly learning rhythm</h2><span class="tagline">Editable starter plan</span></div><p class="empty">A flexible rhythm, not a fixed timetable. Adjust duration and difficulty to the learner's assessment results and energy.</p><div id="plannerRows"></div><div class="note">Suggested structure: focused academic blocks, short breaks, reading, movement, creative work and practical life skills.</div></div></section>
 <section class="view" id="studio">
 <div class="card"><div class="sectionhead"><h2>Personalised lesson builder</h2><span class="tagline">Prototype · guided lesson generator</span></div>
@@ -249,7 +261,7 @@ document.getElementById('plannerRows').innerHTML=['Monday','Tuesday','Wednesday'
 document.getElementById('resourceGrid').innerHTML=resources.map(r=>`<div class="card subjectbox"><h3>${r[0]}</h3><p>${r[1]}</p><p style="margin-top:11px"><a href="${r[2]}" target="_blank" rel="noopener" style="color:var(--green);font-weight:650">Open resource ↗</a></p></div>`).join('');
 document.getElementById('aStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('studioStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('masterStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('spaceStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('quizStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} (age ${s.age})</option>`).join('');document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();renderMastery();}
 function updateTasks(){let n=0;activities.forEach((a,i)=>{let el=document.querySelectorAll('#tasks input')[i];if(el){localStorage['zivora-task-'+i]=el.checked?'1':'0';if(el.checked)n++;}});document.getElementById('doneCount').textContent=n+' / 6';}
-function show(id){if(id==='studentspace')renderStudentSpace();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('pageTitle').textContent={overview:'Learning overview',students:'Student profiles',assessments:'Assessment centre',planner:'Learning planner',resources:'Learning resources',reports:'Reports & backup',studentspace:'Student learning space',practice:'Practice & Check',pathway:'Personal learning pathway',tutor:'Zivora AI Tutor',personality:'Learning Preferences',discovery:'Discovery Centre',engine:'Individual Learning Engine'}[id];if(id==='assessments')renderHistory();if(id==='studio')renderMastery();if(id==='practice'){initQuiz();renderQuizHistory();}if(id==='pathway'){initPathway();renderPathway();}if(id==='tutor'){initTutor();}if(id==='personality'){initPreferences();}if(id==='discovery'){initDiscovery();}if(id==='engine'){initLearningEngine();}if(id==='reports')renderReports();}
+function show(id){if(id==='studentspace')renderStudentSpace();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('pageTitle').textContent={overview:'Learning overview',students:'Student profiles',assessments:'Assessment centre',planner:'Learning planner',resources:'Learning resources',reports:'Reports & backup',studentspace:'Student learning space',practice:'Practice & Check',pathway:'Personal learning pathway',tutor:'Zivora AI Tutor',personality:'Learning Preferences',discovery:'Discovery Centre',engine:'Individual Learning Engine'}[id];if(id==='assessments'){renderHistory();initAssessmentInsight();}if(id==='studio')renderMastery();if(id==='practice'){initQuiz();renderQuizHistory();}if(id==='pathway'){initPathway();renderPathway();}if(id==='tutor'){initTutor();}if(id==='personality'){initPreferences();}if(id==='discovery'){initDiscovery();}if(id==='engine'){initLearningEngine();}if(id==='reports')renderReports();}
 function openProfile(i){let s=learners[i],records=getRecords().filter(r=>r.student===s.name);let p=document.getElementById('profilePanel');p.classList.remove('hidden');p.innerHTML=`<div class="profilehead"><div class="avatar">${s.initial}</div><div><h2 style="margin:0">${s.name}</h2><span class="sub">Age ${s.age} · Learning profile</span></div></div><p class="empty">${s.focus}. Use assessment records to build this learner's pathway over time.</p><hr class="mutedline"><h3 style="font-size:14px">Recorded assessments (${records.length})</h3>${records.length?records.map(r=>`<div class="task"><span class="tasktext"><strong>${r.subject} · ${r.topic||r.type}</strong><small>${r.date} · ${r.type} · ${r.confidence}</small></span><b>${r.score===''?'—':r.score+'%'}</b></div>`).join(''):'<p class="empty">No assessment records yet.</p>'}<div class="formactions"><button class="btn" onclick="show('assessments');document.getElementById('aStudent').value='${i}'">Add assessment</button><button class="btn ghost" onclick="document.getElementById('profilePanel').classList.add('hidden')">Close profile</button></div>`;p.scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('assessmentForm').addEventListener('submit',e=>{e.preventDefault();let records=getRecords();records.unshift({id:Date.now(),student:learners[+document.getElementById('aStudent').value].name,subject:document.getElementById('aSubject').value,date:document.getElementById('aDate').value,score:document.getElementById('aScore').value,type:document.getElementById('aType').value,confidence:document.getElementById('aConfidence').value,topic:document.getElementById('aTopic').value.trim(),notes:document.getElementById('aNotes').value.trim()});localStorage.setItem('zivora-assessments',JSON.stringify(records));e.target.reset();document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();document.getElementById('assessmentCount').textContent=records.length;alert('Assessment saved in this browser.');});
 function renderHistory(){let r=getRecords();document.getElementById('assessmentCount').textContent=r.length;document.getElementById('assessmentHistory').innerHTML=r.length?`<table><thead><tr><th>Date</th><th>Student</th><th>Subject</th><th>Topic</th><th>Type</th><th>Score</th><th>Support</th><th></th></tr></thead><tbody>${r.map(x=>`<tr><td>${x.date}</td><td>${x.student}</td><td>${x.subject}</td><td>${escapeHtml(x.topic||'—')}</td><td>${x.type}</td><td>${x.score===''?'—':x.score+'%'}</td><td>${x.confidence}</td><td><button class="btn danger" onclick="deleteRecord(${x.id})">Delete</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No assessments recorded yet. Add the first assessment using the form above.</p>';}
@@ -634,6 +646,38 @@ function renderTutorSessionHistory(){
  box.innerHTML=rows.length?rows.slice(0,8).map(x=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(x.topic)} · ${escapeHtml(x.date)}</strong><small>${escapeHtml(x.subject)} · ${escapeHtml(x.understanding)} · Next: ${escapeHtml(x.next)}<br>${escapeHtml(x.notes)}</small></span></div>`).join(''):'<p class="empty">No tutor sessions recorded for this learner yet.</p>';
 }
 
+
+function initAssessmentInsight(){
+ const sel=document.getElementById('insightStudent');if(!sel)return;
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+}
+function generateAssessmentInsight(){
+ const s=learners[+(document.getElementById('insightStudent').value||0)];
+ const subject=document.getElementById('insightSubject').value;
+ const topic=document.getElementById('insightTopic').value.trim()||subject.toLowerCase();
+ const challenge=document.getElementById('insightChallenge').value;
+ const bank={
+  concept:['Can you show or tell me what you think '+topic+' means?','Let’s look at one simple example together. What do you notice?','Can you make your own example or draw what is happening?'],
+  steps:['Which part feels clear, and where do you get stuck?','Let’s do the first step together. What should happen next?','Can you explain each step as you work through a similar example?'],
+  transfer:['Can you solve this familiar example and explain your method?','What is different about this new example?','Which part of the method still applies, and what needs to change?'],
+  language:['Can you tell me what the question is asking in your own words?','Which word or instruction feels unclear?','After we explain that word, can you try a similar question?'],
+  confidence:['Which part do you feel sure about?','Would you like a hint, a picture or an example to get started?','Can you try one small step and tell me how you decided?'],
+  careless:['Can you check your answer using a different method?','Which detail should we double-check?','Can you explain how you know your answer makes sense?']
+ };
+ const strategies={
+  concept:'Return to a concrete example, picture or real object. Teach one small idea, then ask the learner to explain it in their own words.',
+  steps:'Model the process slowly, make a short step list, and gradually remove prompts as the learner gains confidence.',
+  transfer:'Compare a familiar example with a new one. Ask what stays the same and what changes.',
+  language:'Clarify key vocabulary and ask the learner to paraphrase the instruction before attempting the task.',
+  confidence:'Lower the pressure. Offer a choice of starting point, a small hint and praise the thinking process rather than speed.',
+  careless:'Build a simple checking routine. Ask the learner to verify the answer and explain why it is reasonable.'
+ };
+ const challengeLabel=document.getElementById('insightChallenge').selectedOptions[0].textContent;
+ const latest=getRecords().filter(r=>r.student===s.name&&r.subject.toLowerCase()===subject.toLowerCase()).sort((a,b)=>(b.id||0)-(a.id||0))[0];
+ const history=latest?`<p class="sub">Latest saved assessment: ${escapeHtml(latest.topic||subject)}${latest.score!==''&&latest.score!=null?' · '+escapeHtml(String(latest.score))+'%':''}. Treat this as one piece of evidence, not a complete picture.</p>`:'<p class="sub">No saved assessment for this subject yet. Record observations after the follow-up.</p>';
+ document.getElementById('insightOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · age ${s.age} · ${escapeHtml(subject)} · ${escapeHtml(topic)}</strong><br>Observed challenge: ${escapeHtml(challengeLabel)}</div>${history}<h3 style="font-size:14px">Try these follow-up questions</h3><ol>${bank[challenge].map(q=>`<li style="margin:9px 0">${escapeHtml(q)}</li>`).join('')}</ol><h3 style="font-size:14px">Suggested teaching response</h3><p>${escapeHtml(strategies[challenge])}</p><p class="note">Ask one question at a time. Give thinking time. The goal is to understand the learner’s reasoning, not to test speed or label ability.</p>`;
+}
+
 </script></body></html>
 
 <script>
@@ -860,6 +904,38 @@ function renderTutorSessionHistory(){
  const s=learners[+(sel.value||0)];
  const rows=JSON.parse(localStorage.getItem(TUTOR_SESSION_KEY)||'[]').filter(x=>x.student===s.name);
  box.innerHTML=rows.length?rows.slice(0,8).map(x=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(x.topic)} · ${escapeHtml(x.date)}</strong><small>${escapeHtml(x.subject)} · ${escapeHtml(x.understanding)} · Next: ${escapeHtml(x.next)}<br>${escapeHtml(x.notes)}</small></span></div>`).join(''):'<p class="empty">No tutor sessions recorded for this learner yet.</p>';
+}
+
+
+function initAssessmentInsight(){
+ const sel=document.getElementById('insightStudent');if(!sel)return;
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+}
+function generateAssessmentInsight(){
+ const s=learners[+(document.getElementById('insightStudent').value||0)];
+ const subject=document.getElementById('insightSubject').value;
+ const topic=document.getElementById('insightTopic').value.trim()||subject.toLowerCase();
+ const challenge=document.getElementById('insightChallenge').value;
+ const bank={
+  concept:['Can you show or tell me what you think '+topic+' means?','Let’s look at one simple example together. What do you notice?','Can you make your own example or draw what is happening?'],
+  steps:['Which part feels clear, and where do you get stuck?','Let’s do the first step together. What should happen next?','Can you explain each step as you work through a similar example?'],
+  transfer:['Can you solve this familiar example and explain your method?','What is different about this new example?','Which part of the method still applies, and what needs to change?'],
+  language:['Can you tell me what the question is asking in your own words?','Which word or instruction feels unclear?','After we explain that word, can you try a similar question?'],
+  confidence:['Which part do you feel sure about?','Would you like a hint, a picture or an example to get started?','Can you try one small step and tell me how you decided?'],
+  careless:['Can you check your answer using a different method?','Which detail should we double-check?','Can you explain how you know your answer makes sense?']
+ };
+ const strategies={
+  concept:'Return to a concrete example, picture or real object. Teach one small idea, then ask the learner to explain it in their own words.',
+  steps:'Model the process slowly, make a short step list, and gradually remove prompts as the learner gains confidence.',
+  transfer:'Compare a familiar example with a new one. Ask what stays the same and what changes.',
+  language:'Clarify key vocabulary and ask the learner to paraphrase the instruction before attempting the task.',
+  confidence:'Lower the pressure. Offer a choice of starting point, a small hint and praise the thinking process rather than speed.',
+  careless:'Build a simple checking routine. Ask the learner to verify the answer and explain why it is reasonable.'
+ };
+ const challengeLabel=document.getElementById('insightChallenge').selectedOptions[0].textContent;
+ const latest=getRecords().filter(r=>r.student===s.name&&r.subject.toLowerCase()===subject.toLowerCase()).sort((a,b)=>(b.id||0)-(a.id||0))[0];
+ const history=latest?`<p class="sub">Latest saved assessment: ${escapeHtml(latest.topic||subject)}${latest.score!==''&&latest.score!=null?' · '+escapeHtml(String(latest.score))+'%':''}. Treat this as one piece of evidence, not a complete picture.</p>`:'<p class="sub">No saved assessment for this subject yet. Record observations after the follow-up.</p>';
+ document.getElementById('insightOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · age ${s.age} · ${escapeHtml(subject)} · ${escapeHtml(topic)}</strong><br>Observed challenge: ${escapeHtml(challengeLabel)}</div>${history}<h3 style="font-size:14px">Try these follow-up questions</h3><ol>${bank[challenge].map(q=>`<li style="margin:9px 0">${escapeHtml(q)}</li>`).join('')}</ol><h3 style="font-size:14px">Suggested teaching response</h3><p>${escapeHtml(strategies[challenge])}</p><p class="note">Ask one question at a time. Give thinking time. The goal is to understand the learner’s reasoning, not to test speed or label ability.</p>`;
 }
 
 </script>
@@ -1091,6 +1167,38 @@ function renderTutorSessionHistory(){
  box.innerHTML=rows.length?rows.slice(0,8).map(x=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(x.topic)} · ${escapeHtml(x.date)}</strong><small>${escapeHtml(x.subject)} · ${escapeHtml(x.understanding)} · Next: ${escapeHtml(x.next)}<br>${escapeHtml(x.notes)}</small></span></div>`).join(''):'<p class="empty">No tutor sessions recorded for this learner yet.</p>';
 }
 
+
+function initAssessmentInsight(){
+ const sel=document.getElementById('insightStudent');if(!sel)return;
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+}
+function generateAssessmentInsight(){
+ const s=learners[+(document.getElementById('insightStudent').value||0)];
+ const subject=document.getElementById('insightSubject').value;
+ const topic=document.getElementById('insightTopic').value.trim()||subject.toLowerCase();
+ const challenge=document.getElementById('insightChallenge').value;
+ const bank={
+  concept:['Can you show or tell me what you think '+topic+' means?','Let’s look at one simple example together. What do you notice?','Can you make your own example or draw what is happening?'],
+  steps:['Which part feels clear, and where do you get stuck?','Let’s do the first step together. What should happen next?','Can you explain each step as you work through a similar example?'],
+  transfer:['Can you solve this familiar example and explain your method?','What is different about this new example?','Which part of the method still applies, and what needs to change?'],
+  language:['Can you tell me what the question is asking in your own words?','Which word or instruction feels unclear?','After we explain that word, can you try a similar question?'],
+  confidence:['Which part do you feel sure about?','Would you like a hint, a picture or an example to get started?','Can you try one small step and tell me how you decided?'],
+  careless:['Can you check your answer using a different method?','Which detail should we double-check?','Can you explain how you know your answer makes sense?']
+ };
+ const strategies={
+  concept:'Return to a concrete example, picture or real object. Teach one small idea, then ask the learner to explain it in their own words.',
+  steps:'Model the process slowly, make a short step list, and gradually remove prompts as the learner gains confidence.',
+  transfer:'Compare a familiar example with a new one. Ask what stays the same and what changes.',
+  language:'Clarify key vocabulary and ask the learner to paraphrase the instruction before attempting the task.',
+  confidence:'Lower the pressure. Offer a choice of starting point, a small hint and praise the thinking process rather than speed.',
+  careless:'Build a simple checking routine. Ask the learner to verify the answer and explain why it is reasonable.'
+ };
+ const challengeLabel=document.getElementById('insightChallenge').selectedOptions[0].textContent;
+ const latest=getRecords().filter(r=>r.student===s.name&&r.subject.toLowerCase()===subject.toLowerCase()).sort((a,b)=>(b.id||0)-(a.id||0))[0];
+ const history=latest?`<p class="sub">Latest saved assessment: ${escapeHtml(latest.topic||subject)}${latest.score!==''&&latest.score!=null?' · '+escapeHtml(String(latest.score))+'%':''}. Treat this as one piece of evidence, not a complete picture.</p>`:'<p class="sub">No saved assessment for this subject yet. Record observations after the follow-up.</p>';
+ document.getElementById('insightOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · age ${s.age} · ${escapeHtml(subject)} · ${escapeHtml(topic)}</strong><br>Observed challenge: ${escapeHtml(challengeLabel)}</div>${history}<h3 style="font-size:14px">Try these follow-up questions</h3><ol>${bank[challenge].map(q=>`<li style="margin:9px 0">${escapeHtml(q)}</li>`).join('')}</ol><h3 style="font-size:14px">Suggested teaching response</h3><p>${escapeHtml(strategies[challenge])}</p><p class="note">Ask one question at a time. Give thinking time. The goal is to understand the learner’s reasoning, not to test speed or label ability.</p>`;
+}
+
 </script>
 
 <script>
@@ -1314,6 +1422,38 @@ function renderTutorSessionHistory(){
  const s=learners[+(sel.value||0)];
  const rows=JSON.parse(localStorage.getItem(TUTOR_SESSION_KEY)||'[]').filter(x=>x.student===s.name);
  box.innerHTML=rows.length?rows.slice(0,8).map(x=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(x.topic)} · ${escapeHtml(x.date)}</strong><small>${escapeHtml(x.subject)} · ${escapeHtml(x.understanding)} · Next: ${escapeHtml(x.next)}<br>${escapeHtml(x.notes)}</small></span></div>`).join(''):'<p class="empty">No tutor sessions recorded for this learner yet.</p>';
+}
+
+
+function initAssessmentInsight(){
+ const sel=document.getElementById('insightStudent');if(!sel)return;
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+}
+function generateAssessmentInsight(){
+ const s=learners[+(document.getElementById('insightStudent').value||0)];
+ const subject=document.getElementById('insightSubject').value;
+ const topic=document.getElementById('insightTopic').value.trim()||subject.toLowerCase();
+ const challenge=document.getElementById('insightChallenge').value;
+ const bank={
+  concept:['Can you show or tell me what you think '+topic+' means?','Let’s look at one simple example together. What do you notice?','Can you make your own example or draw what is happening?'],
+  steps:['Which part feels clear, and where do you get stuck?','Let’s do the first step together. What should happen next?','Can you explain each step as you work through a similar example?'],
+  transfer:['Can you solve this familiar example and explain your method?','What is different about this new example?','Which part of the method still applies, and what needs to change?'],
+  language:['Can you tell me what the question is asking in your own words?','Which word or instruction feels unclear?','After we explain that word, can you try a similar question?'],
+  confidence:['Which part do you feel sure about?','Would you like a hint, a picture or an example to get started?','Can you try one small step and tell me how you decided?'],
+  careless:['Can you check your answer using a different method?','Which detail should we double-check?','Can you explain how you know your answer makes sense?']
+ };
+ const strategies={
+  concept:'Return to a concrete example, picture or real object. Teach one small idea, then ask the learner to explain it in their own words.',
+  steps:'Model the process slowly, make a short step list, and gradually remove prompts as the learner gains confidence.',
+  transfer:'Compare a familiar example with a new one. Ask what stays the same and what changes.',
+  language:'Clarify key vocabulary and ask the learner to paraphrase the instruction before attempting the task.',
+  confidence:'Lower the pressure. Offer a choice of starting point, a small hint and praise the thinking process rather than speed.',
+  careless:'Build a simple checking routine. Ask the learner to verify the answer and explain why it is reasonable.'
+ };
+ const challengeLabel=document.getElementById('insightChallenge').selectedOptions[0].textContent;
+ const latest=getRecords().filter(r=>r.student===s.name&&r.subject.toLowerCase()===subject.toLowerCase()).sort((a,b)=>(b.id||0)-(a.id||0))[0];
+ const history=latest?`<p class="sub">Latest saved assessment: ${escapeHtml(latest.topic||subject)}${latest.score!==''&&latest.score!=null?' · '+escapeHtml(String(latest.score))+'%':''}. Treat this as one piece of evidence, not a complete picture.</p>`:'<p class="sub">No saved assessment for this subject yet. Record observations after the follow-up.</p>';
+ document.getElementById('insightOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · age ${s.age} · ${escapeHtml(subject)} · ${escapeHtml(topic)}</strong><br>Observed challenge: ${escapeHtml(challengeLabel)}</div>${history}<h3 style="font-size:14px">Try these follow-up questions</h3><ol>${bank[challenge].map(q=>`<li style="margin:9px 0">${escapeHtml(q)}</li>`).join('')}</ol><h3 style="font-size:14px">Suggested teaching response</h3><p>${escapeHtml(strategies[challenge])}</p><p class="note">Ask one question at a time. Give thinking time. The goal is to understand the learner’s reasoning, not to test speed or label ability.</p>`;
 }
 
 </script>
