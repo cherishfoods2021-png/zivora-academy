@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   startLevel, ageFrom, nextStep, outcomes, summarise, recordFor, cleanAnswer, localDay, LIMITS,
-  assessorInstructions, turnInput, TURN_SCHEMA
+  assessorInstructions, turnInput, TURN_SCHEMA, addUsage
 } from "./assessment-core.js";
 
 const it = (level, mark, n = 0) => ({ n, level, question: "q" + n, answers: ["a"], mark });
@@ -94,4 +94,13 @@ test("instructions keep results from the child and name the subject", () => {
   assert.match(text, /NEVER say or hint whether an answer was right or wrong/);
   assert.match(text, /Mathematics/);
   assert.deepEqual(TURN_SCHEMA.required.sort(), Object.keys(TURN_SCHEMA.properties).sort());
+});
+
+test("addUsage adds up OpenAI token counts and ignores bad values", () => {
+  const total = {};
+  addUsage(total, { input_tokens: 1000, input_tokens_details: { cached_tokens: 400 }, output_tokens: 300, output_tokens_details: { reasoning_tokens: 120 } });
+  addUsage(total, { input_tokens: 1200, output_tokens: 250 });
+  addUsage(total, undefined);
+  addUsage(total, { input_tokens: -5, output_tokens: "x" });
+  assert.deepEqual(total, { input: 2200, cached: 400, output: 550, reasoning: 120 });
 });

@@ -2,6 +2,7 @@
 // "JSON that matches this schema" through generateJson, so moving from
 // OpenAI to another provider means writing one more function here.
 import OpenAI from "openai";
+import { addUsage } from "./assessment-core.js";
 
 // OpenAI Responses API with structured output.
 export function openAiProvider({ apiKey, model, baseURL, client } = {}) {
@@ -9,7 +10,8 @@ export function openAiProvider({ apiKey, model, baseURL, client } = {}) {
   return {
     name: "openai",
     model,
-    async generateJson({ instructions, input, schemaName, schema, maxOutputTokens = 900 }) {
+    // `usage`, if given, is a running total that this call's token counts are added to.
+    async generateJson({ instructions, input, schemaName, schema, maxOutputTokens = 900, usage }) {
       const response = await openai.responses.create({
         model,
         instructions,
@@ -17,6 +19,7 @@ export function openAiProvider({ apiKey, model, baseURL, client } = {}) {
         max_output_tokens: maxOutputTokens,
         text: { format: { type: "json_schema", name: schemaName, schema, strict: true } }
       });
+      if (usage) addUsage(usage, response.usage);
       const text = response.output_text || "";
       try { return JSON.parse(text); }
       catch { throw new Error("The AI answer was not valid JSON."); }

@@ -93,17 +93,18 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
     const items = extra.items ?? row.items;
     const summary = summarise(items);
     let report = null, calls = (extra.ai_calls ?? row.ai_calls);
+    const usage = { ...(extra.usage ?? row.usage ?? {}) };
     if (summary.questions >= 3 && calls < LIMITS.maxAiCalls) {
       try {
         report = await ai.generateJson({
           instructions: reportInstructions(keyOf(row.subject), row.age_used),
-          input: reportInput(items, summary), schemaName: "zivora_report", schema: REPORT_SCHEMA, maxOutputTokens: 1200
+          input: reportInput(items, summary), schemaName: "zivora_report", schema: REPORT_SCHEMA, maxOutputTokens: 1200, usage
         });
         calls++;
       } catch (e) { console.error("Assessment report failed:", e?.message || e); }
     }
     const changes = {
-      ...extra, items, ai_calls: calls, status: "awaiting_review", end_reason: clip(reason, 200),
+      ...extra, items, ai_calls: calls, usage, status: "awaiting_review", end_reason: clip(reason, 200),
       finished_at: now().toISOString(), result: { summary, report }
     };
     const saved = await saveSession(row, changes);
@@ -150,9 +151,10 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       }
       const age = ageFrom(req.student.date_of_birth, now());
       const level = startLevel(age);
+      const usage = {};
       const first = await ai.generateJson({
         instructions: assessorInstructions(key, age), input: firstInput(level),
-        schemaName: "zivora_first_question", schema: FIRST_SCHEMA, maxOutputTokens: 600
+        schemaName: "zivora_first_question", schema: FIRST_SCHEMA, maxOutputTokens: 600, usage
       });
       const question = clip(first.question, 2000).trim();
       if (!question) throw new Error("No question came back.");
@@ -162,7 +164,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       ];
       const { data: created, error } = await adminClient.from("ai_assessments").insert({
         student_id: req.student.id, subject: subject.name, age_used: age, start_level: level, current_level: level,
-        items: [{ n: 1, level, question, answers: [], mark: null }], transcript, ai_calls: 1, ai_model: clip(ai.model || ai.name, 100)
+        items: [{ n: 1, level, question, answers: [], mark: null }], transcript, ai_calls: 1, usage, ai_model: clip(ai.model || ai.name, 100)
       }).select("*").single();
       if (error) {
         if (error.code === "23505") return res.status(409).json({ error: "This check-in has already started. Please try again." });
@@ -195,10 +197,11 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
         if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
         return res.json({ reply: goodbye, question: "", done: true });
       }
+      const usage = { ...(row.usage || {}) };
       const turn = await ai.generateJson({
         instructions: assessorInstructions(keyOf(row.subject), row.age_used),
         input: turnInput({ items, level: row.current_level, transcript }),
-        schemaName: "zivora_turn", schema: TURN_SCHEMA
+        schemaName: "zivora_turn", schema: TURN_SCHEMA, usage
       });
       const calls = row.ai_calls + 1;
       const reply = clip(turn.reply_to_child, 800).trim();
@@ -206,7 +209,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       if (turn.action === "stop_wellbeing") {
         const text = reply || "Let's stop here for today. Please talk to your parent about how you're feeling.";
         const saved = await finish(row, "stopped for wellbeing", {
-          items, ai_calls: calls, wellbeing_flag: clip(turn.wellbeing_note || "The child seemed upset.", 2000),
+          items, ai_calls: calls, usage, wellbeing_flag: clip(turn.wellbeing_note || "The child seemed upset.", 2000),
           transcript: [...transcript, { role: "assistant", text }]
         });
         if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
@@ -216,7 +219,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       // One probe per question; after that the AI must mark it.
       if (turn.action === "probe" && !current.probe && reply) {
         current.probe = reply;
-        const saved = await saveSession(row, { items, ai_calls: calls, transcript: [...transcript, { role: "assistant", text: reply }] });
+        const saved = await saveSession(row, { items, ai_calls: calls, usage, transcript: [...transcript, { role: "assistant", text: reply }] });
         if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
         return res.json({ reply: "", question: reply, done: false });
       }
@@ -229,13 +232,13 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       if (reply) said.push({ role: "assistant", text: reply });
 
       if (step.done || !question) {
-        const saved = await finish(row, step.done ? step.reason : "no next question", { items, ai_calls: calls, transcript: [...transcript, ...said], current_level: row.current_level });
+        const saved = await finish(row, step.done ? step.reason : "no next question", { items, ai_calls: calls, usage, transcript: [...transcript, ...said], current_level: row.current_level });
         if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
         return res.json({ reply: reply || "Thank you! That's all for today.", question: "", done: true });
       }
       items.push({ n: items.length + 1, level: step.level, question, answers: [], mark: null });
       said.push({ role: "assistant", text: question });
-      const saved = await saveSession(row, { items, ai_calls: calls, current_level: step.level, transcript: [...transcript, ...said] });
+      const saved = await saveSession(row, { items, ai_calls: calls, usage, current_level: step.level, transcript: [...transcript, ...said] });
       if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
       res.json({ reply, question, done: false });
     } catch (e) {
@@ -249,7 +252,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
   // Check-ins of the learners this user may see (Row Level Security decides).
   router.get("/review", requireUser, async (req, res) => {
     const { data, error } = await req.userDb.from("ai_assessments")
-      .select("id,student_id,subject,status,age_used,start_level,items,ai_calls,end_reason,wellbeing_flag,result,started_at,finished_at,reviewed_at,review_note,assessment_record_id")
+      .select("id,student_id,subject,status,age_used,start_level,items,ai_calls,usage,ai_model,end_reason,wellbeing_flag,result,started_at,finished_at,reviewed_at,review_note,assessment_record_id")
       .order("started_at", { ascending: false }).limit(100);
     if (error) return res.status(400).json({ error: "Could not load check-ins." });
     const { data: students } = await req.userDb.from("students").select("id,display_name,date_of_birth,profile_id").order("created_at");
@@ -294,16 +297,17 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
     const summary = summarise(items);
     if (!summary.questions) return res.status(400).json({ error: "No questions were answered, so there is nothing to approve. Mark it as seen instead." });
     let report = row.result?.report || null;
+    const usage = { ...(row.usage || {}) };
     if (edits && ai) {
       try {
         report = await ai.generateJson({
           instructions: reportInstructions(keyOf(row.subject), row.age_used),
-          input: reportInput(items, summary), schemaName: "zivora_report", schema: REPORT_SCHEMA, maxOutputTokens: 1200
+          input: reportInput(items, summary), schemaName: "zivora_report", schema: REPORT_SCHEMA, maxOutputTokens: 1200, usage
         });
       } catch (e) { console.error("Report rewrite failed:", e?.message || e); }
     }
     const { data: claimed } = await adminClient.from("ai_assessments")
-      .update({ status: "approved", items, result: { summary, report, marksChangedByTeacher: edits }, reviewed_by: req.user.id, reviewed_at: now().toISOString(), review_note: note || null })
+      .update({ status: "approved", items, usage, result: { summary, report, marksChangedByTeacher: edits }, reviewed_by: req.user.id, reviewed_at: now().toISOString(), review_note: note || null })
       .eq("id", row.id).eq("status", "awaiting_review").select("*");
     if (!claimed?.length) return res.status(409).json({ error: "This check-in has already been reviewed." });
     try {
