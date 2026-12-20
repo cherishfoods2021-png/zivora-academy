@@ -166,6 +166,10 @@
   </div>
  </div>
  <div class="grid section" id="discoveryCards"></div>
+ <div class="card section" id="smartMatch">
+  <div class="sectionhead"><h2>Suggested next activity</h2><span class="tagline">Personal learning match</span></div>
+  <div id="smartMatchBody" class="empty">Choose a learner to see a suggested activity.</div>
+ </div>
  <div class="card section" id="discoveryActivity">
   <h2 style="font-size:17px;margin-top:0">Pick an activity to begin</h2>
   <p class="empty">Activities are designed to take around 5–15 minutes. The same warm, encouraging learning style is used for every learner, with challenge adjusted by age.</p>
@@ -414,6 +418,7 @@ function refreshDiscovery(){
  ].filter(x=>area==='Surprise me'||x[0]===area);
  document.getElementById('discoveryCards').innerHTML=cards.map((c,n)=>`<div class="card subjectbox"><h3>${c[0]}</h3><p>${c[1]}</p><p class="sub">${c[2]}</p><button class="btn light" onclick="startDiscovery('${c[0]}')">Start activity</button></div>`).join('');
  renderDiscoveryHistory();
+ renderSmartMatch();
 }
 function startDiscovery(type){
  const i=+(document.getElementById('discoveryStudent').value||0),s=learners[i],age=s.age;
@@ -467,6 +472,25 @@ function renderDiscoveryHistory(){
  const student=learners[+(document.getElementById('discoveryStudent').value||0)].name;
  const rows=all.filter(x=>x.student===student);
  document.getElementById('discoveryHistory').innerHTML=rows.length?rows.slice(0,8).map(x=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(x.type)} · ${escapeHtml(x.date)}</strong><small>${escapeHtml(x.note)}</small></span></div>`).join(''):'<p class="empty">No discoveries recorded for this learner yet.</p>';
+}
+
+
+function renderSmartMatch(){
+ const box=document.getElementById('smartMatchBody'); if(!box)return;
+ const i=+(document.getElementById('discoveryStudent').value||0), learner=learners[i];
+ const prefs=(readPreferences()[learner.name]||{}), methods=prefs.methods||[];
+ const interests=(prefs.interests||'').trim();
+ const qs=getQuizResults().filter(x=>x.student===learner.name);
+ const recent=qs.slice().sort((a,b)=>(b.id||0)-(a.id||0))[0];
+ let type='Creative writing',reason='A flexible activity gives the learner room to express ideas and practise communication.';
+ if(methods.some(x=>/game|challenge/i.test(x))){type='Maths game';reason='This matches the learner’s preference for games and challenges.';}
+ else if(methods.some(x=>/experiment|hands-on/i.test(x))){type='Science explorer';reason='This matches the learner’s preference for experiments and hands-on learning.';}
+ else if(methods.some(x=>/puzzle/i.test(x))){type='Coding puzzle';reason='This matches the learner’s preference for puzzles and logical thinking.';}
+ else if(methods.some(x=>/story|reading/i.test(x))){type='Creative writing';reason='This matches the learner’s interest in stories and language.';}
+ if(recent && recent.score<60){type='Maths game';reason=`Recent ${recent.subject} practice was ${recent.score}%. A short, low-pressure challenge can help revisit the foundations.`;}
+ else if(recent && recent.score>=85){reason=`Recent ${recent.subject} practice was ${recent.score}%. Try an activity that encourages explanation and transfer of learning.`;}
+ if(interests)reason+=` Use examples connected to: ${interests}.`;
+ box.innerHTML=`<div class="sectionhead"><div><strong>${escapeHtml(type)}</strong><p class="sub">${escapeHtml(reason)}</p></div><button class="btn" onclick="startDiscovery('${type}')">Start suggested activity</button></div><p class="sub">This suggestion uses saved learning preferences and recent practice evidence where available. It is a simple rule-based match, not an AI diagnosis.</p>`;
 }
 
 </script></body></html>
@@ -584,6 +608,25 @@ function renderDiscoveryHistory(){
  document.getElementById('discoveryHistory').innerHTML=rows.length?rows.slice(0,8).map(x=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(x.type)} · ${escapeHtml(x.date)}</strong><small>${escapeHtml(x.note)}</small></span></div>`).join(''):'<p class="empty">No discoveries recorded for this learner yet.</p>';
 }
 
+
+function renderSmartMatch(){
+ const box=document.getElementById('smartMatchBody'); if(!box)return;
+ const i=+(document.getElementById('discoveryStudent').value||0), learner=learners[i];
+ const prefs=(readPreferences()[learner.name]||{}), methods=prefs.methods||[];
+ const interests=(prefs.interests||'').trim();
+ const qs=getQuizResults().filter(x=>x.student===learner.name);
+ const recent=qs.slice().sort((a,b)=>(b.id||0)-(a.id||0))[0];
+ let type='Creative writing',reason='A flexible activity gives the learner room to express ideas and practise communication.';
+ if(methods.some(x=>/game|challenge/i.test(x))){type='Maths game';reason='This matches the learner’s preference for games and challenges.';}
+ else if(methods.some(x=>/experiment|hands-on/i.test(x))){type='Science explorer';reason='This matches the learner’s preference for experiments and hands-on learning.';}
+ else if(methods.some(x=>/puzzle/i.test(x))){type='Coding puzzle';reason='This matches the learner’s preference for puzzles and logical thinking.';}
+ else if(methods.some(x=>/story|reading/i.test(x))){type='Creative writing';reason='This matches the learner’s interest in stories and language.';}
+ if(recent && recent.score<60){type='Maths game';reason=`Recent ${recent.subject} practice was ${recent.score}%. A short, low-pressure challenge can help revisit the foundations.`;}
+ else if(recent && recent.score>=85){reason=`Recent ${recent.subject} practice was ${recent.score}%. Try an activity that encourages explanation and transfer of learning.`;}
+ if(interests)reason+=` Use examples connected to: ${interests}.`;
+ box.innerHTML=`<div class="sectionhead"><div><strong>${escapeHtml(type)}</strong><p class="sub">${escapeHtml(reason)}</p></div><button class="btn" onclick="startDiscovery('${type}')">Start suggested activity</button></div><p class="sub">This suggestion uses saved learning preferences and recent practice evidence where available. It is a simple rule-based match, not an AI diagnosis.</p>`;
+}
+
 </script>
 
 <script>
@@ -699,6 +742,25 @@ function renderDiscoveryHistory(){
  document.getElementById('discoveryHistory').innerHTML=rows.length?rows.slice(0,8).map(x=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(x.type)} · ${escapeHtml(x.date)}</strong><small>${escapeHtml(x.note)}</small></span></div>`).join(''):'<p class="empty">No discoveries recorded for this learner yet.</p>';
 }
 
+
+function renderSmartMatch(){
+ const box=document.getElementById('smartMatchBody'); if(!box)return;
+ const i=+(document.getElementById('discoveryStudent').value||0), learner=learners[i];
+ const prefs=(readPreferences()[learner.name]||{}), methods=prefs.methods||[];
+ const interests=(prefs.interests||'').trim();
+ const qs=getQuizResults().filter(x=>x.student===learner.name);
+ const recent=qs.slice().sort((a,b)=>(b.id||0)-(a.id||0))[0];
+ let type='Creative writing',reason='A flexible activity gives the learner room to express ideas and practise communication.';
+ if(methods.some(x=>/game|challenge/i.test(x))){type='Maths game';reason='This matches the learner’s preference for games and challenges.';}
+ else if(methods.some(x=>/experiment|hands-on/i.test(x))){type='Science explorer';reason='This matches the learner’s preference for experiments and hands-on learning.';}
+ else if(methods.some(x=>/puzzle/i.test(x))){type='Coding puzzle';reason='This matches the learner’s preference for puzzles and logical thinking.';}
+ else if(methods.some(x=>/story|reading/i.test(x))){type='Creative writing';reason='This matches the learner’s interest in stories and language.';}
+ if(recent && recent.score<60){type='Maths game';reason=`Recent ${recent.subject} practice was ${recent.score}%. A short, low-pressure challenge can help revisit the foundations.`;}
+ else if(recent && recent.score>=85){reason=`Recent ${recent.subject} practice was ${recent.score}%. Try an activity that encourages explanation and transfer of learning.`;}
+ if(interests)reason+=` Use examples connected to: ${interests}.`;
+ box.innerHTML=`<div class="sectionhead"><div><strong>${escapeHtml(type)}</strong><p class="sub">${escapeHtml(reason)}</p></div><button class="btn" onclick="startDiscovery('${type}')">Start suggested activity</button></div><p class="sub">This suggestion uses saved learning preferences and recent practice evidence where available. It is a simple rule-based match, not an AI diagnosis.</p>`;
+}
+
 </script>
 
 <script>
@@ -809,6 +871,25 @@ function renderDiscoveryHistory(){
  const student=learners[+(document.getElementById('discoveryStudent').value||0)].name;
  const rows=all.filter(x=>x.student===student);
  document.getElementById('discoveryHistory').innerHTML=rows.length?rows.slice(0,8).map(x=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(x.type)} · ${escapeHtml(x.date)}</strong><small>${escapeHtml(x.note)}</small></span></div>`).join(''):'<p class="empty">No discoveries recorded for this learner yet.</p>';
+}
+
+
+function renderSmartMatch(){
+ const box=document.getElementById('smartMatchBody'); if(!box)return;
+ const i=+(document.getElementById('discoveryStudent').value||0), learner=learners[i];
+ const prefs=(readPreferences()[learner.name]||{}), methods=prefs.methods||[];
+ const interests=(prefs.interests||'').trim();
+ const qs=getQuizResults().filter(x=>x.student===learner.name);
+ const recent=qs.slice().sort((a,b)=>(b.id||0)-(a.id||0))[0];
+ let type='Creative writing',reason='A flexible activity gives the learner room to express ideas and practise communication.';
+ if(methods.some(x=>/game|challenge/i.test(x))){type='Maths game';reason='This matches the learner’s preference for games and challenges.';}
+ else if(methods.some(x=>/experiment|hands-on/i.test(x))){type='Science explorer';reason='This matches the learner’s preference for experiments and hands-on learning.';}
+ else if(methods.some(x=>/puzzle/i.test(x))){type='Coding puzzle';reason='This matches the learner’s preference for puzzles and logical thinking.';}
+ else if(methods.some(x=>/story|reading/i.test(x))){type='Creative writing';reason='This matches the learner’s interest in stories and language.';}
+ if(recent && recent.score<60){type='Maths game';reason=`Recent ${recent.subject} practice was ${recent.score}%. A short, low-pressure challenge can help revisit the foundations.`;}
+ else if(recent && recent.score>=85){reason=`Recent ${recent.subject} practice was ${recent.score}%. Try an activity that encourages explanation and transfer of learning.`;}
+ if(interests)reason+=` Use examples connected to: ${interests}.`;
+ box.innerHTML=`<div class="sectionhead"><div><strong>${escapeHtml(type)}</strong><p class="sub">${escapeHtml(reason)}</p></div><button class="btn" onclick="startDiscovery('${type}')">Start suggested activity</button></div><p class="sub">This suggestion uses saved learning preferences and recent practice evidence where available. It is a simple rule-based match, not an AI diagnosis.</p>`;
 }
 
 </script>
