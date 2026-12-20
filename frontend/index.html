@@ -7,7 +7,7 @@
 .tutorTranscript{min-height:180px;max-height:360px;overflow:auto;background:#f7f8f5;border:1px solid var(--line);border-radius:12px;padding:12px}.bubble{padding:10px 12px;border-radius:12px;margin:7px 0;max-width:88%;font-size:12px;white-space:pre-wrap}.tutorbubble{background:white;border:1px solid var(--line)}.childbubble{background:var(--mint);margin-left:auto}.tutorTranscript strong{font-size:10px;color:var(--green)}@media(max-width:700px){.tutorTranscript .bubble{max-width:100%}}
 
 .prefgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.prefoption{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12px;cursor:pointer}.prefoption:has(input:checked){background:var(--mint);border-color:#9bb9a8}.prefoption input{accent-color:var(--green);width:16px;height:16px}@media(max-width:650px){.prefgrid{grid-template-columns:1fr}}
-</style></head><body><div class="shell"><aside class="side"><div class="brand">ZIVORA</div><div class="tag">ACADEMY · Learn with purpose</div><nav class="nav"><button class="active" data-view="overview">Overview</button><button data-view="students">Students</button><button data-view="studentspace">Student Space</button><button data-view="tutor">AI Tutor</button><button data-view="personality">Learning Preferences</button><button data-view="discovery">Discovery Centre</button><button data-view="engine">Learning Engine</button><button data-view="practice">Practice & Check</button><button data-view="pathway">Learning Path</button><button data-view="assessments">Assessments</button><button data-view="planner">Planner</button><button data-view="studio">AI Learning Studio</button><button data-view="resources">Resources</button><button data-view="reports">Reports & Backup</button></nav><div class="sidefoot">Academic Foundation<br>Mastery · AI · Life Skills<br><br>Family learning workspace</div></aside>
+</style></head><body><div class="shell"><aside class="side"><div class="brand">ZIVORA</div><div class="tag">ACADEMY · Learn with purpose</div><nav class="nav"><button class="active" data-view="overview">Overview</button><button data-view="students">Students</button><button data-view="parentportal">Parent Dashboard</button><button data-view="learnerportal">Student Portal</button><button data-view="studentspace">Student Space</button><button data-view="tutor">AI Tutor</button><button data-view="personality">Learning Preferences</button><button data-view="discovery">Discovery Centre</button><button data-view="engine">Learning Engine</button><button data-view="practice">Practice & Check</button><button data-view="pathway">Learning Path</button><button data-view="assessments">Assessments</button><button data-view="planner">Planner</button><button data-view="studio">AI Learning Studio</button><button data-view="resources">Resources</button><button data-view="reports">Reports & Backup</button></nav><div class="sidefoot">Academic Foundation<br>Mastery · AI · Life Skills<br><br>Family learning workspace</div></aside>
 <main class="main"><div class="top"><div><div class="eyebrow">Parent workspace</div><h1 class="h1" id="pageTitle">Learning overview</h1><div class="date" id="todayDate">A calm, clear view of learning at Zivora.</div></div><div class="pill">● Family dashboard · Local demo</div></div>
 <section class="view active" id="overview"><div class="grid"><div class="card"><div class="statlabel">Students</div><div class="stat">3</div><div class="sub">Individual learning pathways</div></div><div class="card"><div class="statlabel">Learning areas</div><div class="stat">6</div><div class="sub">Across each pathway</div></div><div class="card"><div class="statlabel">Today's plan</div><div class="stat" id="doneCount">0 / 6</div><div class="sub">Activities completed</div></div><div class="card"><div class="statlabel">Assessment records</div><div class="stat" id="assessmentCount">0</div><div class="sub">Saved in this browser</div></div></div>
 <div class="section"><div class="sectionhead"><h2>Our learners</h2><button class="btn light" onclick="show('students')">View all students</button></div><div class="students" id="studentCards"></div></div>
@@ -93,7 +93,7 @@
 </section>
 \n<section class="view" id="tutor">
  <div class="card">
-  <div class="sectionhead"><h2>Zivora AI Tutor</h2><span class="tagline">Version 17.0 · Adaptive curriculum & mastery</span></div>
+  <div class="sectionhead"><h2>Zivora AI Tutor</h2><span class="tagline">Version 18.0 · Student & parent portals</span></div>
   <p class="empty">A friendly learning companion with a secure-backend connection point. The browser sends learning context to your own server; provider credentials must stay on that server, never inside this HTML file.</p>
   <div class="note" id="aiConnectionStatus" role="status">AI connection: checking configuration…</div>
   <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;font-size:12px">Connection settings</summary>
@@ -282,6 +282,59 @@
 <div class="card"><div class="sectionhead"><h2>Learning evidence by student</h2><button class="btn light" onclick="renderReports()">Refresh</button></div><div id="reportLearners"></div><div class="note">These summaries reflect only the records entered into Zivora. Missing records do not mean a child has not learned something. Use evidence and observations alongside scores.</div></div>
 <div class="card section"><h2 style="margin-top:0">Backup and restore</h2><p class="empty">Keep a copy of your learning records. Browser data can be lost if site data is cleared or you move to another device.</p><div class="formactions"><button class="btn" onclick="downloadBackup()">Download full backup (.json)</button><button class="btn light" onclick="document.getElementById('restoreFile').click()">Restore from backup</button><input id="restoreFile" type="file" accept="application/json,.json" class="hidden" onchange="restoreBackup(event)"></div><hr class="mutedline"><button class="btn ghost" onclick="exportAssessments()">Export assessments (.csv)</button></div>
 </section>
+
+<section class="view" id="parentportal">
+ <div class="grid">
+  <div class="card"><div class="statlabel">Learners</div><div class="stat" id="ppLearners">3</div><div class="sub">Individual profiles</div></div>
+  <div class="card"><div class="statlabel">Mastery skills</div><div class="stat" id="ppSkills">0</div><div class="sub">Recorded across learners</div></div>
+  <div class="card"><div class="statlabel">Assessment records</div><div class="stat" id="ppAssessments">0</div><div class="sub">Saved observations</div></div>
+  <div class="card"><div class="statlabel">Practice attempts</div><div class="stat" id="ppPractice">0</div><div class="sub">Recorded quiz attempts</div></div>
+ </div>
+ <div class="card section">
+  <div class="sectionhead"><h2>Family progress overview</h2><span class="tagline">Parent view</span></div>
+  <div id="ppLearnerCards" class="grid"></div>
+ </div>
+ <div class="card section">
+  <div class="sectionhead"><h2>Attention & next steps</h2><span class="sub">Review prompts, not automated judgements</span></div>
+  <div id="ppAttention"></div>
+ </div>
+ <div class="card section">
+  <div class="sectionhead"><h2>Family learning principles</h2></div>
+  <p>Academic Foundation · Mastery Learning · AI & Technology · Practical Life Skills</p>
+  <p class="sub">Use progress evidence to guide support. A completed activity is not automatically proof of mastery.</p>
+ </div>
+</section>
+<section class="view" id="learnerportal">
+ <div class="card">
+  <div class="sectionhead"><h2>My learning space</h2><span class="tagline">Student portal preview</span></div>
+  <label class="formlabel" for="lpLearner">Choose learner profile</label>
+  <select class="field" id="lpLearner" onchange="renderLearnerPortal()"></select>
+  <div id="lpWelcome" style="margin-top:14px"></div>
+ </div>
+ <div class="grid section">
+  <div class="card"><h3>Today's learning mission</h3><p class="sub">Choose a short activity. You can do it at your own pace.</p><div id="lpMission"></div></div>
+  <div class="card"><h3>My progress</h3><div id="lpProgress"></div></div>
+ </div>
+ <div class="card section">
+  <h2>My reflection</h2>
+  <label class="formlabel" for="lpFeeling">How did learning feel today?</label>
+  <select class="field" id="lpFeeling"><option>Curious and excited</option><option>Confident</option><option>A little challenging</option><option>I need help</option><option>Ready for a break</option></select>
+  <label class="formlabel" for="lpReflection" style="margin-top:10px">One thing I learned or want to ask</label>
+  <textarea class="field" id="lpReflection" rows="3" placeholder="Write or dictate your reflection…"></textarea>
+  <div class="formactions"><button class="btn" onclick="saveLearnerReflection()">Save reflection</button><button class="btn light" onclick="show('tutor')">Ask Zivora Tutor</button></div>
+  <div id="lpSaved" class="sub" style="margin-top:8px"></div>
+ </div>
+ <div class="card section">
+  <h2>Explore my learning tools</h2>
+  <div class="formactions">
+   <button class="btn light" onclick="show('practice')">Practice & Check</button>
+   <button class="btn light" onclick="show('discovery')">Discovery Centre</button>
+   <button class="btn light" onclick="show('pathway')">My Learning Path</button>
+   <button class="btn light" onclick="show('tutor')">AI Tutor</button>
+  </div>
+ </div>
+ <p class="sub">This is a family-use portal preview. It is not a separate authenticated child account yet.</p>
+</section>
 </main></div>
 <script>
 const learners=[{name:'Mayeda',age:12,initial:'M',status:'Mathematics assessment paused',focus:'Resume mathematics baseline assessment',subjects:['Mathematics','English','Science','Logical reasoning','Coding','Life skills']},{name:'Hoorab',age:9,initial:'H',status:'Mathematics assessment in progress',focus:'Continue mathematics baseline assessment',subjects:['Mathematics','English','Science','Logical reasoning','Coding','Life skills']},{name:'Anamta',age:7,initial:'A',status:'Baseline assessment pending',focus:'Begin age-appropriate baseline assessment',subjects:['Mathematics','English','Science','Logical reasoning','Coding','Life skills']}];
@@ -295,7 +348,7 @@ document.getElementById('plannerRows').innerHTML=['Monday','Tuesday','Wednesday'
 document.getElementById('resourceGrid').innerHTML=resources.map(r=>`<div class="card subjectbox"><h3>${r[0]}</h3><p>${r[1]}</p><p style="margin-top:11px"><a href="${r[2]}" target="_blank" rel="noopener" style="color:var(--green);font-weight:650">Open resource ↗</a></p></div>`).join('');
 document.getElementById('aStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('studioStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('masterStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('spaceStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('quizStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} (age ${s.age})</option>`).join('');document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();renderMastery();}
 function updateTasks(){let n=0;activities.forEach((a,i)=>{let el=document.querySelectorAll('#tasks input')[i];if(el){localStorage['zivora-task-'+i]=el.checked?'1':'0';if(el.checked)n++;}});document.getElementById('doneCount').textContent=n+' / 6';}
-function show(id){if(id==='studentspace')renderStudentSpace();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('pageTitle').textContent={overview:'Learning overview',students:'Student profiles',assessments:'Assessment centre',planner:'Learning planner',resources:'Learning resources',reports:'Reports & backup',studentspace:'Student learning space',practice:'Practice & Check',pathway:'Personal learning pathway',tutor:'Zivora AI Tutor',personality:'Learning Preferences',discovery:'Discovery Centre',engine:'Individual Learning Engine'}[id];if(id==='assessments'){renderHistory();initAssessmentInsight();}if(id==='studio')renderMastery();if(id==='practice'){initQuiz();renderQuizHistory();}if(id==='pathway'){initPathway();renderPathway();}if(id==='tutor'){initTutor();}if(id==='personality'){initPreferences();}if(id==='discovery'){initDiscovery();}if(id==='engine'){initLearningEngine();}if(id==='reports')renderReports();}
+function show(id){if(id==='studentspace')renderStudentSpace();if(id==='parentportal')renderParentPortal();if(id==='learnerportal')renderLearnerPortal();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('pageTitle').textContent={overview:'Learning overview',students:'Student profiles',assessments:'Assessment centre',planner:'Learning planner',resources:'Learning resources',reports:'Reports & backup',studentspace:'Student learning space',practice:'Practice & Check',pathway:'Personal learning pathway',tutor:'Zivora AI Tutor',personality:'Learning Preferences',discovery:'Discovery Centre',engine:'Individual Learning Engine',parentportal:'Parent Dashboard',learnerportal:'Student Portal'}[id];if(id==='assessments'){renderHistory();initAssessmentInsight();}if(id==='studio')renderMastery();if(id==='practice'){initQuiz();renderQuizHistory();}if(id==='pathway'){initPathway();renderPathway();}if(id==='tutor'){initTutor();}if(id==='personality'){initPreferences();}if(id==='discovery'){initDiscovery();}if(id==='engine'){initLearningEngine();}if(id==='reports')renderReports();}
 function openProfile(i){let s=learners[i],records=getRecords().filter(r=>r.student===s.name);let p=document.getElementById('profilePanel');p.classList.remove('hidden');p.innerHTML=`<div class="profilehead"><div class="avatar">${s.initial}</div><div><h2 style="margin:0">${s.name}</h2><span class="sub">Age ${s.age} · Learning profile</span></div></div><p class="empty">${s.focus}. Use assessment records to build this learner's pathway over time.</p><hr class="mutedline"><h3 style="font-size:14px">Recorded assessments (${records.length})</h3>${records.length?records.map(r=>`<div class="task"><span class="tasktext"><strong>${r.subject} · ${r.topic||r.type}</strong><small>${r.date} · ${r.type} · ${r.confidence}</small></span><b>${r.score===''?'—':r.score+'%'}</b></div>`).join(''):'<p class="empty">No assessment records yet.</p>'}<div class="formactions"><button class="btn" onclick="show('assessments');document.getElementById('aStudent').value='${i}'">Add assessment</button><button class="btn ghost" onclick="document.getElementById('profilePanel').classList.add('hidden')">Close profile</button></div>`;p.scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('assessmentForm').addEventListener('submit',e=>{e.preventDefault();let records=getRecords();records.unshift({id:Date.now(),student:learners[+document.getElementById('aStudent').value].name,subject:document.getElementById('aSubject').value,date:document.getElementById('aDate').value,score:document.getElementById('aScore').value,type:document.getElementById('aType').value,confidence:document.getElementById('aConfidence').value,topic:document.getElementById('aTopic').value.trim(),notes:document.getElementById('aNotes').value.trim()});localStorage.setItem('zivora-assessments',JSON.stringify(records));e.target.reset();document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();document.getElementById('assessmentCount').textContent=records.length;alert('Assessment saved in this browser.');});
 function renderHistory(){let r=getRecords();document.getElementById('assessmentCount').textContent=r.length;document.getElementById('assessmentHistory').innerHTML=r.length?`<table><thead><tr><th>Date</th><th>Student</th><th>Subject</th><th>Topic</th><th>Type</th><th>Score</th><th>Support</th><th></th></tr></thead><tbody>${r.map(x=>`<tr><td>${x.date}</td><td>${x.student}</td><td>${x.subject}</td><td>${escapeHtml(x.topic||'—')}</td><td>${x.type}</td><td>${x.score===''?'—':x.score+'%'}</td><td>${x.confidence}</td><td><button class="btn danger" onclick="deleteRecord(${x.id})">Delete</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No assessments recorded yet. Add the first assessment using the form above.</p>';}
@@ -754,7 +807,7 @@ function copyPathPlan(){
  if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>alert('Weekly focus copied.')).catch(()=>alert(text));}else alert(text);
 }
 
-const DISCOVERY_KEY='zivora-discovery-journal-v1';
+
 function initDiscovery(){
  const sel=document.getElementById('discoveryStudent');
  if(!sel.options.length) sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
@@ -901,7 +954,7 @@ function copyLearningPlan(){
 }
 
 
-const TUTOR_SESSION_KEY='zivora-tutor-sessions-v1';
+
 function beginGuidedLesson(){
  const i=+(document.getElementById('tutorStudent').value||0),s=learners[i];
  const subject=document.getElementById('tutorSubject').value;
@@ -1087,7 +1140,7 @@ function speakTutorLast(){
 }
 function stopTutorSpeech(){if('speechSynthesis'in window)speechSynthesis.cancel();}
 
-const DISCOVERY_KEY='zivora-discovery-journal-v1';
+
 function initDiscovery(){
  const sel=document.getElementById('discoveryStudent');
  if(!sel.options.length) sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
@@ -1234,7 +1287,7 @@ function copyLearningPlan(){
 }
 
 
-const TUTOR_SESSION_KEY='zivora-tutor-sessions-v1';
+
 function beginGuidedLesson(){
  const i=+(document.getElementById('tutorStudent').value||0),s=learners[i];
  const subject=document.getElementById('tutorSubject').value;
@@ -1344,7 +1397,7 @@ function resetPreferences(){
 }
 
 
-const DISCOVERY_KEY='zivora-discovery-journal-v1';
+
 function initDiscovery(){
  const sel=document.getElementById('discoveryStudent');
  if(!sel.options.length) sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
@@ -1491,7 +1544,7 @@ function copyLearningPlan(){
 }
 
 
-const TUTOR_SESSION_KEY='zivora-tutor-sessions-v1';
+
 function beginGuidedLesson(){
  const i=+(document.getElementById('tutorStudent').value||0),s=learners[i];
  const subject=document.getElementById('tutorSubject').value;
@@ -1624,4 +1677,76 @@ function suggestCurriculumNextStep(){
 
 
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',initCurriculum);}else{initCurriculum();}
+
+const LEARNER_REFLECTION_KEY='zivora-learner-reflections-v18';
+function getRows(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return []}}
+function initPortals(){
+ const sel=document.getElementById('lpLearner');if(sel){
+  sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)}</option>`).join('');
+ }
+ renderParentPortal();renderLearnerPortal();
+}
+function renderParentPortal(){
+ const assessments=getRows('zivora-assessments');
+ const curriculum=getRows('zivora-curriculum-v17');
+ const practice=getRows('zivora-quiz-history');
+ const tutor=getRows('zivora-tutor-sessions-v1');
+ const put=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
+ put('ppLearners',learners.length);put('ppSkills',curriculum.length);put('ppAssessments',assessments.length);put('ppPractice',practice.length);
+ const cards=document.getElementById('ppLearnerCards');
+ if(cards)cards.innerHTML=learners.map(s=>{
+  const skills=curriculum.filter(x=>x.student===s.name),secure=skills.filter(x=>x.stage==='Secure').length;
+  const assess=assessments.filter(x=>x.student===s.name).length;
+  const attempts=practice.filter(x=>x.student===s.name).length;
+  const reflection=getRows(LEARNER_REFLECTION_KEY).filter(x=>x.student===s.name)[0];
+  return `<div class="mini"><h3>${escapeHtml(s.name)} <small>· Age ${s.age}</small></h3><p>${escapeHtml(s.status)}</p><strong>${secure} / ${skills.length}</strong><span>skills marked Secure</span><p class="sub">${assess} assessment records · ${attempts} practice attempts</p>${reflection?`<p class="sub">Latest reflection: ${escapeHtml(reflection.feeling)}</p>`:''}<button class="btn light" onclick="openLearnerInPortal('${s.name}')">View learner portal</button></div>`;
+ }).join('');
+ const attention=document.getElementById('ppAttention');
+ const due=curriculum.filter(x=>x.reviewDate&&x.reviewDate<=new Date().toISOString().slice(0,10)&&x.stage!=='Secure');
+ const pending=learners.filter(s=>!curriculum.some(x=>x.student===s.name));
+ const noAssess=learners.filter(s=>!assessments.some(x=>x.student===s.name));
+ let bits=[];
+ if(due.length)bits.push(`<p><strong>Reviews due:</strong> ${due.map(x=>escapeHtml(x.student+' — '+x.skill)).join('; ')}</p>`);
+ if(pending.length)bits.push(`<p><strong>No mastery-map entries yet:</strong> ${pending.map(x=>escapeHtml(x.name)).join(', ')}</p>`);
+ if(noAssess.length)bits.push(`<p><strong>Assessment evidence to build:</strong> ${noAssess.map(x=>escapeHtml(x.name)).join(', ')}</p>`);
+ if(!bits.length)bits.push('<p>No urgent review prompts found in the saved records. Continue short, regular learning check-ins.</p>');
+ if(attention)attention.innerHTML=bits.join('');
+}
+function openLearnerInPortal(name){
+ const i=learners.findIndex(s=>s.name===name);if(i>=0)document.getElementById('lpLearner').value=i;
+ show('learnerportal');
+}
+function renderLearnerPortal(){
+ const sel=document.getElementById('lpLearner');if(!sel)return;
+ const s=learners[+(sel.value||0)];
+ const skills=getRows('zivora-curriculum-v17').filter(x=>x.student===s.name);
+ const secure=skills.filter(x=>x.stage==='Secure').length;
+ const reflection=getRows(LEARNER_REFLECTION_KEY).find(x=>x.student===s.name);
+ document.getElementById('lpWelcome').innerHTML=`<h2>Hello, ${escapeHtml(s.name)}! 🌟</h2><p>Welcome back. Let's make today a good learning day. You can ask questions, take breaks and learn one step at a time.</p>`;
+ const mission=document.getElementById('lpMission');
+ const choices=[
+  ['Mathematics','Try one short maths challenge and explain how you solved it.','practice'],
+  ['English','Read a short passage and tell someone the main idea.','resources'],
+  ['Science','Observe something around you and write one question about it.','discovery'],
+  ['Technology','Try a small coding puzzle or explain a step-by-step process.','discovery'],
+  ['Life Skills','Choose one helpful task and reflect on what you learned.','discovery']
+ ];
+ const day=Math.floor(Date.now()/86400000),m=choices[(day+(s.age||0))%choices.length];
+ mission.innerHTML=`<div class="mini"><strong>${m[0]} mission</strong><p>${m[1]}</p><button class="btn light" onclick="show('${m[2]}')">Start mission</button></div>`;
+ document.getElementById('lpProgress').innerHTML=`<div class="stat">${secure}</div><p>skills marked Secure out of ${skills.length} recorded.</p><p class="sub">Learning is about understanding, not racing. Keep asking good questions.</p>`;
+ document.getElementById('lpSaved').textContent=reflection?'Last reflection saved: '+reflection.date+' · '+reflection.feeling:'No reflection saved yet. Your thoughts are welcome.';
+}
+function saveLearnerReflection(){
+ const s=learners[+(document.getElementById('lpLearner').value||0)];
+ const feeling=document.getElementById('lpFeeling').value,reflection=document.getElementById('lpReflection').value.trim();
+ const rows=getRows(LEARNER_REFLECTION_KEY);
+ rows.unshift({student:s.name,feeling,reflection,date:new Date().toISOString().slice(0,10),at:new Date().toISOString()});
+ localStorage.setItem(LEARNER_REFLECTION_KEY,JSON.stringify(rows.slice(0,200)));
+ document.getElementById('lpReflection').value='';
+ document.getElementById('lpSaved').textContent='Reflection saved. Thank you for sharing how learning felt today.';
+ renderParentPortal();
+}
+
+
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',initPortals);}else{initPortals();}
 </script>
