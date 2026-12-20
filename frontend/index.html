@@ -180,7 +180,20 @@
  </div>
  <div class="note">Important: recommendations are rule-based. They are generated from records saved in this browser; learning recommendations remain rule-based; live AI requires a separately hosted secure backend. If there is no evidence for a subject, the dashboard will suggest a short baseline check rather than assuming a weakness.</div>
 </section>
-\n<section class="view" id="assessments"><div class="lower"><div class="card"><div class="sectionhead"><h2>Record an assessment</h2><span class="tagline">Parent / educator entry</span></div><p class="empty">Save a diagnostic result, practice check or mastery assessment. Use notes to capture what the child could do independently and where support was needed.</p><form id="assessmentForm"><div class="formgrid"><div><label class="formlabel">Student</label><select class="field" id="aStudent" required></select></div><div><label class="formlabel">Subject</label><select class="field" id="aSubject"><option>Mathematics</option><option>English</option><option>Science</option><option>Logical reasoning</option><option>Coding</option><option>Practical life skills</option></select></div><div><label class="formlabel">Assessment date</label><input class="field" id="aDate" type="date" required></div><div><label class="formlabel">Score (%) — optional</label><input class="field" id="aScore" type="number" min="0" max="100" placeholder="Leave blank if not scored"></div><div><label class="formlabel">Assessment type</label><select class="field" id="aType"><option>Baseline diagnostic</option><option>Practice check</option><option>Mastery check</option><option>Project / practical</option></select></div><div><label class="formlabel">Confidence</label><select class="field" id="aConfidence"><option>Not recorded</option><option>Independent</option><option>Mostly independent</option><option>Needed some support</option><option>Needed significant support</option></select></div></div><label class="formlabel">Skills tested / topic</label><input class="field" id="aTopic" placeholder="e.g. Fractions, reading inference, plant life cycles"><label class="formlabel">Observations and next steps</label><textarea class="field" id="aNotes" rows="3" placeholder="What went well? What needs more practice?"></textarea><div class="formactions"><button class="btn" type="submit">Save assessment</button><button class="btn ghost" type="reset">Clear form</button></div></form></div>
+\n<section class="view" id="assessments">
+<section class="card" id="selfAssessmentCard" style="margin-bottom:14px">
+  <div class="sectionhead"><h2>Student Assessment Room</h2><span class="tagline">Short, self-paced sessions</span></div>
+  <p class="empty">A child can complete a short check independently. Progress is saved in this browser, so they can pause and resume. The parent assessment records below remain available for educator observations.</p>
+  <div class="formgrid">
+    <div><label class="formlabel" for="selfStudent">Learner</label><select class="field" id="selfStudent"><option value="Mayeda">Mayeda · Age 12</option><option value="Hoorab">Hoorab · Age 9</option><option value="Anamta">Anamta · Age 7</option></select></div>
+    <div><label class="formlabel" for="selfSubject">Learning area</label><select class="field" id="selfSubject"><option>Mathematics</option><option>English</option><option>Science</option><option>Logical reasoning</option></select></div>
+  </div>
+  <div class="formactions"><button class="btn" type="button" onclick="startSelfAssessment()">Start / Resume 5-minute check</button><button class="btn light" type="button" onclick="showSelfAssessmentHistory()">View completed checks</button></div>
+  <div id="selfAssessmentWork" class="section hidden" aria-live="polite"></div>
+  <div id="selfAssessmentHistory" class="section hidden"></div>
+  <div class="note">Prototype limitation: this is a shared-browser student mode, not a secure personal login. Separate accounts and cloud-saved progress will be added with the live backend.</div>
+</section>
+<div class="lower"><div class="card"><div class="sectionhead"><h2>Record an assessment</h2><span class="tagline">Parent / educator entry</span></div><p class="empty">Save a diagnostic result, practice check or mastery assessment. Use notes to capture what the child could do independently and where support was needed.</p><form id="assessmentForm"><div class="formgrid"><div><label class="formlabel">Student</label><select class="field" id="aStudent" required></select></div><div><label class="formlabel">Subject</label><select class="field" id="aSubject"><option>Mathematics</option><option>English</option><option>Science</option><option>Logical reasoning</option><option>Coding</option><option>Practical life skills</option></select></div><div><label class="formlabel">Assessment date</label><input class="field" id="aDate" type="date" required></div><div><label class="formlabel">Score (%) — optional</label><input class="field" id="aScore" type="number" min="0" max="100" placeholder="Leave blank if not scored"></div><div><label class="formlabel">Assessment type</label><select class="field" id="aType"><option>Baseline diagnostic</option><option>Practice check</option><option>Mastery check</option><option>Project / practical</option></select></div><div><label class="formlabel">Confidence</label><select class="field" id="aConfidence"><option>Not recorded</option><option>Independent</option><option>Mostly independent</option><option>Needed some support</option><option>Needed significant support</option></select></div></div><label class="formlabel">Skills tested / topic</label><input class="field" id="aTopic" placeholder="e.g. Fractions, reading inference, plant life cycles"><label class="formlabel">Observations and next steps</label><textarea class="field" id="aNotes" rows="3" placeholder="What went well? What needs more practice?"></textarea><div class="formactions"><button class="btn" type="submit">Save assessment</button><button class="btn ghost" type="reset">Clear form</button></div></form></div>
 <div class="card">
  <div class="sectionhead"><h2>Assessment Insight Lab</h2><span class="tagline">Turn observations into next questions</span></div>
  <p class="empty">Use this after a short assessment. Select the kind of difficulty you observed to prepare a focused follow-up, rather than relying on the total score alone.</p>
@@ -2026,6 +2039,130 @@ function refreshAcademyHub(){
  <tr><td>Security and consent</td><td>Pre-release work</td><td>Authentication, access control, retention and child-safety review required before external enrolment.</td></tr>
  <tr><td>Backup and restore</td><td>Available locally</td><td>Export/import Zivora localStorage records using the controls above.</td></tr>
  </tbody></table></div>`;
+}
+
+
+// V22: self-paced student assessment sessions. Local-browser prototype only.
+const selfAssessmentBank = {
+  "Mathematics": {
+    "Mayeda": [
+      ["A jacket costs Rs. 2,400 and is discounted by 25%. What is the sale price?", ["Rs. 1,600","Rs. 1,800","Rs. 2,000","Rs. 2,200"], 1, "Percentages and money"],
+      ["Solve: 3/4 + 2/3", ["5/7","17/12","6/7","1 1/4"], 1, "Fraction operations"],
+      ["A car travels 150 km in 2.5 hours. What is its average speed?", ["50 km/h","55 km/h","60 km/h","65 km/h"], 2, "Rate and proportion"]
+    ],
+    "Hoorab": [
+      ["What is 3/4 of 20?", ["12","15","16","18"], 1, "Fractions of quantities"],
+      ["A book has 128 pages. You read 37. How many remain?", ["81","91","101","111"], 1, "Subtraction"],
+      ["Which number is a multiple of both 4 and 6?", ["16","18","24","28"], 2, "Multiples"]
+    ],
+    "Anamta": [
+      ["What is 8 + 7?", ["13","14","15","16"], 2, "Addition"],
+      ["There are 12 apples. 5 are eaten. How many are left?", ["6","7","8","9"], 1, "Subtraction"],
+      ["Which shape has 3 sides?", ["Square","Circle","Triangle","Rectangle"], 2, "Shapes"]
+    ]
+  },
+  "English": {
+    "Mayeda": [
+      ["Choose the sentence with correct punctuation.", ["where are you going.","Where are you going?","Where are you going.","where are you going?"], 1, "Punctuation"],
+      ["In 'The old bridge creaked under the heavy truck', which word is an adjective?", ["bridge","creaked","old","under"], 2, "Grammar and vocabulary"],
+      ["What does 'reluctant' most nearly mean?", ["Eager","Unwilling","Certain","Cheerful"], 1, "Vocabulary"]
+    ],
+    "Hoorab": [
+      ["Choose the correct word: 'She ___ to the library yesterday.'", ["go","goes","went","going"], 2, "Past tense"],
+      ["Which word means the opposite of 'ancient'?", ["Old","Modern","Historic","Early"], 1, "Vocabulary"],
+      ["Which sentence is a question?", ["I like stories.","Please sit down.","Where is my pencil?","What a lovely day!"], 2, "Sentence types"]
+    ],
+    "Anamta": [
+      ["Which word rhymes with 'light'?", ["Late","Night","Lot","Let"], 1, "Phonics and rhyme"],
+      ["Choose the correct sentence.", ["He are happy.","He is happy.","He am happy.","He be happy."], 1, "Sentence structure"],
+      ["Which word names an animal?", ["Quickly","Rabbit","Blue","Under"], 1, "Word classes"]
+    ]
+  },
+  "Science": {
+    "Mayeda": [
+      ["Which process allows green plants to make food using light?", ["Respiration","Photosynthesis","Evaporation","Digestion"], 1, "Photosynthesis"],
+      ["Which statement best describes a fair test?", ["Change many variables","Change one variable and keep others controlled","Skip measurements","Only record expected results"], 1, "Scientific method"],
+      ["Which is a renewable energy source?", ["Coal","Natural gas","Solar energy","Petrol"], 2, "Energy"]
+    ],
+    "Hoorab": [
+      ["Which part of a plant mainly absorbs water?", ["Flower","Roots","Leaves","Fruit"], 1, "Plant structure"],
+      ["What happens to liquid water when it evaporates?", ["It becomes a gas","It becomes ice","It disappears completely","It becomes soil"], 0, "States of matter"],
+      ["Which force pulls objects towards Earth?", ["Friction","Magnetism","Gravity","Electricity"], 2, "Forces"]
+    ],
+    "Anamta": [
+      ["Which part of the body helps you breathe?", ["Lungs","Stomach","Knee","Hand"], 0, "Human body"],
+      ["Which one is a living thing?", ["Stone","Chair","Tree","Cup"], 2, "Living things"],
+      ["What do plants need to grow?", ["Only darkness","Water and light","Plastic","Smoke"], 1, "Plant needs"]
+    ]
+  },
+  "Logical reasoning": {
+    "Mayeda": [
+      ["Find the next number: 2, 6, 12, 20, 30, ...", ["36","40","42","44"], 2, "Number patterns"],
+      ["All tulips are flowers. Some flowers are yellow. Which must be true?", ["All tulips are yellow","Some tulips are yellow","All tulips are flowers","No flowers are tulips"], 2, "Deduction"],
+      ["If today is Wednesday, what day will it be in 10 days?", ["Friday","Saturday","Sunday","Monday"], 1, "Time reasoning"]
+    ],
+    "Hoorab": [
+      ["Find the next number: 5, 10, 15, 20, ...", ["22","24","25","30"], 2, "Number patterns"],
+      ["Which item does not belong: apple, banana, carrot, mango?", ["Apple","Banana","Carrot","Mango"], 2, "Classification"],
+      ["Sara is taller than Ali. Ali is taller than Noor. Who is shortest?", ["Sara","Ali","Noor","Cannot tell"], 2, "Ordering"]
+    ],
+    "Anamta": [
+      ["What comes next: circle, square, circle, square, ...?", ["Triangle","Circle","Star","Rectangle"], 1, "Pattern recognition"],
+      ["Which one is different: cat, dog, cow, spoon?", ["Cat","Dog","Cow","Spoon"], 3, "Classification"],
+      ["You have 2 red blocks and 1 blue block. How many blocks altogether?", ["2","3","4","5"], 1, "Counting and reasoning"]
+    ]
+  }
+};
+function selfKey(student, subject){return 'zivora-self-assessment-'+student+'-'+subject;}
+function startSelfAssessment(){
+  const student=document.getElementById('selfStudent').value, subject=document.getElementById('selfSubject').value;
+  const bank=(selfAssessmentBank[subject]||{})[student]||[];
+  if(!bank.length){alert('No questions are available for this selection yet.');return;}
+  const key=selfKey(student,subject);
+  let state; try{state=JSON.parse(localStorage.getItem(key)||'null')}catch(e){state=null}
+  if(!state||state.status==='completed')state={student,subject,index:0,answers:{},startedAt:new Date().toISOString(),status:'in-progress'};
+  renderSelfQuestion(state,bank);
+}
+function renderSelfQuestion(state,bank){
+  const box=document.getElementById('selfAssessmentWork'); box.classList.remove('hidden');
+  const q=bank[state.index], saved=state.answers[state.index];
+  box.innerHTML=`<div class="sectionhead"><h3 style="margin:0">${escapeHtml(state.student)} · ${escapeHtml(state.subject)}</h3><span class="tagline">Question ${state.index+1} of ${bank.length}</span></div><div class="note">Take your time. Choose the answer you think is best. You can pause and come back later.</div><h3 style="font-size:17px;line-height:1.5">${escapeHtml(q[0])}</h3><div class="formgrid">${q[1].map((opt,i)=>`<label class="task" style="cursor:pointer"><input type="radio" name="selfAnswer" value="${i}" ${String(saved)===String(i)?'checked':''}><span class="tasktext">${String.fromCharCode(65+i)}. ${escapeHtml(opt)}</span></label>`).join('')}</div><div class="formactions"><button class="btn light" type="button" onclick="saveSelfPause()">Save & pause</button>${state.index>0?'<button class="btn ghost" type="button" onclick="selfPrevious()">Previous</button>':''}<button class="btn" type="button" onclick="selfNext()">${state.index===bank.length-1?'Finish check':'Save & next'}</button></div>`;
+  window.currentSelfAssessment=state; localStorage.setItem(selfKey(state.student,state.subject),JSON.stringify(state));
+}
+function saveSelfPause(){
+  const s=window.currentSelfAssessment;if(!s)return;
+  const selected=document.querySelector('input[name="selfAnswer"]:checked');if(selected)s.answers[s.index]=Number(selected.value);
+  localStorage.setItem(selfKey(s.student,s.subject),JSON.stringify(s));
+  document.getElementById('selfAssessmentWork').innerHTML='<div class="note">Your progress has been saved. You can return to this assessment later using Start / Resume.</div>';
+}
+function selfPrevious(){
+  const s=window.currentSelfAssessment;if(!s)return;
+  const selected=document.querySelector('input[name="selfAnswer"]:checked');if(selected)s.answers[s.index]=Number(selected.value);
+  s.index=Math.max(0,s.index-1);renderSelfQuestion(s,selfAssessmentBank[s.subject][s.student]);
+}
+function selfNext(){
+  const s=window.currentSelfAssessment;if(!s)return;
+  const selected=document.querySelector('input[name="selfAnswer"]:checked');
+  if(selected)s.answers[s.index]=Number(selected.value);
+  else if(s.answers[s.index]===undefined){alert('Please choose an answer, or save and pause.');return;}
+  const bank=selfAssessmentBank[s.subject][s.student];
+  if(s.index<bank.length-1){s.index++;renderSelfQuestion(s,bank);return;}
+  let score=0;bank.forEach((q,i)=>{if(s.answers[i]===q[2])score++;});
+  const result={id:Date.now(),student:s.student,subject:s.subject,date:new Date().toISOString().slice(0,10),type:'Student self-check',score:Math.round(score/bank.length*100),correct:score,total:bank.length,topics:bank.map(q=>q[3]),answers:s.answers,completedAt:new Date().toISOString()};
+  let history=[];try{history=JSON.parse(localStorage.getItem('zivora-self-assessment-history')||'[]')}catch(e){}
+  history.unshift(result);localStorage.setItem('zivora-self-assessment-history',JSON.stringify(history));
+  s.status='completed';localStorage.setItem(selfKey(s.student,s.subject),JSON.stringify(s));
+  const box=document.getElementById('selfAssessmentWork');
+  box.innerHTML=`<h3>Check completed</h3><p class="empty">${escapeHtml(s.student)} completed the ${escapeHtml(s.subject)} check.</p><div class="grid"><div class="card"><div class="statlabel">Correct answers</div><div class="stat">${score} / ${bank.length}</div></div><div class="card"><div class="statlabel">Result</div><div class="stat">${result.score}%</div></div></div><p class="note">This short check is an initial signal, not a final judgement of ability. A parent or tutor should review the answers and ask the learner to explain their thinking.</p><button class="btn" onclick="showSelfAssessmentHistory()">View completed checks</button>`;
+  // Keep the result available to the existing learning engine and parent reports.
+  let records=getRecords();records.unshift({id:result.id,student:result.student,subject:result.subject,date:result.date,score:String(result.score),type:'Practice check',confidence:'Not recorded',topic:result.topics.join('; '),notes:`Student self-check: ${score}/${bank.length}. Review individual responses and explanations.`});
+  localStorage.setItem('zivora-assessments',JSON.stringify(records));
+  renderHistory();renderReports();
+}
+function showSelfAssessmentHistory(){
+  const box=document.getElementById('selfAssessmentHistory');box.classList.remove('hidden');
+  let rows=[];try{rows=JSON.parse(localStorage.getItem('zivora-self-assessment-history')||'[]')}catch(e){}
+  box.innerHTML='<h3 style="font-size:16px">Completed student checks</h3>'+(rows.length?`<div class="tablewrap"><table><thead><tr><th>Date</th><th>Learner</th><th>Subject</th><th>Correct</th><th>Result</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.date}</td><td>${escapeHtml(r.student)}</td><td>${escapeHtml(r.subject)}</td><td>${r.correct}/${r.total}</td><td>${r.score}%</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No student checks completed yet.</p>');
 }
 
 </script>
