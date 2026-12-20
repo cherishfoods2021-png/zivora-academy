@@ -11,7 +11,8 @@ A personalised learning platform: a parent dashboard, learner spaces, assessment
 | `database/migrations/` | Supabase database: `001` schema (V23), `002` security fixes, `003` invites, family setup and cloud records, `004` tables for assessments, mastery and reflections, `005` learner logins, `006` AI check-ins, `007` AI token use, `008` tutor sessions, `009` skill progress |
 | `database/tests/` | Row Level Security tests (17 checks for the V24 fixes, 79 with every migration) |
 | `tests/e2e/` | Browser test of the whole flow against a local Supabase |
-| `docs/` | Setup guide, development notes, guides and READMEs from earlier versions |
+| `scripts/` | Database backup and restore drill |
+| `docs/` | Setup guide, status, decisions, backup guide, development notes, guides and READMEs from earlier versions |
 
 The git history has one commit per version from V1 to V23, so any earlier version can be looked at.
 
@@ -23,7 +24,7 @@ The git history has one commit per version from V1 to V23, so any earlier versio
 - **Each family's records are separated in the database** by Row Level Security. Other families, children's logins and strangers cannot read or change them. The tests check this.
 - **The AI tutor only answers signed-in family accounts,** so nobody else can spend the OpenAI budget.
 
-Go-live steps: [docs/SETUP.md](docs/SETUP.md). Running and testing locally: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Go-live steps: [docs/SETUP.md](docs/SETUP.md). Running and testing locally: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). What is live now: [docs/CURRENT_STATUS.md](docs/CURRENT_STATUS.md). The owner's decisions: [docs/DECISIONS.md](docs/DECISIONS.md). Rules for changes: [CLAUDE.md](CLAUDE.md). Backups: [docs/BACKUP_AND_RESTORE.md](docs/BACKUP_AND_RESTORE.md).
 
 - **AI agent blueprint**: `docs/AI_AGENT_BLUEPRINT.md` is the specification for Zivora's AI agent (tutor, assessor, syllabus and lesson planner, progress reports). New dashboard and server work follows it.
 - **Learner tutor** (V28): in their learner space a child picks one of seven subjects and learns with the AI tutor (`server/tutor-sessions.js`, rules in `server/tutor-core.js`). The server loads what the tutor knows from the child's own records (age, learning notes, latest assessments, skills and the last sessions' next steps), never from the browser. The tutor teaches in small steps, one question at a time, records each attempt with the help it gave (independent, prompt, hint, explanation, worked example), and at the end writes a summary and the exact point to carry on from; the next session in that subject starts there. Quick buttons let the child ask for another explanation, an example, to try alone, or a break. Sessions stop for wellbeing if the child seems upset (the parent sees a note). Limits: 40 messages, 60 minutes (30 idle) and 6 sessions a day. Parents and the learner's teacher see every session under Assessments (`frontend/tutor-review.js`); children cannot read the tutor's records (008).

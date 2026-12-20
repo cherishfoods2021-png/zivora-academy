@@ -24,7 +24,7 @@ Open the site on the computer that already holds the children's records, sign in
 ## 4. Children's logins
 In the dashboard, click **Learner logins** (bottom right), then **Create login** for each child. A username and an easy password are suggested; change them if you like and write them down for the child. Children sign in at `https://<domain>/learner.html`. Use **New password** if they forget it, and **Remove login** to stop them signing in (their records stay). On a shared computer, sign out of the parent dashboard before a child signs in.
 
-Before going live, also download a backup from **Reports & Backup** in the old version as an extra copy.
+Before going live, also download a backup from **Reports & Backup** in the old version as an extra copy. Once live, switch on the nightly database backup: [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md).
 
 ## 5. AI check-ins (assessments)
 Every assessment is run by the AI. A child signs in at `/learner.html`, opens **Check-in with Zivora** and picks Mathematics, English (reading) or Logical reasoning. The AI asks one question at a time, adapts the level (A to H, by age band) and marks each answer. It never shows the child marks or results; after a wrong answer it may give a short explanation and then ask a similar question, which is marked "after an explanation" (at most 3 per check-in). Parents see results in **Assessments > AI check-ins**, and add each child's birth date there so check-ins start at the right level.

@@ -1,0 +1,34 @@
+# Changelog
+
+Newest first. Each entry lists changes people will notice, then technical ones.
+
+## Unreleased
+- Nightly encrypted database backup with an automatic restore drill (`.github/workflows/nightly-backup.yml`, `scripts/backup-db.sh`, `scripts/restore-drill.sh`). Off until two GitHub secrets are added; see `docs/BACKUP_AND_RESTORE.md`.
+- Project rules for future work in `CLAUDE.md`, plus `docs/CURRENT_STATUS.md` and `docs/DECISIONS.md`.
+
+## V29: mastery from evidence (PR 8)
+- Skills get one of the blueprint's five mastery labels, worked out from approved check-ins and tutor sessions, with spaced recall checks. Parents and the teacher see the evidence. Migration 009.
+
+## V28: learner tutor with memory (PR 7)
+- Children learn with the AI tutor in seven subjects. Each session saves attempts with the help given, and the next session carries on from where the last one stopped. Migration 008.
+
+## Check-ins follow the assessment guidelines (PRs 5 and 6)
+- Check-ins build on earlier results and can resume an unfinished baseline. Every answer records its objective, result and support level. A wrong answer gets a short explanation and a recheck, which counts as "after explanation".
+
+## Node 22 and AI token tracking (PR 4)
+- The server runs on Node 22. Each check-in records its AI token use. Migration 007.
+
+## V27: AI check-ins with teacher approval (PR 3)
+- Assessments are run by the AI in the learner space. The assigned teacher reviews and approves the results. Children never see marks. Migration 006.
+
+## V26: learner logins (PR 2)
+- Parents create a username and password for each child. Children have their own learner space. Assessment records are hidden from children. Migration 005.
+
+## V25: structured learning records (PR 1)
+- Assessments, mastery observations and reflections are saved one row per record. Migration 004.
+
+## V24: cloud sign-in and saving
+- Parents sign in, set up their family by invitation only, and records are saved to the cloud across devices. Security fixes to the V23 schema (migration 002) and family setup (migration 003).
+
+## V1 to V23 (built in ChatGPT)
+- Dashboard versions V1 to V22 and the V23 cloud foundation, one commit per version in the git history.
