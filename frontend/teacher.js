@@ -43,6 +43,7 @@
     const token = async () => (await sb.auth.getSession()).data.session?.access_token;
     await window.ZivoraAiReview.mount($("reviewHost"), token);
     if (window.ZivoraTutorReview) await window.ZivoraTutorReview.mount($("reviewHost"), token);
+    if (window.ZivoraMasteryReview) await window.ZivoraMasteryReview.mount($("reviewHost"), token);
   }
 
   function boot() {

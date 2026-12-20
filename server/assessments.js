@@ -7,6 +7,8 @@
 // so a child cannot change their own marks. The learner's assigned teacher
 // approves each result; parents can read results but not approve them.
 import express from "express";
+import { refreshQuietly } from "./mastery.js";
+import { skillsForAi } from "./mastery-core.js";
 import rateLimit from "express-rate-limit";
 import {
   SUBJECTS, LIMITS, MARKS, LEVELS, isMark, ageFrom, startLevel, nextStep, outcomes, summarise, levelLabel,
@@ -111,6 +113,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
     if (saved && autoApprove) {
       const recId = await writeRecord(saved, summary, null, "");
       await adminClient.from("ai_assessments").update({ status: "approved", assessment_record_id: recId, reviewed_at: now().toISOString() }).eq("id", saved.id);
+      await refreshQuietly(adminClient, saved.student_id);
     }
     return saved;
   }
@@ -118,6 +121,16 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
   // Latest assessment records in this subject, and whether a check-in has
   // started since the newest one (then its resume plan has been used).
   async function contextFor(studentId, subjectName, currentId = null) {
+    let skills = null;
+    try {
+      const { data: sp } = await adminClient.from("skill_progress").select("skill,status,next_review")
+        .eq("student_id", studentId).eq("subject", subjectName).order("last_checked", { ascending: false }).limit(40);
+      if (sp?.length) skills = skillsForAi(sp, localDay(now(), timeZone));
+    } catch { skills = null; }
+    const base = await recordsContext(studentId, subjectName, currentId);
+    return skills ? { ...(base || {}), skills } : base;
+  }
+  async function recordsContext(studentId, subjectName, currentId) {
     try {
       const { data: recs } = await adminClient.from("assessment_records")
         .select("assessment_type,assessed_on,assessed_at,teacher_notes,extra,ai_assessment_id")
@@ -350,6 +363,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
     try {
       const recId = await writeRecord(claimed[0], summary, req.user.id, note);
       await adminClient.from("ai_assessments").update({ assessment_record_id: recId }).eq("id", row.id);
+      await refreshQuietly(adminClient, row.student_id);
       res.json({ status: "approved", assessment_record_id: recId, summary });
     } catch (e) {
       console.error("Saving the approved result failed:", e?.message || e);

@@ -1,0 +1,149 @@
+// Mastery from evidence (AI agent blueprint 4.3), with no network or database
+// code. Every attempt the learner made at a skill (in a teacher-approved
+// check-in, or with the tutor) is collected, and the status follows these rules:
+//   Not assessed            no attempts yet
+//   Introduced              attempts, but nothing right yet
+//   Practising              some right answers, mostly with help
+//   Nearly secure           right on their own at least twice, not yet kept over time
+//   Mastered independently  right on their own 3+ times, on 2+ days at least a week
+//                           apart (retention checked later), with no miss in the
+//                           latest attempts
+// A right answer after a hint or explanation is supported learning, never
+// independent. Spaced recall: each independent success on a new day pushes the
+// next check further away (2, 7, 21, then 60 days); a miss brings it to tomorrow.
+
+export const STATUSES = ["Not assessed", "Introduced", "Practising", "Nearly secure", "Mastered independently"];
+export const STATUS_MEANING = {
+  "Not assessed": "There is not yet enough evidence.",
+  "Introduced": "Has met the idea; not yet answering correctly.",
+  "Practising": "Can do some tasks but still needs help, repetition or correction.",
+  "Nearly secure": "Usually right on their own; not yet shown to last over time.",
+  "Mastered independently": "Right on their own across several tasks and days, and remembered a week or more later."
+};
+export const REVIEW_STEPS = [2, 7, 21, 60];
+const DAY = 86_400_000;
+
+const clip = (v, n) => String(v ?? "").slice(0, n);
+
+// "Mathematics: Fractions of quantities." -> "fractions of quantities"
+export function skillKey(objective, subject = "") {
+  let s = String(objective || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const subj = String(subject || "").toLowerCase();
+  if (subj && s.startsWith(subj)) s = s.slice(subj.length).replace(/^\s*[:\-–—]\s*/, "");
+  s = s.replace(/^[a-z &]+:\s*/, m => (m.length <= 30 ? "" : m));   // any other "Subject:" prefix
+  return s.replace(/[.!?;,]+$/, "").trim().slice(0, 200);
+}
+const skillName = (objective, subject) => {
+  const key = skillKey(objective, subject);
+  return key ? key.charAt(0).toUpperCase() + key.slice(1) : "";
+};
+
+export const isIndependent = a => a.result === "correct" && a.support === "independent";
+// Right with help, or partly right: progress, but not independent.
+export const isSupported = a => (a.result === "correct" && a.support !== "independent") || a.result === "partially_correct";
+
+// Attempts from approved check-ins: the (teacher-checked) mark decides.
+export function checkInAttempts(rows) {
+  const out = [];
+  for (const r of rows || []) {
+    if (r.status !== "approved") continue;
+    const date = clip(r.finished_at || r.started_at, 10);
+    for (const i of r.items || []) {
+      if (!["correct", "supported", "not_yet"].includes(i.mark) || !i.objective) continue;
+      out.push({
+        subject: r.subject, objective: i.objective, source: "check-in", id: r.id, n: i.n, date,
+        result: i.mark === "not_yet" ? "incorrect" : "correct",
+        support: i.mark === "correct" ? "independent" : i.mark === "supported" ? (i.support && i.support !== "independent" ? i.support : "hint") : (i.support || "independent")
+      });
+    }
+  }
+  return out;
+}
+
+// Attempts from tutor sessions.
+export function tutorAttempts(rows) {
+  const out = [];
+  for (const r of rows || []) {
+    for (const e of r.evidence || []) {
+      if (!e.objective) continue;
+      out.push({ subject: r.subject, objective: e.objective, source: "tutor", id: r.id, date: clip(e.at || r.started_at, 10), result: e.result, support: e.support });
+    }
+  }
+  return out;
+}
+
+const addDays = (date, n) => new Date(Date.parse(date + "T00:00:00Z") + n * DAY).toISOString().slice(0, 10);
+
+// Status, counts and next review for one skill's attempts (any order).
+export function statusFor(attempts) {
+  const list = [...attempts].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  if (!list.length) return { status: "Not assessed", independent: 0, supported: 0, notYet: 0, firstSeen: null, lastChecked: null, nextReview: null, reason: "No attempts yet." };
+  const ind = list.filter(isIndependent);
+  const sup = list.filter(a => !isIndependent(a) && isSupported(a));
+  const notYet = list.length - ind.length - sup.length;
+  const indDays = [...new Set(ind.map(a => a.date))].sort();
+  const spread = indDays.length >= 2 ? (Date.parse(indDays.at(-1)) - Date.parse(indDays[0])) / DAY : 0;
+  const recent = list.slice(-3);
+  const recentMiss = recent.some(a => !isIndependent(a) && !isSupported(a));
+  const last = list.at(-1);
+
+  let status, reason;
+  if (ind.length >= 3 && indDays.length >= 2 && spread >= 7 && !recentMiss && isIndependent(last)) {
+    status = "Mastered independently";
+    reason = `${ind.length} right on their own over ${indDays.length} days, ${Math.round(spread)} days apart, and right on their own most recently.`;
+  } else if (ind.length >= 2 && !recentMiss) {
+    status = "Nearly secure";
+    reason = `${ind.length} right on their own` + (spread >= 7 ? "; latest attempts still mixed." : "; not yet rechecked a week or more later.");
+  } else if (ind.length + sup.length > 0) {
+    status = "Practising";
+    reason = `${ind.length} right on their own, ${sup.length} right with help, ${notYet} not yet` + (recentMiss ? "; missed recently." : ".");
+  } else {
+    status = "Introduced";
+    reason = `${notYet} attempt(s), none right yet.`;
+  }
+
+  // Spaced recall: the step grows with each day of independent success since the last miss.
+  let streakDays = 0;
+  for (let i = list.length - 1, seen = new Set(); i >= 0; i--) {
+    const a = list[i];
+    if (!isIndependent(a) && !isSupported(a)) break;
+    if (isIndependent(a) && !seen.has(a.date)) { seen.add(a.date); streakDays++; }
+  }
+  const step = isIndependent(last) || isSupported(last)
+    ? (streakDays ? REVIEW_STEPS[Math.min(streakDays, REVIEW_STEPS.length) - 1] : 1)
+    : 1;
+  return {
+    status, reason, independent: ind.length, supported: sup.length, notYet,
+    firstSeen: list[0].date, lastChecked: last.date, nextReview: addDays(last.date, step)
+  };
+}
+
+// Groups attempts by subject and skill; returns the rows to save.
+export function progressRows(studentId, attempts) {
+  const groups = new Map();
+  for (const a of attempts) {
+    const key = skillKey(a.objective, a.subject);
+    if (!key) continue;
+    const g = `${a.subject}\u0000${key}`;
+    if (!groups.has(g)) groups.set(g, { subject: a.subject, key, name: skillName(a.objective, a.subject), list: [] });
+    groups.get(g).list.push(a);
+  }
+  return [...groups.values()].map(g => {
+    const s = statusFor(g.list);
+    return {
+      student_id: studentId, subject: clip(g.subject, 60), skill_key: g.key, skill: clip(g.name, 200), status: s.status,
+      independent_count: s.independent, supported_count: s.supported, not_yet_count: s.notYet,
+      first_seen: s.firstSeen, last_checked: s.lastChecked, next_review: s.nextReview, reason: clip(s.reason, 500),
+      evidence: g.list.slice(-60).map(a => ({ source: a.source, id: a.id, ...(a.n ? { n: a.n } : {}), date: a.date, result: a.result, support: a.support }))
+    };
+  });
+}
+
+// For the AI: skill names already in use (so it reuses them) and those due for a recall check.
+export function skillsForAi(rows, today) {
+  const list = (rows || []).slice(0, 40);
+  return {
+    known_skills: list.map(r => ({ skill: r.skill, status: r.status })),
+    due_for_recall: list.filter(r => r.next_review && r.next_review <= today).slice(0, 5).map(r => r.skill)
+  };
+}

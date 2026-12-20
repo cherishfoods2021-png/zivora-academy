@@ -24,7 +24,7 @@ http.createServer((req, res) => {
     const name = q.text?.format?.name;
     aiSeen.push({ name, instructions: q.instructions, input: q.input });
     let out;
-    if (name === "zivora_first_question") out = { greeting: "Hi! Some questions are easy and some are tricky.", question: "What is 8 + 7?" };
+    if (name === "zivora_first_question") out = { greeting: "Hi! Some questions are easy and some are tricky.", question: "What is 8 + 7?", objective: "Mathematics: Addition to 20" };
     else if (name === "zivora_report") out = { current_level: "Secure at Level B", strengths: "Quick number facts", weaknesses: "Two-step problems", knowledge_gaps: "Place value to 100", independent_learning: "Mostly independent", recommended_start: "Level B", targets: "Number bonds to 20; tens and ones" };
     else if (name === "zivora_turn") {
       const t = JSON.parse(q.input[0].content);
@@ -34,7 +34,7 @@ http.createServer((req, res) => {
       else {
         const mark = a === "15" ? "correct" : a === "hint" ? "supported" : "not_yet";
         const lvl = t.next_level_if_marked[mark];
-        out = { action: "mark", mark, note: "answered " + a, reply_to_child: "Thanks for trying!", next_question: lvl ? `A level ${lvl} question` : "", wellbeing_note: "" };
+        out = { action: "mark", mark, note: "answered " + a, reply_to_child: "Thanks for trying!", next_question: lvl ? `A level ${lvl} question` : "", next_objective: "Mathematics: Addition to 20", wellbeing_note: "" };
       }
     } else if (name === "zivora_tutor_open") {
       const next = (q.instructions.match(/"continuation_point":"([^"]*)"/) || [])[1];
@@ -353,6 +353,9 @@ check("Teacher's approval saves it as an assessment record, with her changed mar
 check("The check-in remembers the AI's own mark and that the teacher changed it", (await pg("select (items->3->>'ai_mark') || '|' || (result->>'marksChangedByTeacher') || '|' || status from public.ai_assessments where id='" + checkInId + "'")) === "supported|1|approved");
 const tTok = (await createClient(URL_SB, ANON, { auth: { persistSession: false } }).auth.signInWithPassword({ email: "teacher@example.com", password: "Test-pass-123" })).data.session.access_token;
 r = await api("/" + checkInId + "/review", tTok, { action: "approve" });
+const add = JSON.parse(await pg("select json_build_object('status',status,'ind',independent_count,'sup',supported_count,'no',not_yet_count,'next',next_review)::text from public.skill_progress where student_id='" + anamta + "' and skill_key='addition to 20'"));
+check("Approving a check-in updates the learner's skills from the teacher's marks (4 right on her own, but missed the last two: practising, recheck tomorrow)", add.status === "Practising" && add.ind === 4 && add.sup === 0 && add.no === 2, JSON.stringify(add));
+check("Unapproved check-ins add nothing to skills", (await pg("select count(*) from public.skill_progress where subject<>'Mathematics'")) === "0");
 check("A result can be approved only once (409)", r.status === 409, String(r.status));
 r = await api("/" + rd.id + "/review", tTok, { action: "approve" });
 const rSeen = await api("/" + rd.id + "/review", tTok, { action: "discard" });
@@ -441,6 +444,21 @@ const pT = await d1.evaluate(() => document.getElementById("tutorSessions").inne
 check("Parent sees each tutor session: goal, attempts, summary, next step and wellbeing note", pT.includes("Anamta · Mathematics") && pT.includes("1 right on their own") && pT.includes("Ask half of 12 fresh") && pT.includes("Said they felt upset in the tutor"));
 const tTok2 = (await createClient(URL_SB, ANON, { auth: { persistSession: false } }).auth.signInWithPassword({ email: "teacher@example.com", password: "Test-pass-123" })).data.session.access_token;
 const revT = await (await tApi("/review", tTok2)).json();
+const halves = await pg("select status || '|' || independent_count || '|' || not_yet_count from public.skill_progress where student_id='" + anamta + "' and skill_key='halves'");
+check("Tutor attempts feed the learner's skills too", halves === "Practising|1|1", halves);
+check("The tutor is told which skills Zivora tracks, to reuse their names", /"tracked_skills":\[[^\]]*Halves/.test(aiSeen.filter(x => x.name === "zivora_tutor_open" && /Subject: Mathematics/.test(x.instructions)).at(-1).instructions));
+const { data: kSp } = await kid.from("skill_progress").select("id");
+check("The child cannot read mastery statuses", kSp.length === 0);
+r = await fetch(APP + "/api/mastery/" + anamta + "/refresh", { method: "POST", headers: { Authorization: "Bearer " + sB.access_token } });
+const rOk = await fetch(APP + "/api/mastery/" + anamta + "/refresh", { method: "POST", headers: { Authorization: "Bearer " + tokenA } });
+check("Only the learner's parent or teacher can recalculate skills", r.status === 403 && rOk.status === 200, r.status + "," + rOk.status);
+await d1.evaluate(() => window.ZivoraMasteryReview.load());
+await d1.waitForFunction(() => document.getElementById("masterySkills")?.innerText.includes("Addition to 20"), { timeout: 15000 });
+await d1.screenshot({ path: "/tmp/e2e/13-parent-mastery.png", fullPage: true });
+const mT = await d1.evaluate(() => document.querySelector('[data-mastery-learner="Anamta"]').innerText);
+check("Parent sees each skill with its label, counts, recall check and the evidence behind it", mT.includes("Addition to 20") && mT.includes("missed recently") && mT.includes("Halves") && mT.includes("Practising") && /attempt\(s\)/.test(mT));
+const revB2 = await (await fetch(APP + "/api/mastery/review", { headers: { Authorization: "Bearer " + sB.access_token } })).json();
+check("Another family's parent sees none of Anamta's skills", revB2.skills.length === 0);
 check("The assigned teacher sees the learner's tutor sessions", revT.sessions.length === 3 && revT.sessions.every(x => x.student_id === anamta));
 
 // Parent's other device picks up the child's reflection
