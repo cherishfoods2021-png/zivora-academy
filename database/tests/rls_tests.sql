@@ -65,7 +65,9 @@ rollback;
 
 -- Child A1 (signed in as a student)
 begin; select set_config('request.jwt.claim.sub','a2000000-0000-0000-0000-000000000002',true); set local role authenticated;
-select zt('Child can read their own assessment', (select count(*) from assessment_records where student_id='5a100000-0000-0000-0000-000000000001')=1);
+-- 002 let a child read their own assessments; 005 hides assessments from children.
+select zt(case when to_regclass('public.learner_logins') is null then 'Child can read their own assessment (002)' else 'Child cannot read even their own assessment (005)' end,
+  (select count(*) from assessment_records where student_id='5a100000-0000-0000-0000-000000000001') = case when to_regclass('public.learner_logins') is null then 1 else 0 end);
 select zt('Child cannot read a sibling''s assessment', (select count(*) from assessment_records where student_id='5a200000-0000-0000-0000-000000000002')=0);
 select zt_blocked('Child cannot edit a sibling''s assessment', $q$update assessment_records set score=100 where id='e0000000-0000-0000-0000-0000000000a2'$q$);
 select zt_blocked('Child cannot edit their own assessment', $q$update assessment_records set score=100 where id='e0000000-0000-0000-0000-0000000000a1'$q$);

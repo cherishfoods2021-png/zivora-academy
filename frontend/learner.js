@@ -1,5 +1,7 @@
 // Zivora learner space: a child signs in with the username and password their
-// parent made, and sees only their own reflections, skills and check-ins.
+// parent made, and sees only their own reflections and skills.
+// Assessments are for parents (and the AI assessment agent), so they are not
+// shown here, and the database does not let a learner read them (005).
 // The database (Row Level Security) is what keeps siblings' and other families'
 // records out; this page only shows what the database returns.
 (function () {
@@ -131,22 +133,6 @@
     }));
   }
 
-  // Subject, what it was and when. Scores and parents' notes stay in the parent dashboard.
-  async function loadAssessments() {
-    const list = $("assessmentList");
-    const { data, error } = await sb.from("assessment_records")
-      .select("subject,topic,assessment_type,assessed_on,assessed_at").eq("student_id", student.id)
-      .order("assessed_at", { ascending: false }).limit(50);
-    if (error) return emptyLine(list, "Couldn't load your check-ins.");
-    if (!data.length) return emptyLine(list, "No check-ins yet.");
-    list.replaceChildren(...data.map(a => {
-      const item = el("div", "item");
-      item.append(el("div", null, [a.subject, a.topic].filter(Boolean).join(": ") || "Check-in"),
-        el("div", "when", [a.assessment_type, niceDate(a.assessed_on || (a.assessed_at || "").slice(0, 10))].filter(Boolean).join(" · ")));
-      return item;
-    }));
-  }
-
   // ---------- main flow ----------
   async function start() {
     const { data: { session } } = await sb.auth.getSession();
@@ -162,7 +148,7 @@
     student = mine[0];
     $("hello").textContent = `Hello, ${student.display_name}!`;
     show("spaceView");
-    await Promise.all([loadReflections(), loadMastery(), loadAssessments()]);
+    await Promise.all([loadReflections(), loadMastery()]);
   }
 
   function boot() {

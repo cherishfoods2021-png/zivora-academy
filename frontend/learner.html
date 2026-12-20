@@ -32,8 +32,6 @@
   .item { border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:#fcfcf9; }
   .item .when { font-size:13px; color:var(--muted); }
   .tag { display:inline-block; font-size:13px; padding:2px 10px; border-radius:20px; background:var(--sun); margin-left:6px; }
-  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
-  .grid2 .card { margin:0; }
   a { color:var(--green); }
   [hidden] { display:none !important; }
 </style>
@@ -105,16 +103,10 @@
     <div class="list" id="reflectionList"></div>
   </section>
 
-  <div class="grid2">
-    <section class="card">
-      <h2>Skills I'm working on</h2>
-      <div class="list" id="masteryList"></div>
-    </section>
-    <section class="card">
-      <h2>My check-ins</h2>
-      <div class="list" id="assessmentList"></div>
-    </section>
-  </div>
+  <section class="card">
+    <h2>Skills I'm working on</h2>
+    <div class="list" id="masteryList"></div>
+  </section>
 </main>
 
 <script src="/config.js"></script>
