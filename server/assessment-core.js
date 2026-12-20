@@ -34,6 +34,11 @@ export const SUBJECTS = {
 };
 
 export const isMark = m => MARKS.includes(m);
+// Zivora's assessment guidelines: what was the outcome, and how much help was there.
+export const RESULTS = ["correct", "partially_correct", "incorrect", "not_attempted"];
+export const SUPPORT_LEVELS = ["independent", "prompt", "hint", "explanation", "not_yet_able"];
+export const RESULT_LABELS = { correct: "Correct", partially_correct: "Partly correct", incorrect: "Incorrect", not_attempted: "Not attempted" };
+export const SUPPORT_LABELS = { independent: "Independent", prompt: "After a prompt", hint: "With a hint", explanation: "After an explanation", not_yet_able: "Not yet able" };
 
 // Token use, added up over a check-in's AI calls (OpenAI's usage format in,
 // plain counts out), so parents can see what each check-in really cost.
@@ -157,13 +162,16 @@ export const levelLabel = l => (l ? `Level ${l} (about age ${LEVEL_AGES[l]})` : 
 export const TURN_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["action", "mark", "note", "reply_to_child", "next_question", "wellbeing_note"],
+  required: ["action", "mark", "result", "support", "note", "reply_to_child", "next_question", "next_objective", "wellbeing_note"],
   properties: {
     action: { type: "string", enum: ["probe", "mark", "stop_wellbeing"] },
     mark: { type: "string", enum: ["correct", "supported", "not_yet", "none"] },
+    result: { type: "string", enum: [...RESULTS, "none"] },
+    support: { type: "string", enum: [...SUPPORT_LEVELS, "none"] },
     note: { type: "string" },
     reply_to_child: { type: "string" },
     next_question: { type: "string" },
+    next_objective: { type: "string" },
     wellbeing_note: { type: "string" }
   }
 };
@@ -171,8 +179,8 @@ export const TURN_SCHEMA = {
 export const FIRST_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["greeting", "question"],
-  properties: { greeting: { type: "string" }, question: { type: "string" } }
+  required: ["greeting", "question", "objective"],
+  properties: { greeting: { type: "string" }, question: { type: "string" }, objective: { type: "string" } }
 };
 
 export const REPORT_PARTS = [
@@ -182,7 +190,9 @@ export const REPORT_PARTS = [
   ["knowledge_gaps", "Knowledge gaps"],
   ["independent_learning", "Independent learning ability"],
   ["recommended_start", "Recommended starting level"],
-  ["targets", "Learning targets for the next 6 weeks"]
+  ["targets", "Learning targets for the next 6 weeks"],
+  ["evidence", "How strong the evidence is"],
+  ["continuation_point", "Where to carry on next time"]
 ];
 export const REPORT_SCHEMA = {
   type: "object",
@@ -206,6 +216,9 @@ Child's age: ${age ?? "not known"}. Levels: ${levelGuide()}.
 How you talk to the child:
 - Warm, calm and friendly, in simple words for their age. Short sentences.
 - Ask exactly one question at a time. Never more than one.
+- This is a learning check, not an exam: it is fine not to know an answer.
+- Keep it short. If the child seems tired or distracted, end kindly: mark the
+  current answer, leave next_question empty and say a warm goodbye.
 - NEVER say or hint whether an answer was right or wrong, and never mention marks,
   scores, levels or results. React to effort instead ("Thanks for telling me how
   you thought about it!", "Good thinking, let's try another one.").
@@ -225,8 +238,15 @@ How you mark (for the parent, never shown to the child):
 - Before marking you may use action "probe" ONCE per question: either ask "How did
   you work that out?" (to tell understanding from guessing) or give one small hint.
   If you are told the question has already been probed, you must mark it now.
-- In note, write one short line for the parent: what the child did and how
-  (for example "counted on from 8", "guessed, could not explain").
+- Also give result (correct, partially_correct, incorrect, not_attempted) and
+  support: independent; prompt (after "how did you work that out?" or a
+  nudge to re-read); hint; explanation (only if the child was shown how);
+  not_yet_able. Use "none" for both only with action "probe".
+- In note, write one short line for the parent: what the child did and how,
+  any misconception or strategy, and confidence (for example "counted on from
+  8", "added tops and bottoms of the fractions", "guessed, could not explain").
+- Never compare the child with anyone else, and do not assume age alone
+  decides ability.
 
 What you already know (if given):
 - earlier_findings are this child's latest assessment notes in this subject. Do
@@ -241,6 +261,11 @@ Next question:
   given for that mark. If the given level is null the check-in is over: leave
   next_question empty and give a warm goodbye in reply_to_child.
 - Do not repeat earlier questions. Mix topics within the subject.
+- Start with a familiar, easier question so the child feels confident, then
+  build up. In every check-in, ask at least one question that asks the child
+  to explain their thinking.
+- In next_objective (objective for the first question), name the skill the
+  question checks, for example "Mathematics: fractions of quantities".
 - Make questions answerable by typing a short answer.
 `.trim();
 }
@@ -297,16 +322,29 @@ export function reportInstructions(subjectKey, age) {
 You write a short assessment report for a parent, from an AI-run check-in.
 Subject: ${s.name}. Child's age: ${age ?? "not known"}. Levels: ${levelGuide()}.
 Marks: correct = on their own; supported = after a hint; not_yet = not yet.
-Base every statement on the questions and marks given. Say clearly when the
-evidence is thin. Plain, kind language, 1-3 sentences per part. targets: 2-4
-specific targets, separated by "; ".
+Each question also has result and support (independent, prompt, hint,
+explanation, not_yet_able).
+Rules (Zivora assessment guidelines):
+- Base every statement on the questions given. Never invent scores or fill in
+  missing answers. Separate what was seen from what is assumed or planned.
+- One right answer, or an answer after help, is not mastery. Mastery needs
+  several independent answers, an explanation in the child's own words, use in a
+  new example, and keeping it in a later session.
+- Do not compare the child with anyone else; describe progress against their own
+  starting point.
+- Plain, kind language, 1-3 sentences per part. targets: 2-4 specific targets,
+  separated by "; ".
+- evidence: say whether this is enough to rely on, or provisional, and what is
+  still missing.
+- continuation_point: the exact next question or topic to start with next time,
+  written as an instruction for the next check-in.
 `.trim();
 }
 
 export function reportInput(items, summary) {
   return [{ role: "user", content: JSON.stringify({
     summary: { ...summary, secureLevel: levelLabel(summary.secureLevel), supportedLevel: summary.supportedLevel && levelLabel(summary.supportedLevel) },
-    questions: items.filter(i => isMark(i.mark)).map(i => ({ level: i.level, question: i.question.slice(0, 500), answers: i.answers, mark: i.mark, note: i.note }))
+    questions: items.filter(i => isMark(i.mark)).map(i => ({ level: i.level, objective: i.objective, question: i.question.slice(0, 500), answers: i.answers, mark: i.mark, result: i.result, support: i.support, note: i.note }))
   }) }];
 }
 
@@ -332,7 +370,9 @@ export function recordFor(session, summary, reviewNote) {
     score: summary.score,
     confidence: summary.confidence,
     teacher_notes: lines.join("\n").slice(0, 19000),
-    responses: { items: session.items.filter(i => isMark(i.mark)).map(i => ({ n: i.n, level: i.level, question: i.question, answers: i.answers, mark: i.mark, note: i.note })) }
+    responses: { items: session.items.filter(i => isMark(i.mark)).map(i => ({ n: i.n, level: i.level, objective: i.objective, question: i.question, answers: i.answers, mark: i.mark, result: i.result, support: i.support, note: i.note })) },
+    // The next check-in in this subject carries on from here (see priorContext).
+    extra: session.result?.report?.continuation_point ? { resume_plan: String(session.result.report.continuation_point).slice(0, 1500) } : {}
   };
 }
 

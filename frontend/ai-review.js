@@ -7,6 +7,8 @@
   const LEVEL_AGES = { A: "5-6", B: "6-7", C: "7-8", D: "8-9", E: "9-10", F: "10-11", G: "11-12", H: "12-13" };
   const MARKS = [["correct", "✓ on their own"], ["supported", "S with a hint"], ["not_yet", "✗ not yet"]];
   const SIGN = { correct: "✓", supported: "S", not_yet: "✗" };
+  const RESULT_TEXT = { correct: "Correct", partially_correct: "Partly correct", incorrect: "Incorrect", not_attempted: "Not attempted" };
+  const SUPPORT_TEXT = { independent: "independent", prompt: "after a prompt", hint: "with a hint", explanation: "after an explanation", not_yet_able: "not yet able" };
   const PARTS = [["current_level", "Current level"], ["strengths", "Strengths"], ["weaknesses", "Weaknesses"], ["knowledge_gaps", "Knowledge gaps"],
     ["independent_learning", "Independent learning"], ["recommended_start", "Recommended starting level"], ["targets", "Targets for the next 6 weeks"]];
   const STATUS = { in_progress: "In progress", awaiting_review: "Waiting for the teacher's review", approved: "Approved by the teacher", discarded: "Discarded by the teacher" };
@@ -98,13 +100,15 @@
       const wrap = el("div", "tablewrap");
       const table = el("table");
       const hr = el("tr");
-      for (const h of ["#", "Level", "Question", "Answer", "AI note", "Mark"]) hr.append(el("th", null, h));
+      for (const h of ["#", "Level", "Question", "Answer", "Result and help", "AI note", "Mark"]) hr.append(el("th", null, h));
       table.append(el("thead"), el("tbody"));
       table.tHead.append(hr);
       for (const i of c.items) {
         const tr = el("tr");
         tr.append(el("td", null, String(i.n)), el("td", null, i.level), el("td", null, i.question, { style: "white-space:pre-wrap" }),
-          el("td", null, (i.answers || []).join(" / ")), el("td", null, i.note || ""));
+          el("td", null, (i.answers || []).join(" / ")),
+          el("td", null, [RESULT_TEXT[i.result], SUPPORT_TEXT[i.support]].filter(Boolean).join(", ")),
+          el("td", null, (i.objective ? i.objective + ". " : "") + (i.note || "")));
         const td = el("td");
         if (editable) {
           const sel = el("select", "field", null, { "aria-label": "Mark for question " + i.n, "data-n": String(i.n) });
