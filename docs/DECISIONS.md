@@ -1,0 +1,28 @@
+# Decisions
+
+The project owner's decisions, newest first. A newer entry replaces anything older that it contradicts. Add new decisions at the top.
+
+| Date | Decision | Why / notes |
+|---|---|---|
+| 2026-12-21 | The repository's copies of the AI Agent Blueprint (v1.1) and the Assessment Guidelines are the source of truth. New specifications agreed with the owner are added to the repository before code relies on them. | Keeps one place to look. The guidelines were added as `docs/ASSESSMENT_GUIDELINES.md`. |
+| 2026-12-21 | Backup and restore, the audit log, automatic PR tests, and child-data consent and retention are not treated as done until each is tested and documented. | |
+| 2026-12-21 | Next educational priority: a Mastery Framework for all seven subjects, guiding the tutor, assessments, pathways and parent reports. | |
+| 2026-12-21 | Adopt CLAUDE.md, this file, CURRENT_STATUS and CHANGELOG from the handover plan. Keep the current folder layout. ChatGPT is used for second opinions; the repo docs are the single source of truth. | The handover plan's folder layout and phase 0 to 3 audit no longer matched a live system. |
+| 2026-12-21 | Back up the live database every night, encrypted, and run a restore drill on each backup. | The Supabase free plan has no backups of its own. |
+| 2026-12-21 | The AI Agent Role and Development Blueprint (`docs/AI_AGENT_BLUEPRINT.md`) is the foundation spec. All dashboard and backend work follows it. | It keeps the AI tied to the educational programme rather than acting as a standalone chatbot. |
+| 2026-12-21 | The Master Project Blueprint (project files) is reference material for anything not recorded elsewhere. Decisions made since it was written win. | Parts of it are outdated. |
+| 2026-12-20 | In check-ins, after a wrong answer the AI briefly explains, then rechecks with a fresh similar question. A right recheck is marked "after explanation", not independent. At most 3 per check-in. | Follows the Future Assessment Guidelines. |
+| 2026-12-20 | The Future Assessment Guidelines are the standard for capturing evidence. Baselines made before Zivora went live stay labelled provisional. | Their item-level evidence was not preserved. |
+| 2026-12-20 | Use OpenAI's strongest model for the tutor and check-ins, not a small model. | Quality matters more than cost at one-family scale. |
+| 2026-12-20 | The learner's assigned teacher approves AI check-in results. Parents can read results but not approve them. The owner acts as teacher of his own children until a teacher is hired. | |
+| 2026-12-20 | All assessments are done by the AI agent, not entered by parents. Children never see assessment records or results. | |
+| 2026-12-20 | Stack: Supabase (Postgres, sign-in, Row Level Security), one Node.js server on Railway, OpenAI behind the server through a swappable provider layer. Moodle is dropped. Zivora uses its own Supabase project, separate from the owner's business systems. | |
+| 2026-12-20 | Development continues in Claude Code, not ChatGPT. | |
+| 2026-12-20 | Odoo handles the business side later (enrolments, fees, website, staff), linked to Zivora; learning data stays in Supabase. | A later phase, not current work. |
+
+## Open questions
+- Should one organisation-wide admin see every family?
+- Should parents be able to edit teacher-approved assessments, or delete a learner?
+- Should children be able to edit their own reflections after saving them?
+- Consent wording, how long records are kept after a family leaves, and who is told if a child raises a safeguarding concern with the tutor.
+- When to move to a paid Supabase plan, which adds daily backups made by Supabase.

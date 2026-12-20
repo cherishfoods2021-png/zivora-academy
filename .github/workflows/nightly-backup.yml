@@ -1,0 +1,67 @@
+name: Nightly database backup
+
+# Every night: back up the live database into one encrypted file, then prove
+# it can be restored by loading it into a throwaway local Supabase on the
+# runner and comparing every table's row count. Needs two repository secrets
+# (Settings > Secrets and variables > Actions): SUPABASE_DB_URL (the Session
+# pooler connection string) and BACKUP_PASSPHRASE. See docs/BACKUP_AND_RESTORE.md.
+
+on:
+  schedule:
+    - cron: "30 21 * * *"   # 02:30 in Pakistan
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check the secrets are set
+        id: secrets
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::Backups are off: add SUPABASE_DB_URL and BACKUP_PASSPHRASE as repository secrets."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.ready == 'true'
+
+      - uses: supabase/setup-cli@v1
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          version: latest
+
+      - name: Back up the live database
+        if: steps.secrets.outputs.ready == 'true'
+        run: scripts/backup-db.sh backups
+
+      - name: Keep the encrypted backup for 30 days
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zivora-backup-${{ github.run_id }}
+          path: backups/*.gpg
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Restore drill into a throwaway local Supabase
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          mkdir -p /tmp/drill && cd /tmp/drill
+          supabase init --force > /dev/null
+          supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,supavisor,postgres-meta
+          "$GITHUB_WORKSPACE/scripts/restore-drill.sh" "$GITHUB_WORKSPACE"/backups/*.gpg \
+            postgresql://postgres:postgres@127.0.0.1:54322/postgres
