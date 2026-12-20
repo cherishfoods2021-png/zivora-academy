@@ -17,7 +17,7 @@ PORT=3999 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key> SUPAB
 ```sh
 database/tests/run_tests.sh -h <host> -p <port> -U postgres
 ```
-Builds throwaway databases and prints PASS/FAIL for 001 alone (shows the V23 holes), 001 + 002 (17 checks), and every migration together (65 checks, including the assessment, mastery and reflection tables from 004 and the learner logins from 005).
+Builds throwaway databases and prints PASS/FAIL for 001 alone (shows the V23 holes), 001 + 002 (17 checks), and every migration together (79 checks, including the assessment, mastery and reflection tables from 004, the learner logins from 005 and the AI check-ins from 006).
 
 ## Browser test
 With the local Supabase on a fresh database and the server on port 3999:
@@ -25,4 +25,4 @@ With the local Supabase on a fresh database and the server on port 3999:
 cd tests/e2e && npm install
 ANON=<anon key> SERVICE=<service_role key> node cloud-accounts.e2e.mjs   # CHROME=<path> if Chrome is not at /usr/bin/google-chrome
 ```
-It creates test users, so use a local database only. It checks sign-in, family setup, uploading earlier records, sync across two devices, separation between families, blocking an uninvited account, tutor access and sign-out, plus assessments, mastery and reflections being saved, deleted and moved as rows in their own tables, and learner logins: a parent creating one, the child signing in to their own space, seeing only their records, adding a reflection the parent then sees, and the parent changing and removing the login (39 checks).
+It creates test users, so use a local database only. It checks sign-in, family setup, uploading earlier records, sync across two devices, separation between families, blocking an uninvited account, tutor access and sign-out, plus assessments, mastery and reflections being saved, deleted and moved as rows in their own tables, and learner logins: a parent creating one, the child signing in to their own space, seeing only their records, adding a reflection the parent then sees, and the parent changing and removing the login, plus AI check-ins against a stand-in AI on port 3998 (start the server with `OPENAI_API_KEY=test OPENAI_BASE_URL=http://127.0.0.1:3998/v1`): a child taking an adaptive check-in without seeing marks, the daily limit, a wellbeing stop, and parents seeing results without approving them, a teacher changing a mark and approving on the teacher page, and a parent assigned as their own child's teacher approving on the dashboard (69 checks).

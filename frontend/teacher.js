@@ -1,0 +1,55 @@
+// Zivora teacher page: a teacher (or a parent assigned as their own children's
+// teacher) signs in and reviews the AI's check-ins for their learners.
+// The server decides who may approve; this page only shows what it returns.
+(function () {
+  const cfg = window.ZIVORA_CONFIG || {};
+  const $ = id => document.getElementById(id);
+  const views = ["signInView", "noticeView", "reviewView"];
+  let sb = null;
+  const show = v => { for (const x of views) $(x).hidden = x !== v; };
+  function notice(title, text) { $("noticeTitle").textContent = title; $("noticeText").textContent = text; show("noticeView"); }
+
+  $("teacherSignInForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const msg = $("signInMsg"), btn = $("teacherSignIn");
+    msg.textContent = "";
+    btn.disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: $("teacherEmail").value.trim(), password: $("teacherPassword").value });
+    btn.disabled = false;
+    if (error) { msg.textContent = "That email and password don't match."; return; }
+    $("teacherPassword").value = "";
+    start();
+  });
+  async function signOut() { await sb.auth.signOut(); show("signInView"); }
+  $("teacherSignOut").addEventListener("click", signOut);
+  $("noticeSignOut").addEventListener("click", signOut);
+
+  async function start() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return show("signInView");
+    const uid = session.user.id;
+    const [{ data: taught }, { data: isAdmin }, { data: fam }, { data: self }] = await Promise.all([
+      sb.from("teacher_assignments").select("student_id").eq("teacher_profile_id", uid).limit(1),
+      sb.rpc("zivora_is_admin"),
+      sb.from("family_members").select("family_id").eq("profile_id", uid).eq("member_role", "guardian").limit(1),
+      sb.from("students").select("id").eq("profile_id", uid).limit(1)
+    ]);
+    if (self && self.length) { location.replace("/learner.html"); return; }
+    if (!(taught && taught.length) && isAdmin !== true) {
+      return notice("No learners assigned", "This account isn't the teacher of any learner yet. Ask the Zivora administrator to assign your learners.");
+    }
+    $("toDashboard").hidden = !(fam && fam.length);
+    show("reviewView");
+    await window.ZivoraAiReview.mount($("reviewHost"), async () => (await sb.auth.getSession()).data.session?.access_token);
+  }
+
+  function boot() {
+    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase || !window.ZivoraAiReview) {
+      return notice("Teacher sign-in isn't available here", "Open Zivora from its web address to sign in.");
+    }
+    sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+    start().catch(() => notice("Something went wrong", "Please try again in a moment."));
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();

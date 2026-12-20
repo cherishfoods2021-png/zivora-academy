@@ -4,7 +4,7 @@ You need: a Supabase account, a Railway account, and (optional) an OpenAI API ke
 
 ## 1. Supabase (database and sign-in)
 1. Create a **new** Supabase project for Zivora only. Keep it separate from business systems.
-2. Open **SQL Editor** and run, in order: `database/migrations/001_initial_schema.sql`, `002_security_fixes.sql`, `003_family_onboarding_and_app_state.sql`, `004_structured_learning_records.sql`, `005_learner_logins.sql`.
+2. Open **SQL Editor** and run, in order: `database/migrations/001_initial_schema.sql`, `002_security_fixes.sql`, `003_family_onboarding_and_app_state.sql`, `004_structured_learning_records.sql`, `005_learner_logins.sql`, `006_ai_assessments.sql`.
 3. **Authentication > Sign In / Providers:** turn off "Allow new users to sign up". You add parents yourself.
 4. **Authentication > Users > Add user:** add your own email with a strong password, and tick "Auto confirm".
 5. Back in **SQL Editor**, invite that email:
@@ -13,7 +13,7 @@ You need: a Supabase account, a Railway account, and (optional) an OpenAI API ke
 
 ## 2. Railway (the app)
 1. New project, then **Deploy from GitHub repo**, and pick `zivora-academy`. Railway runs `npm start`.
-2. **Variables:** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (the server uses it only to create, re-password and remove the children's logins that a parent asks for; without it everything else works and **Learner logins** says it is not set up), and optionally `OPENAI_API_KEY` and `OPENAI_MODEL` (check that the model name exists in your OpenAI account).
+2. **Variables:** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (the server uses it only to create, re-password and remove the children's logins that a parent asks for; without it everything else works and **Learner logins** says it is not set up), and `OPENAI_API_KEY` with optionally `OPENAI_MODEL` (check that the model name exists in your OpenAI account). AI check-ins need both `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY`. Optional: `OPENAI_ASSESSMENT_MODEL` (a different model for check-ins), `ZIVORA_TIME_ZONE` (default `Asia/Karachi`, used for the one-check-in-per-subject-per-day limit) and `ZIVORA_AI_AUTO_APPROVE=true` (AI results count at once, without a parent approving them).
 3. **Settings > Networking:** generate a domain, then open `https://<domain>/health`. It should show `"cloud": true` and `"learnerLogins": true`.
 4. In Supabase **Authentication > URL Configuration**, set the Site URL to that address.
 5. Later, point `learn.zivoraacademy.com` at Railway as a custom domain.
@@ -25,3 +25,30 @@ Open the site on the computer that already holds the children's records, sign in
 In the dashboard, click **Learner logins** (bottom right), then **Create login** for each child. A username and an easy password are suggested; change them if you like and write them down for the child. Children sign in at `https://<domain>/learner.html`. Use **New password** if they forget it, and **Remove login** to stop them signing in (their records stay). On a shared computer, sign out of the parent dashboard before a child signs in.
 
 Before going live, also download a backup from **Reports & Backup** in the old version as an extra copy.
+
+## 5. AI check-ins (assessments)
+Every assessment is run by the AI. A child signs in at `/learner.html`, opens **Check-in with Zivora** and picks Mathematics, English (reading) or Logical reasoning. The AI asks one question at a time, adapts the level (A to H, by age band) and marks each answer, but never tells the child whether it was right. Parents see results in **Assessments > AI check-ins**, and add each child's birth date there so check-ins start at the right level.
+
+**The learner's teacher approves each result** (changes any mark, then approves it into an assessment record, or discards it). Parents can read results but not approve them. Until results have a teacher they wait as "Waiting for the teacher's review".
+
+Teachers are assigned in Supabase's **SQL Editor** (there is no screen for this yet):
+
+To make **yourself** the teacher of your own children (you then approve in your parent dashboard):
+```sql
+insert into public.teacher_assignments(teacher_profile_id, student_id)
+select u.id, s.id from auth.users u
+join public.family_members fm on fm.profile_id = u.id and fm.member_role = 'guardian'
+join public.students s on s.family_id = fm.family_id
+where u.email = 'YOUR-EMAIL' on conflict do nothing;
+```
+
+To add **a teacher**: in **Authentication > Users > Add user**, create their email and password (tick auto-confirm), then:
+```sql
+insert into public.profiles(id, display_name, role, organisation_id)
+select u.id, 'TEACHER NAME', 'teacher', (select id from public.organisations limit 1)
+from auth.users u where u.email = 'TEACHER-EMAIL';
+insert into public.teacher_assignments(teacher_profile_id, student_id)
+select u.id, s.id from auth.users u, public.students s
+where u.email = 'TEACHER-EMAIL' and s.display_name in ('Mayeda', 'Hoorab', 'Anamta');
+```
+The teacher signs in at `/teacher.html` and sees only the learners assigned to them.
