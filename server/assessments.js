@@ -11,7 +11,7 @@ import rateLimit from "express-rate-limit";
 import {
   SUBJECTS, LIMITS, MARKS, LEVELS, isMark, ageFrom, startLevel, nextStep, outcomes, summarise, levelLabel,
   TURN_SCHEMA, FIRST_SCHEMA, REPORT_SCHEMA, assessorInstructions, turnInput, firstInput,
-  reportInstructions, reportInput, recordFor, cleanAnswer, localDay
+  reportInstructions, reportInput, recordFor, cleanAnswer, localDay, priorContext
 } from "./assessment-core.js";
 
 const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -115,6 +115,28 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
     return saved;
   }
 
+  // Latest assessment records in this subject, and whether a check-in has
+  // started since the newest one (then its resume plan has been used).
+  async function contextFor(studentId, subjectName, currentId = null) {
+    try {
+      const { data: recs } = await adminClient.from("assessment_records")
+        .select("assessment_type,assessed_on,assessed_at,teacher_notes,extra,ai_assessment_id")
+        .eq("student_id", studentId).eq("subject", subjectName).order("assessed_at", { ascending: false }).limit(3);
+      if (!recs?.length) return null;
+      let since = false;
+      if (recs[0].extra?.resume_plan) {
+        const q = adminClient.from("ai_assessments").select("id").eq("student_id", studentId)
+          .eq("subject", subjectName).gt("started_at", recs[0].assessed_at).limit(2);
+        const { data: later } = await q;
+        since = (later || []).some(r => r.id !== currentId);
+      }
+      return priorContext(recs, { checkinSinceResume: since });
+    } catch (e) {
+      console.error("Loading earlier records failed:", e?.message || e);
+      return null;
+    }
+  }
+
   const expired = row => now() - new Date(row.started_at) > LIMITS.maxMinutes * 60_000;
 
   // ---------- learner ----------
@@ -152,8 +174,9 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       const age = ageFrom(req.student.date_of_birth, now());
       const level = startLevel(age);
       const usage = {};
+      const context = await contextFor(req.student.id, subject.name);
       const first = await ai.generateJson({
-        instructions: assessorInstructions(key, age), input: firstInput(level),
+        instructions: assessorInstructions(key, age), input: firstInput(level, context),
         schemaName: "zivora_first_question", schema: FIRST_SCHEMA, maxOutputTokens: 600, usage
       });
       const question = clip(first.question, 2000).trim();
@@ -198,9 +221,10 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
         return res.json({ reply: goodbye, question: "", done: true });
       }
       const usage = { ...(row.usage || {}) };
+      const context = await contextFor(row.student_id, row.subject, row.id);
       const turn = await ai.generateJson({
         instructions: assessorInstructions(keyOf(row.subject), row.age_used),
-        input: turnInput({ items, level: row.current_level, transcript }),
+        input: turnInput({ items, level: row.current_level, transcript, context }),
         schemaName: "zivora_turn", schema: TURN_SCHEMA, usage
       });
       const calls = row.ai_calls + 1;
