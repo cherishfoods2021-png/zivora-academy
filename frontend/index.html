@@ -49,7 +49,7 @@
  </div>
  <div id="quizArea" class="card section hidden"></div>
  <div class="card section"><div class="sectionhead"><h2>Practice history</h2><span class="sub">Saved on this device</span></div><div id="quizHistory" class="tablewrap"></div></div>
- <div class="note">This version uses a small built-in question bank, not a live AI model. The next stage can connect a real AI tutor and a larger curriculum-aligned question bank.</div>
+ <div class="note">This version uses a small built-in question bank, not a live AI model. Live AI answers require a separately hosted secure backend; this page now includes the connector contract.</div>
 </section>
 
 
@@ -93,11 +93,20 @@
 </section>
 \n<section class="view" id="tutor">
  <div class="card">
-  <div class="sectionhead"><h2>Zivora AI Tutor</h2><span class="tagline">Version 8.0 · Voice + text prototype</span></div>
-  <p class="empty">A friendly learning companion. Voice input and spoken playback use your browser; intelligent AI answers will activate after a secure backend is connected.</p>
+  <div class="sectionhead"><h2>Zivora AI Tutor</h2><span class="tagline">Version 15.0 · Secure AI connector</span></div>
+  <p class="empty">A friendly learning companion with a secure-backend connection point. The browser sends learning context to your own server; provider credentials must stay on that server, never inside this HTML file.</p>
+  <div class="note" id="aiConnectionStatus" role="status">AI connection: checking configuration…</div>
+  <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;font-size:12px">Connection settings</summary>
+   <div class="formgrid" style="margin-top:12px">
+    <div><label class="formlabel" for="aiEndpoint">Your secure tutor endpoint</label><input class="field" id="aiEndpoint" value="/api/tutor" placeholder="https://your-domain.com/api/tutor"></div>
+    <div><label class="formlabel" for="aiMode">Connection mode</label><select class="field" id="aiMode"><option value="live">Live backend</option><option value="demo">Offline demonstration</option></select></div>
+   </div>
+   <div class="formactions"><button class="btn light" onclick="saveTutorConnection()">Save connection settings</button><button class="btn ghost" onclick="testTutorConnection()">Test connection</button></div>
+   <p class="sub">Live mode expects a POST endpoint that accepts the V15 JSON contract and returns a tutor reply. No API key is stored in this page.</p>
+  </details>
   <div class="formgrid">
-   <div><label class="formlabel">Learner</label><select class="field" id="tutorStudent" onchange="updateTutorStyle()"></select></div>
-   <div><label class="formlabel">Subject</label><select class="field" id="tutorSubject"><option>Mathematics</option><option>English</option><option>Science</option><option>Logical Reasoning</option><option>Coding</option><option>Life Skills</option></select></div>
+   <div><label class="formlabel">Learner</label><select class="field" id="tutorStudent" onchange="updateTutorStyle();renderTutorChat()"></select></div>
+   <div><label class="formlabel">Subject</label><select class="field" id="tutorSubject" onchange="renderTutorChat()"><option>Mathematics</option><option>English</option><option>Science</option><option>Logical Reasoning</option><option>Coding</option><option>Life Skills</option></select></div>
   </div>
   <div class="note" id="tutorStyleNote">Teaching style: friendly, encouraging and guided. Mayeda and Hoorab share the same familiar interaction style; challenge level can grow without making the experience feel formal.</div>
  </div>
@@ -164,7 +173,7 @@
   <div id="pathWeek"></div>
   <button class="btn light" onclick="copyPathPlan()">Copy weekly focus</button>
  </div>
- <div class="note">Important: recommendations are rule-based. They are generated from records saved in this browser; no live AI tutor or automatic sync is connected. If there is no evidence for a subject, the dashboard will suggest a short baseline check rather than assuming a weakness.</div>
+ <div class="note">Important: recommendations are rule-based. They are generated from records saved in this browser; learning recommendations remain rule-based; live AI requires a separately hosted secure backend. If there is no evidence for a subject, the dashboard will suggest a short baseline check rather than assuming a weakness.</div>
 </section>
 \n<section class="view" id="assessments"><div class="lower"><div class="card"><div class="sectionhead"><h2>Record an assessment</h2><span class="tagline">Parent / educator entry</span></div><p class="empty">Save a diagnostic result, practice check or mastery assessment. Use notes to capture what the child could do independently and where support was needed.</p><form id="assessmentForm"><div class="formgrid"><div><label class="formlabel">Student</label><select class="field" id="aStudent" required></select></div><div><label class="formlabel">Subject</label><select class="field" id="aSubject"><option>Mathematics</option><option>English</option><option>Science</option><option>Logical reasoning</option><option>Coding</option><option>Practical life skills</option></select></div><div><label class="formlabel">Assessment date</label><input class="field" id="aDate" type="date" required></div><div><label class="formlabel">Score (%) — optional</label><input class="field" id="aScore" type="number" min="0" max="100" placeholder="Leave blank if not scored"></div><div><label class="formlabel">Assessment type</label><select class="field" id="aType"><option>Baseline diagnostic</option><option>Practice check</option><option>Mastery check</option><option>Project / practical</option></select></div><div><label class="formlabel">Confidence</label><select class="field" id="aConfidence"><option>Not recorded</option><option>Independent</option><option>Mostly independent</option><option>Needed some support</option><option>Needed significant support</option></select></div></div><label class="formlabel">Skills tested / topic</label><input class="field" id="aTopic" placeholder="e.g. Fractions, reading inference, plant life cycles"><label class="formlabel">Observations and next steps</label><textarea class="field" id="aNotes" rows="3" placeholder="What went well? What needs more practice?"></textarea><div class="formactions"><button class="btn" type="submit">Save assessment</button><button class="btn ghost" type="reset">Clear form</button></div></form></div>
 <div class="card">
@@ -946,6 +955,8 @@ function initTutor(){
  const sel=document.getElementById('tutorStudent');
  if(sel&&!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
  updateTutorStyle();
+ loadTutorConnection();
+ renderTutorChat();
  renderTutorSessionHistory();
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  const support=document.getElementById('voiceSupport');
@@ -963,16 +974,75 @@ function toggleTutorMic(){
  if(!tutorRecognition){alert('Speech recognition is not available in this browser. You can still type, and supported browsers can read replies aloud.');return;}
  try{if(document.getElementById('micBtn').textContent.includes('Stop')){tutorRecognition.stop();}else{tutorRecognition.start();document.getElementById('micBtn').textContent='⏹ Stop speaking';}}catch(e){alert('Microphone is busy. Please try again in a moment.');}
 }
-function sendTutorQuestion(){
- const input=document.getElementById('tutorInput'),q=input.value.trim();if(!q)return;
- const name=learners[+(document.getElementById('tutorStudent').value||0)].name;
+const TUTOR_CHAT_KEY='zivora-tutor-chat-v15';
+function readTutorChats(){try{return JSON.parse(localStorage.getItem(TUTOR_CHAT_KEY)||'{}')}catch(e){return {}}}
+function currentTutorChatKey(){const s=learners[+(document.getElementById('tutorStudent').value||0)];return s.name+'|'+document.getElementById('tutorSubject').value;}
+function saveTutorConnection(){
+ const endpoint=document.getElementById('aiEndpoint').value.trim()||'/api/tutor';
+ const mode=document.getElementById('aiMode').value;
+ localStorage.setItem('zivora-ai-connection-v15',JSON.stringify({endpoint,mode}));
+ updateTutorConnectionStatus();alert('Tutor connection settings saved on this device.');
+}
+function loadTutorConnection(){
+ let cfg={endpoint:'/api/tutor',mode:'live'};
+ try{cfg={...cfg,...JSON.parse(localStorage.getItem('zivora-ai-connection-v15')||'{}')}}catch(e){}
+ document.getElementById('aiEndpoint').value=cfg.endpoint;
+ document.getElementById('aiMode').value=cfg.mode;
+ updateTutorConnectionStatus();
+}
+function updateTutorConnectionStatus(message){
+ const el=document.getElementById('aiConnectionStatus');if(!el)return;
+ let cfg={endpoint:'/api/tutor',mode:'live'};try{cfg={...cfg,...JSON.parse(localStorage.getItem('zivora-ai-connection-v15')||'{}')}}catch(e){}
+ el.textContent=message||(cfg.mode==='demo'?'Offline demonstration mode: no live AI responses will be generated.':'Live mode selected. A working secure backend is required before AI answers can be generated.');
+}
+async function testTutorConnection(){
+ saveTutorConnection();
+ const cfg=JSON.parse(localStorage.getItem('zivora-ai-connection-v15')||'{}');
+ if(cfg.mode!=='live'){updateTutorConnectionStatus('Demo mode selected. Switch to Live backend to test your server.');return;}
+ try{const r=await fetch(cfg.endpoint,{method:'OPTIONS'});updateTutorConnectionStatus('Endpoint responded to connection check (HTTP '+r.status+'). Send a question to verify the POST contract.');}
+ catch(e){updateTutorConnectionStatus('Connection test failed: '+(e.message||'server not reachable')+'. Check endpoint, hosting and CORS settings.');}
+}
+function renderTutorChat(){
+ const box=document.getElementById('tutorTranscript');if(!box)return;
+ const rows=readTutorChats()[currentTutorChatKey()]||[];
+ box.innerHTML=rows.length?rows.map(x=>`<div class="bubble ${x.role==='user'?'childbubble':'tutorbubble'}"><strong>${x.role==='user'?escapeHtml(x.name||'Learner'):'Zivora Tutor'}</strong><br>${escapeHtml(x.text)}</div>`).join(''):'<div class="bubble tutorbubble"><strong>Zivora Tutor</strong><br>Hello! What would you like to explore today? Ask a question or use the microphone.</div>';
+ box.scrollTop=box.scrollHeight;
+ if(rows.length&&rows[rows.length-1].role==='assistant')tutorLastReply=rows[rows.length-1].text;
+}
+function appendTutorMessage(role,text,name){
+ const chats=readTutorChats(),key=currentTutorChatKey(),rows=chats[key]||[];
+ rows.push({role,text,name:name||'',at:new Date().toISOString()});chats[key]=rows.slice(-30);
+ localStorage.setItem(TUTOR_CHAT_KEY,JSON.stringify(chats));renderTutorChat();
+}
+function buildTutorContext(){
+ const s=learners[+(document.getElementById('tutorStudent').value||0)];
  const subject=document.getElementById('tutorSubject').value;
- const box=document.getElementById('tutorTranscript');
- box.insertAdjacentHTML('beforeend',`<div class="bubble childbubble"><strong>${escapeHtml(name)}</strong><br>${escapeHtml(q)}</div>`);
- const reply='Thanks for asking! I have received your question. The live AI Tutor connection is not configured yet, so I cannot generate a real subject explanation in this version. When connected, I will guide you with a friendly explanation, a hint, and a small practice question rather than simply giving the answer.';
- tutorLastReply=reply;
- box.insertAdjacentHTML('beforeend',`<div class="bubble tut orbubble"><strong>Zivora Tutor · ${escapeHtml(subject)}</strong><br>${escapeHtml(reply)}</div>`.replace('tut orbubble','tutorbubble'));
- box.scrollTop=box.scrollHeight;input.value='';
+ const prefs=readPreferences()[s.name]||{};
+ const assessments=getRecords().filter(r=>r.student===s.name&&String(r.subject).toLowerCase()===subject.toLowerCase()).slice(-5);
+ const sessions=JSON.parse(localStorage.getItem(TUTOR_SESSION_KEY)||'[]').filter(r=>r.student===s.name&&r.subject===subject).slice(0,5);
+ return {student:{name:s.name,age:s.age},subject,preferences:prefs,assessmentEvidence:assessments,previousTutorSessions:sessions,teachingPrinciples:'Use a warm, playful, encouraging guided style for every learner. Adjust vocabulary, explanation depth, pace and challenge to age and demonstrated understanding. Ask one question at a time. Prefer hints and guided reasoning over simply giving answers. Be age-appropriate and safety-conscious.'};
+}
+async function sendTutorQuestion(){
+ const input=document.getElementById('tutorInput'),q=input.value.trim();if(!q)return;
+ const s=learners[+(document.getElementById('tutorStudent').value||0)];
+ appendTutorMessage('user',q,s.name);input.value='';
+ let cfg={endpoint:'/api/tutor',mode:'live'};try{cfg={...cfg,...JSON.parse(localStorage.getItem('zivora-ai-connection-v15')||'{}')}}catch(e){}
+ const status=document.getElementById('aiConnectionStatus');
+ if(cfg.mode==='demo'){
+  const reply='This is the offline demonstration mode. No AI model is connected, so I cannot answer the subject question yet. In Live mode, connect a secure server endpoint to receive a real guided explanation, hint and practice question.';
+  appendTutorMessage('assistant',reply);tutorLastReply=reply;return;
+ }
+ status.textContent='AI Tutor is thinking…';
+ const history=(readTutorChats()[currentTutorChatKey()]||[]).slice(-12);
+ try{
+  const response=await fetch(cfg.endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,context:buildTutorContext(),history})});
+  if(!response.ok)throw new Error('Server returned HTTP '+response.status);
+  const data=await response.json(),reply=String(data.reply||data.message||'The tutor server returned no reply text.').trim();
+  appendTutorMessage('assistant',reply);tutorLastReply=reply;status.textContent='AI connection: reply received from your backend.';
+ }catch(e){
+  const reply='I could not reach the live tutor service. Your question is saved in this browser. Please check the secure backend endpoint and try again. ('+(e.message||'Connection error')+')';
+  appendTutorMessage('assistant',reply);tutorLastReply=reply;status.textContent='AI connection unavailable: '+(e.message||'check backend endpoint');
+ }
 }
 function speakTutorLast(){
  if(!tutorLastReply){alert('There is no tutor reply to read aloud yet.');return;}
