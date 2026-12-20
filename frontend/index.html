@@ -49,7 +49,7 @@
  </div>
  <div id="quizArea" class="card section hidden"></div>
  <div class="card section"><div class="sectionhead"><h2>Practice history</h2><span class="sub">Saved on this device</span></div><div id="quizHistory" class="tablewrap"></div></div>
- <div class="note">This version uses a small built-in question bank, not a live AI model. Live AI answers require a separately hosted secure backend; this page now includes the connector contract.</div>
+ <div class="note">This version uses a small built-in question bank, not a live AI model. Live AI answers require the included separately hosted secure backend. Learner feedback can guide future explanations; long-term adaptive mastery still requires review of saved evidence.</div>
 </section>
 
 
@@ -93,7 +93,7 @@
 </section>
 \n<section class="view" id="tutor">
  <div class="card">
-  <div class="sectionhead"><h2>Zivora AI Tutor</h2><span class="tagline">Version 15.0 · Secure AI connector</span></div>
+  <div class="sectionhead"><h2>Zivora AI Tutor</h2><span class="tagline">Version 16.0 · Adaptive AI tutor</span></div>
   <p class="empty">A friendly learning companion with a secure-backend connection point. The browser sends learning context to your own server; provider credentials must stay on that server, never inside this HTML file.</p>
   <div class="note" id="aiConnectionStatus" role="status">AI connection: checking configuration…</div>
   <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;font-size:12px">Connection settings</summary>
@@ -112,7 +112,12 @@
  </div>
  <div class="card section">
   <div class="sectionhead"><h2>Talk or type</h2><span class="sub" id="voiceSupport">Checking voice support…</span></div>
-  <div id="tutorTranscript" class="tutorTranscript" aria-live="polite"><div class="bubble tutorbubble"><strong>Zivora Tutor</strong><br>Hello! What would you like to explore today? You can type a question or use the microphone to dictate it.</div></div>
+  <div id="tutorTranscript" class="tutorTranscript" aria-live="polite"><div class="bubble tutorbubble"><strong>Zivora Tutor</strong><br>Hello! What would you like to explore today? You can type a question or use the microphone to dictate it.</div>
+  <div class="note" style="margin-top:10px">
+   Was the last explanation helpful?
+   <button class="btn light" style="margin:5px" onclick="rateTutorReply('helpful')">👍 Helpful</button>
+   <button class="btn ghost" style="margin:5px" onclick="rateTutorReply('try_again')">↻ Explain another way</button>
+  </div></div>
   <label class="formlabel" for="tutorInput">Your question</label>
   <textarea class="field" id="tutorInput" rows="3" placeholder="Ask a question, or tap the microphone and speak…"></textarea>
   <div class="formactions" style="flex-wrap:wrap">
@@ -1020,7 +1025,18 @@ function buildTutorContext(){
  const prefs=readPreferences()[s.name]||{};
  const assessments=getRecords().filter(r=>r.student===s.name&&String(r.subject).toLowerCase()===subject.toLowerCase()).slice(-5);
  const sessions=JSON.parse(localStorage.getItem(TUTOR_SESSION_KEY)||'[]').filter(r=>r.student===s.name&&r.subject===subject).slice(0,5);
- return {student:{name:s.name,age:s.age},subject,preferences:prefs,assessmentEvidence:assessments,previousTutorSessions:sessions,teachingPrinciples:'Use a warm, playful, encouraging guided style for every learner. Adjust vocabulary, explanation depth, pace and challenge to age and demonstrated understanding. Ask one question at a time. Prefer hints and guided reasoning over simply giving answers. Be age-appropriate and safety-conscious.'};
+ const feedback=JSON.parse(localStorage.getItem('zivora-tutor-feedback-v16')||'[]').filter(x=>x.student===s.name&&x.subject===subject).slice(-8);
+ return {student:{name:s.name,age:s.age},subject,preferences:prefs,assessmentEvidence:assessments,previousTutorSessions:sessions,learnerFeedback:feedback,teachingPrinciples:'Use a warm, playful, encouraging guided style for every learner. Adjust vocabulary, explanation depth, pace and challenge to age and demonstrated understanding. Ask one question at a time. Prefer hints and guided reasoning over simply giving answers. Be age-appropriate and safety-conscious.'};
+}
+function rateTutorReply(rating){
+ const s=learners[+(document.getElementById('tutorStudent').value||0)],subject=document.getElementById('tutorSubject').value;
+ const rows=JSON.parse(localStorage.getItem('zivora-tutor-feedback-v16')||'[]');
+ const chat=readTutorChats()[currentTutorChatKey()]||[];
+ const last=[...chat].reverse().find(x=>x.role==='assistant');
+ rows.push({student:s.name,subject,rating,lastReply:last?last.text.slice(0,500):'',at:new Date().toISOString()});
+ localStorage.setItem('zivora-tutor-feedback-v16',JSON.stringify(rows.slice(-100)));
+ const status=document.getElementById('aiConnectionStatus');
+ if(status)status.textContent=rating==='helpful'?'Thanks! This helps Zivora adapt its teaching style.':'Thanks. Zivora will try a different explanation style next time.';
 }
 async function sendTutorQuestion(){
  const input=document.getElementById('tutorInput'),q=input.value.trim();if(!q)return;
