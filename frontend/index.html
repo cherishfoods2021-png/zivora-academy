@@ -114,6 +114,28 @@
   </div>
   <div class="sub" style="margin-top:10px">Microphone access depends on browser permissions and usually requires HTTPS or localhost. Speech recognition availability varies by browser and device.</div>
  </div>
+
+ <div class="card section" id="guidedTutor">
+  <div class="sectionhead"><h2>Guided lesson mode</h2><span class="tagline">Teach · practise · reflect</span></div>
+  <p class="empty">A structured lesson routine for short learning sessions. It gives the learner a clear path without simply handing over answers.</p>
+  <div class="formgrid">
+   <div><label class="formlabel">Topic</label><input class="field" id="guidedTopic" placeholder="e.g. fractions, plants, story writing"></div>
+   <div><label class="formlabel">Learning goal</label><input class="field" id="guidedGoal" placeholder="What should the learner understand or do?"></div>
+  </div>
+  <button class="btn" onclick="beginGuidedLesson()">Prepare guided lesson</button>
+  <div id="guidedLessonOutput" class="section"></div>
+ </div>
+ <div class="card section">
+  <div class="sectionhead"><h2>Tutor session journal</h2><span class="sub">Saved on this device</span></div>
+  <p class="empty">After a session, record what was understood, where help was needed and what to revisit next time.</p>
+  <div class="formgrid">
+   <div><label class="formlabel">Understanding</label><select class="field" id="tutorUnderstanding"><option>Not yet clear</option><option>Understood with support</option><option>Mostly understood</option><option>Explained independently</option></select></div>
+   <div><label class="formlabel">Next step</label><select class="field" id="tutorNextStep"><option>Revisit foundations</option><option>Practise similar examples</option><option>Try a real-world application</option><option>Move to a harder challenge</option></select></div>
+  </div>
+  <label class="formlabel">Session notes</label><textarea class="field" id="tutorSessionNotes" rows="3" placeholder="What did the learner explain or demonstrate? What was tricky?"></textarea>
+  <button class="btn" onclick="saveTutorSession()">Save session record</button>
+  <div id="tutorSessionHistory" class="section"></div>
+ </div>
  <div class="card section">
   <h3 style="font-size:14px;margin-top:0">Tutor approach</h3>
   <div class="students">
@@ -572,6 +594,46 @@ function copyLearningPlan(){
  try{document.execCommand('copy');alert('Weekly plan copied.');}catch(e){alert('Select and copy the plan text.');}
 }
 
+
+const TUTOR_SESSION_KEY='zivora-tutor-sessions-v1';
+function beginGuidedLesson(){
+ const i=+(document.getElementById('tutorStudent').value||0),s=learners[i];
+ const subject=document.getElementById('tutorSubject').value;
+ const topic=document.getElementById('guidedTopic').value.trim()||subject;
+ const goal=document.getElementById('guidedGoal').value.trim()||`Understand the main idea of ${topic} and explain it in their own words.`;
+ const p=readPreferences()[s.name]||{},methods=p.methods||[];
+ const method=methods.length?methods.join(', '):'a story, a picture, a puzzle, a discussion or a hands-on example';
+ const mins=p.length||'15–20 minutes';
+ const content=[
+  ['1 · Connect','Start with a friendly question: “What do you already know about '+topic+'?” Let the learner talk first.'],
+  ['2 · Explain','Introduce one small idea at a time. Use a concrete example, drawing or analogy. Pause and ask the learner to explain it back.'],
+  ['3 · Practise together','Work through one example together. Give a hint or a smaller step if needed; avoid immediately giving the answer.'],
+  ['4 · Try independently','Offer a similar question or task. Ask the learner to describe their thinking, not just give the result.'],
+  ['5 · Reflect','Ask: “What makes more sense now?” and “What would you like to practise next?”']
+ ];
+ document.getElementById('guidedLessonOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · Age ${s.age} · ${escapeHtml(subject)}</strong><br>Topic: ${escapeHtml(topic)}<br>Goal: ${escapeHtml(goal)}<br>Suggested duration: ${escapeHtml(mins)}<br>Activity preferences: ${escapeHtml(method)}</div>`+
+ content.map(x=>`<div class="task"><span class="tasktext"><strong>${x[0]}</strong><small>${escapeHtml(x[1])}</small></span></div>`).join('')+
+ `<div class="note">Tutor reminder: keep the tone warm and playful for every learner. Adjust the complexity, vocabulary and pace to the learner’s understanding — not the friendliness of the interaction.</div>`;
+}
+function saveTutorSession(){
+ const i=+(document.getElementById('tutorStudent').value||0),s=learners[i];
+ const topic=document.getElementById('guidedTopic').value.trim()||document.getElementById('tutorSubject').value;
+ const notes=document.getElementById('tutorSessionNotes').value.trim();
+ if(!notes){alert('Please add a short observation before saving.');return;}
+ const rows=JSON.parse(localStorage.getItem(TUTOR_SESSION_KEY)||'[]');
+ rows.unshift({id:Date.now(),student:s.name,subject:document.getElementById('tutorSubject').value,topic,understanding:document.getElementById('tutorUnderstanding').value,next:document.getElementById('tutorNextStep').value,notes,date:new Date().toLocaleDateString()});
+ localStorage.setItem(TUTOR_SESSION_KEY,JSON.stringify(rows.slice(0,100)));
+ document.getElementById('tutorSessionNotes').value='';
+ renderTutorSessionHistory();
+}
+function renderTutorSessionHistory(){
+ const box=document.getElementById('tutorSessionHistory');if(!box)return;
+ const sel=document.getElementById('tutorStudent');if(!sel)return;
+ const s=learners[+(sel.value||0)];
+ const rows=JSON.parse(localStorage.getItem(TUTOR_SESSION_KEY)||'[]').filter(x=>x.student===s.name);
+ box.innerHTML=rows.length?rows.slice(0,8).map(x=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(x.topic)} · ${escapeHtml(x.date)}</strong><small>${escapeHtml(x.subject)} · ${escapeHtml(x.understanding)} · Next: ${escapeHtml(x.next)}<br>${escapeHtml(x.notes)}</small></span></div>`).join(''):'<p class="empty">No tutor sessions recorded for this learner yet.</p>';
+}
+
 </script></body></html>
 
 <script>
@@ -760,6 +822,46 @@ function copyLearningPlan(){
  try{document.execCommand('copy');alert('Weekly plan copied.');}catch(e){alert('Select and copy the plan text.');}
 }
 
+
+const TUTOR_SESSION_KEY='zivora-tutor-sessions-v1';
+function beginGuidedLesson(){
+ const i=+(document.getElementById('tutorStudent').value||0),s=learners[i];
+ const subject=document.getElementById('tutorSubject').value;
+ const topic=document.getElementById('guidedTopic').value.trim()||subject;
+ const goal=document.getElementById('guidedGoal').value.trim()||`Understand the main idea of ${topic} and explain it in their own words.`;
+ const p=readPreferences()[s.name]||{},methods=p.methods||[];
+ const method=methods.length?methods.join(', '):'a story, a picture, a puzzle, a discussion or a hands-on example';
+ const mins=p.length||'15–20 minutes';
+ const content=[
+  ['1 · Connect','Start with a friendly question: “What do you already know about '+topic+'?” Let the learner talk first.'],
+  ['2 · Explain','Introduce one small idea at a time. Use a concrete example, drawing or analogy. Pause and ask the learner to explain it back.'],
+  ['3 · Practise together','Work through one example together. Give a hint or a smaller step if needed; avoid immediately giving the answer.'],
+  ['4 · Try independently','Offer a similar question or task. Ask the learner to describe their thinking, not just give the result.'],
+  ['5 · Reflect','Ask: “What makes more sense now?” and “What would you like to practise next?”']
+ ];
+ document.getElementById('guidedLessonOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · Age ${s.age} · ${escapeHtml(subject)}</strong><br>Topic: ${escapeHtml(topic)}<br>Goal: ${escapeHtml(goal)}<br>Suggested duration: ${escapeHtml(mins)}<br>Activity preferences: ${escapeHtml(method)}</div>`+
+ content.map(x=>`<div class="task"><span class="tasktext"><strong>${x[0]}</strong><small>${escapeHtml(x[1])}</small></span></div>`).join('')+
+ `<div class="note">Tutor reminder: keep the tone warm and playful for every learner. Adjust the complexity, vocabulary and pace to the learner’s understanding — not the friendliness of the interaction.</div>`;
+}
+function saveTutorSession(){
+ const i=+(document.getElementById('tutorStudent').value||0),s=learners[i];
+ const topic=document.getElementById('guidedTopic').value.trim()||document.getElementById('tutorSubject').value;
+ const notes=document.getElementById('tutorSessionNotes').value.trim();
+ if(!notes){alert('Please add a short observation before saving.');return;}
+ const rows=JSON.parse(localStorage.getItem(TUTOR_SESSION_KEY)||'[]');
+ rows.unshift({id:Date.now(),student:s.name,subject:document.getElementById('tutorSubject').value,topic,understanding:document.getElementById('tutorUnderstanding').value,next:document.getElementById('tutorNextStep').value,notes,date:new Date().toLocaleDateString()});
+ localStorage.setItem(TUTOR_SESSION_KEY,JSON.stringify(rows.slice(0,100)));
+ document.getElementById('tutorSessionNotes').value='';
+ renderTutorSessionHistory();
+}
+function renderTutorSessionHistory(){
+ const box=document.getElementById('tutorSessionHistory');if(!box)return;
+ const sel=document.getElementById('tutorStudent');if(!sel)return;
+ const s=learners[+(sel.value||0)];
+ const rows=JSON.parse(localStorage.getItem(TUTOR_SESSION_KEY)||'[]').filter(x=>x.student===s.name);
+ box.innerHTML=rows.length?rows.slice(0,8).map(x=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(x.topic)} · ${escapeHtml(x.date)}</strong><small>${escapeHtml(x.subject)} · ${escapeHtml(x.understanding)} · Next: ${escapeHtml(x.next)}<br>${escapeHtml(x.notes)}</small></span></div>`).join(''):'<p class="empty">No tutor sessions recorded for this learner yet.</p>';
+}
+
 </script>
 
 <script>
@@ -768,6 +870,7 @@ function initTutor(){
  const sel=document.getElementById('tutorStudent');
  if(sel&&!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
  updateTutorStyle();
+ renderTutorSessionHistory();
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  const support=document.getElementById('voiceSupport');
  if(SR){support.textContent='Microphone dictation available in this browser';tutorRecognition=new SR();tutorRecognition.lang='en-US';tutorRecognition.interimResults=true;tutorRecognition.continuous=false;
@@ -946,6 +1049,46 @@ function copyLearningPlan(){
  const el=document.getElementById('enginePlanText');if(!el)return;
  el.select();el.setSelectionRange(0,el.value.length);
  try{document.execCommand('copy');alert('Weekly plan copied.');}catch(e){alert('Select and copy the plan text.');}
+}
+
+
+const TUTOR_SESSION_KEY='zivora-tutor-sessions-v1';
+function beginGuidedLesson(){
+ const i=+(document.getElementById('tutorStudent').value||0),s=learners[i];
+ const subject=document.getElementById('tutorSubject').value;
+ const topic=document.getElementById('guidedTopic').value.trim()||subject;
+ const goal=document.getElementById('guidedGoal').value.trim()||`Understand the main idea of ${topic} and explain it in their own words.`;
+ const p=readPreferences()[s.name]||{},methods=p.methods||[];
+ const method=methods.length?methods.join(', '):'a story, a picture, a puzzle, a discussion or a hands-on example';
+ const mins=p.length||'15–20 minutes';
+ const content=[
+  ['1 · Connect','Start with a friendly question: “What do you already know about '+topic+'?” Let the learner talk first.'],
+  ['2 · Explain','Introduce one small idea at a time. Use a concrete example, drawing or analogy. Pause and ask the learner to explain it back.'],
+  ['3 · Practise together','Work through one example together. Give a hint or a smaller step if needed; avoid immediately giving the answer.'],
+  ['4 · Try independently','Offer a similar question or task. Ask the learner to describe their thinking, not just give the result.'],
+  ['5 · Reflect','Ask: “What makes more sense now?” and “What would you like to practise next?”']
+ ];
+ document.getElementById('guidedLessonOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · Age ${s.age} · ${escapeHtml(subject)}</strong><br>Topic: ${escapeHtml(topic)}<br>Goal: ${escapeHtml(goal)}<br>Suggested duration: ${escapeHtml(mins)}<br>Activity preferences: ${escapeHtml(method)}</div>`+
+ content.map(x=>`<div class="task"><span class="tasktext"><strong>${x[0]}</strong><small>${escapeHtml(x[1])}</small></span></div>`).join('')+
+ `<div class="note">Tutor reminder: keep the tone warm and playful for every learner. Adjust the complexity, vocabulary and pace to the learner’s understanding — not the friendliness of the interaction.</div>`;
+}
+function saveTutorSession(){
+ const i=+(document.getElementById('tutorStudent').value||0),s=learners[i];
+ const topic=document.getElementById('guidedTopic').value.trim()||document.getElementById('tutorSubject').value;
+ const notes=document.getElementById('tutorSessionNotes').value.trim();
+ if(!notes){alert('Please add a short observation before saving.');return;}
+ const rows=JSON.parse(localStorage.getItem(TUTOR_SESSION_KEY)||'[]');
+ rows.unshift({id:Date.now(),student:s.name,subject:document.getElementById('tutorSubject').value,topic,understanding:document.getElementById('tutorUnderstanding').value,next:document.getElementById('tutorNextStep').value,notes,date:new Date().toLocaleDateString()});
+ localStorage.setItem(TUTOR_SESSION_KEY,JSON.stringify(rows.slice(0,100)));
+ document.getElementById('tutorSessionNotes').value='';
+ renderTutorSessionHistory();
+}
+function renderTutorSessionHistory(){
+ const box=document.getElementById('tutorSessionHistory');if(!box)return;
+ const sel=document.getElementById('tutorStudent');if(!sel)return;
+ const s=learners[+(sel.value||0)];
+ const rows=JSON.parse(localStorage.getItem(TUTOR_SESSION_KEY)||'[]').filter(x=>x.student===s.name);
+ box.innerHTML=rows.length?rows.slice(0,8).map(x=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(x.topic)} · ${escapeHtml(x.date)}</strong><small>${escapeHtml(x.subject)} · ${escapeHtml(x.understanding)} · Next: ${escapeHtml(x.next)}<br>${escapeHtml(x.notes)}</small></span></div>`).join(''):'<p class="empty">No tutor sessions recorded for this learner yet.</p>';
 }
 
 </script>
@@ -1131,6 +1274,46 @@ function copyLearningPlan(){
  const el=document.getElementById('enginePlanText');if(!el)return;
  el.select();el.setSelectionRange(0,el.value.length);
  try{document.execCommand('copy');alert('Weekly plan copied.');}catch(e){alert('Select and copy the plan text.');}
+}
+
+
+const TUTOR_SESSION_KEY='zivora-tutor-sessions-v1';
+function beginGuidedLesson(){
+ const i=+(document.getElementById('tutorStudent').value||0),s=learners[i];
+ const subject=document.getElementById('tutorSubject').value;
+ const topic=document.getElementById('guidedTopic').value.trim()||subject;
+ const goal=document.getElementById('guidedGoal').value.trim()||`Understand the main idea of ${topic} and explain it in their own words.`;
+ const p=readPreferences()[s.name]||{},methods=p.methods||[];
+ const method=methods.length?methods.join(', '):'a story, a picture, a puzzle, a discussion or a hands-on example';
+ const mins=p.length||'15–20 minutes';
+ const content=[
+  ['1 · Connect','Start with a friendly question: “What do you already know about '+topic+'?” Let the learner talk first.'],
+  ['2 · Explain','Introduce one small idea at a time. Use a concrete example, drawing or analogy. Pause and ask the learner to explain it back.'],
+  ['3 · Practise together','Work through one example together. Give a hint or a smaller step if needed; avoid immediately giving the answer.'],
+  ['4 · Try independently','Offer a similar question or task. Ask the learner to describe their thinking, not just give the result.'],
+  ['5 · Reflect','Ask: “What makes more sense now?” and “What would you like to practise next?”']
+ ];
+ document.getElementById('guidedLessonOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · Age ${s.age} · ${escapeHtml(subject)}</strong><br>Topic: ${escapeHtml(topic)}<br>Goal: ${escapeHtml(goal)}<br>Suggested duration: ${escapeHtml(mins)}<br>Activity preferences: ${escapeHtml(method)}</div>`+
+ content.map(x=>`<div class="task"><span class="tasktext"><strong>${x[0]}</strong><small>${escapeHtml(x[1])}</small></span></div>`).join('')+
+ `<div class="note">Tutor reminder: keep the tone warm and playful for every learner. Adjust the complexity, vocabulary and pace to the learner’s understanding — not the friendliness of the interaction.</div>`;
+}
+function saveTutorSession(){
+ const i=+(document.getElementById('tutorStudent').value||0),s=learners[i];
+ const topic=document.getElementById('guidedTopic').value.trim()||document.getElementById('tutorSubject').value;
+ const notes=document.getElementById('tutorSessionNotes').value.trim();
+ if(!notes){alert('Please add a short observation before saving.');return;}
+ const rows=JSON.parse(localStorage.getItem(TUTOR_SESSION_KEY)||'[]');
+ rows.unshift({id:Date.now(),student:s.name,subject:document.getElementById('tutorSubject').value,topic,understanding:document.getElementById('tutorUnderstanding').value,next:document.getElementById('tutorNextStep').value,notes,date:new Date().toLocaleDateString()});
+ localStorage.setItem(TUTOR_SESSION_KEY,JSON.stringify(rows.slice(0,100)));
+ document.getElementById('tutorSessionNotes').value='';
+ renderTutorSessionHistory();
+}
+function renderTutorSessionHistory(){
+ const box=document.getElementById('tutorSessionHistory');if(!box)return;
+ const sel=document.getElementById('tutorStudent');if(!sel)return;
+ const s=learners[+(sel.value||0)];
+ const rows=JSON.parse(localStorage.getItem(TUTOR_SESSION_KEY)||'[]').filter(x=>x.student===s.name);
+ box.innerHTML=rows.length?rows.slice(0,8).map(x=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(x.topic)} · ${escapeHtml(x.date)}</strong><small>${escapeHtml(x.subject)} · ${escapeHtml(x.understanding)} · Next: ${escapeHtml(x.next)}<br>${escapeHtml(x.notes)}</small></span></div>`).join(''):'<p class="empty">No tutor sessions recorded for this learner yet.</p>';
 }
 
 </script>
