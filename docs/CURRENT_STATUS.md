@@ -33,7 +33,7 @@ Each of these stays **not done** until it has been tested against the real setup
 
 | Item | Where it stands |
 |---|---|
-| Backup and restore | **Not done.** The scripts and nightly workflow exist (`docs/BACKUP_AND_RESTORE.md`) and passed a drill on a local test database. They have not yet run against the live database, because the two GitHub secrets are not set. The Supabase free plan has no backups of its own. Done when a nightly run has backed up the live data and its restore drill has passed. |
+| Backup and restore | **Done** (21 December 2026). The nightly workflow backed up the live database and its restore drill passed: every table's row count matched after restoring into an empty database (GitHub Actions run 50694073337). It runs every night at 02:30 Pakistan time, and encrypted backups are kept for 30 days. The Supabase free plan has no backups of its own, so this is the only backup. See `docs/BACKUP_AND_RESTORE.md`. |
 | Audit log of record changes | **Not done.** Records keep `assessed_by` and `updated_at`, but earlier values are not kept. |
 | Automatic tests on every PR | **Not done.** Tests are run by hand before each PR. |
 | Child-data consent and retention | **Not done.** There is no written consent, retention period or deletion process yet (see the open questions in `docs/DECISIONS.md`). |

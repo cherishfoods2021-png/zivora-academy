@@ -1,6 +1,6 @@
 # Backup and restore
 
-**Status: not done.** This is not counted as done until a nightly run has backed up the live data and passed its restore drill.
+**Status: done.** The first run on 21 December 2026 backed up the live database and passed its restore drill.
 
 ## Why this is needed
 The live Supabase project is on the **free plan**, which has no automatic backups. If the database were damaged or deleted, nothing could be restored. (Supabase's Pro plan, about US$25 a month, adds 7 days of daily backups. The nightly backup below is still worth keeping alongside it, because it is tested.)
@@ -43,4 +43,4 @@ SUPABASE_DB_URL='...' BACKUP_PASSPHRASE='...' scripts/backup-db.sh backups/
 Run it before any risky change to the live data, as `CLAUDE.md` requires.
 
 ## Tested
-On a local Supabase: a family with two test learners, records and a sign-in account was backed up, the database was wiped, and the drill restored it with all 19 tables matching, including `auth.users`. The drill also refused a target that already had tables. It has not yet run against the live data; the first run in GitHub Actions does that.
+On a local Supabase: a family with two test learners, records and a sign-in account was backed up, the database was wiped, and the drill restored it with all 19 tables matching, including `auth.users`. The drill also refused a target that already had tables. On 21 December 2026 the first run in GitHub Actions backed up the live data and passed the drill.
