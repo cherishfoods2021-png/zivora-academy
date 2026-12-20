@@ -1,0 +1,42 @@
+# Changelog
+
+Newest first. Each entry lists changes people will notice, then technical ones.
+
+## Unreleased
+- Seven-subject Mastery Framework v1.0 (proposed): `docs/MASTERY_FRAMEWORK.md`, with the same framework as data in `server/mastery-framework.js` (7 subjects, 42 strands, 4 stages, 194 objectives with permanent ids). Not yet used by the tutor, check-ins, pathways or reports.
+- Assessment guidelines added to the repository (`docs/ASSESSMENT_GUIDELINES.md`) as the source of truth.
+- Nightly encrypted database backup with an automatic restore drill (`.github/workflows/nightly-backup.yml`, `scripts/backup-db.sh`, `scripts/restore-drill.sh`). Off until two GitHub secrets are added; see `docs/BACKUP_AND_RESTORE.md`.
+- Project rules for future work in `CLAUDE.md`, plus `docs/CURRENT_STATUS.md` and `docs/DECISIONS.md`.
+
+## V31: check-ins in all seven areas, Blueprint v1.1 (PR 10)
+- Check-ins add Science, Coding & technology, Creativity and Life skills. The AI agent blueprint is updated to v1.1.
+
+## V30: pathways, lesson plans and weekly reports (PR 9)
+- The AI drafts a learner's pathway from their evidence. A parent or teacher approves it, and earlier versions are kept. Lessons are planned from the approved unit, and weekly reports are written from that week's evidence. Migration 010.
+
+## V29: mastery from evidence (PR 8)
+- Skills get one of the blueprint's five mastery labels, worked out from approved check-ins and tutor sessions, with spaced recall checks. Parents and the teacher see the evidence. Migration 009.
+
+## V28: learner tutor with memory (PR 7)
+- Children learn with the AI tutor in seven subjects. Each session saves attempts with the help given, and the next session carries on from where the last one stopped. Migration 008.
+
+## Check-ins follow the assessment guidelines (PRs 5 and 6)
+- Check-ins build on earlier results and can resume an unfinished baseline. Every answer records its objective, result and support level. A wrong answer gets a short explanation and a recheck, which counts as "after explanation".
+
+## Node 22 and AI token tracking (PR 4)
+- The server runs on Node 22. Each check-in records its AI token use. Migration 007.
+
+## V27: AI check-ins with teacher approval (PR 3)
+- Assessments are run by the AI in the learner space. The assigned teacher reviews and approves the results. Children never see marks. Migration 006.
+
+## V26: learner logins (PR 2)
+- Parents create a username and password for each child. Children have their own learner space. Assessment records are hidden from children. Migration 005.
+
+## V25: structured learning records (PR 1)
+- Assessments, mastery observations and reflections are saved one row per record. Migration 004.
+
+## V24: cloud sign-in and saving
+- Parents sign in, set up their family by invitation only, and records are saved to the cloud across devices. Security fixes to the V23 schema (migration 002) and family setup (migration 003).
+
+## V1 to V23 (built in ChatGPT)
+- Dashboard versions V1 to V22 and the V23 cloud foundation, one commit per version in the git history.

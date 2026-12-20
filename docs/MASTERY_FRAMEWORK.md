@@ -4,7 +4,7 @@ Seven-Subject Mastery Framework
 
 *Project reference document | Version 1.0 (proposed) | 21 December 2026*
 
-**Status: proposed, awaiting Razwan's review.** This framework sits under the [AI Agent Blueprint v1.1](AI_AGENT_BLUEPRINT.md) and the [Assessment & Recording Guidelines](ASSESSMENT_GUIDELINES.md). Where they differ, those two documents win and this one is corrected. The objective tables in the appendix are generated from `server/mastery-framework.js`, which is the copy the software uses; the two cannot drift apart (a test fails if they do).
+**Status: proposed, awaiting Razwan's review.** This framework sits under the [AI Agent Blueprint v1.1](AI_AGENT_BLUEPRINT.md) and the [Assessment & Recording Guidelines](ASSESSMENT_GUIDELINES.md). Where they differ, those two documents win and this one is corrected. Decisions about it are also recorded in [DECISIONS.md](DECISIONS.md). The objective tables in the appendix are generated from `server/mastery-framework.js`, which is the copy the software uses; the two cannot drift apart (a test fails if they do).
 
 # 1. Purpose
 
