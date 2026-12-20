@@ -5,10 +5,13 @@ children's records are in the production database. Read this file before
 any change.
 
 ## Sources of truth
+The copies **in this repository** are the source of truth, not copies in chats, uploads or other tools.
 1. The project owner's decisions, recorded in `docs/DECISIONS.md`. A newer decision wins over an older document.
-2. `docs/AI_AGENT_BLUEPRINT.md`: the specification for the AI agent (tutor, assessor, planner, reports). All AI, dashboard and server work follows it, so the AI stays tied to the educational programme instead of acting as a standalone chatbot.
-3. The assessment guidelines (Zivora_Future_Assessment_Guidelines, in the project files) for how evidence is captured.
+2. `docs/AI_AGENT_BLUEPRINT.md` (v1.1): the specification for the AI agent (tutor, assessor, planner, reports). All AI, dashboard and server work follows it, so the AI stays tied to the educational programme instead of acting as a standalone chatbot.
+3. `docs/ASSESSMENT_GUIDELINES.md`: how assessment evidence is captured and recorded.
 4. `docs/CURRENT_STATUS.md` for what is actually built and live.
+
+Any new specification agreed with the owner (for example a mastery framework or curriculum) is added to `docs/` through a PR before code relies on it. A spec that exists only in a chat or an uploaded file is not yet a source of truth.
 
 If two of these conflict, say so and ask. Do not quietly pick one.
 
@@ -30,7 +33,7 @@ If two of these conflict, say so and ask. Do not quietly pick one.
 ## Making changes
 - Make small, reviewable PRs. Schema changes go in a new numbered file in `database/migrations/`. Never edit a migration that is already applied to the live database.
 - Run the tests that cover the change and report the exact results: `npm test`, `database/tests/run_tests.sh`, and the browser test in `tests/e2e/` (see `docs/DEVELOPMENT.md`).
-- Do not claim a feature works until code and tests show it. Untested parts are called untested.
+- Do not claim a feature works until code and tests show it. Untested parts are called untested. In particular, backup and restore, the audit log, automatic PR tests, and child-data consent and retention count as done only once each is tested against the real setup and documented. Until then `docs/CURRENT_STATUS.md` lists them as not done.
 - Before any destructive or broad change (dropping columns, bulk updates, changes to production), explain the impact and get the owner's approval.
 - After a change, update `docs/CURRENT_STATUS.md` and `CHANGELOG.md`, and add any owner decision to `docs/DECISIONS.md`.
 

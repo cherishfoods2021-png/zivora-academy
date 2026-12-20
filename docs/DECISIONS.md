@@ -4,6 +4,9 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 
 | Date | Decision | Why / notes |
 |---|---|---|
+| 2026-12-21 | The repository's copies of the AI Agent Blueprint (v1.1) and the Assessment Guidelines are the source of truth. New specifications agreed with the owner are added to the repository before code relies on them. | Keeps one place to look. The guidelines were added as `docs/ASSESSMENT_GUIDELINES.md`. |
+| 2026-12-21 | Backup and restore, the audit log, automatic PR tests, and child-data consent and retention are not treated as done until each is tested and documented. | |
+| 2026-12-21 | Next educational priority: a Mastery Framework for all seven subjects, guiding the tutor, assessments, pathways and parent reports. | |
 | 2026-12-21 | Adopt CLAUDE.md, this file, CURRENT_STATUS and CHANGELOG from the handover plan. Keep the current folder layout. ChatGPT is used for second opinions; the repo docs are the single source of truth. | The handover plan's folder layout and phase 0 to 3 audit no longer matched a live system. |
 | 2026-12-21 | Back up the live database every night, encrypted, and run a restore drill on each backup. | The Supabase free plan has no backups of its own. |
 | 2026-12-21 | The AI Agent Role and Development Blueprint (`docs/AI_AGENT_BLUEPRINT.md`) is the foundation spec. All dashboard and backend work follows it. | It keeps the AI tied to the educational programme rather than acting as a standalone chatbot. |

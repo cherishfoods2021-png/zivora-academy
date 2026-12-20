@@ -3,8 +3,15 @@
 Newest first. Each entry lists changes people will notice, then technical ones.
 
 ## Unreleased
+- Assessment guidelines added to the repository (`docs/ASSESSMENT_GUIDELINES.md`) as the source of truth.
 - Nightly encrypted database backup with an automatic restore drill (`.github/workflows/nightly-backup.yml`, `scripts/backup-db.sh`, `scripts/restore-drill.sh`). Off until two GitHub secrets are added; see `docs/BACKUP_AND_RESTORE.md`.
 - Project rules for future work in `CLAUDE.md`, plus `docs/CURRENT_STATUS.md` and `docs/DECISIONS.md`.
+
+## V31: check-ins in all seven areas, Blueprint v1.1 (PR 10)
+- Check-ins add Science, Coding & technology, Creativity and Life skills. The AI agent blueprint is updated to v1.1.
+
+## V30: pathways, lesson plans and weekly reports (PR 9)
+- The AI drafts a learner's pathway from their evidence. A parent or teacher approves it, and earlier versions are kept. Lessons are planned from the approved unit, and weekly reports are written from that week's evidence. Migration 010.
 
 ## V29: mastery from evidence (PR 8)
 - Skills get one of the blueprint's five mastery labels, worked out from approved check-ins and tutor sessions, with spaced recall checks. Parents and the teacher see the evidence. Migration 009.

@@ -1,5 +1,7 @@
 # Backup and restore
 
+**Status: not done.** This is not counted as done until a nightly run has backed up the live data and passed its restore drill.
+
 ## Why this is needed
 The live Supabase project is on the **free plan**, which has no automatic backups. If the database were damaged or deleted, nothing could be restored. (Supabase's Pro plan, about US$25 a month, adds 7 days of daily backups. The nightly backup below is still worth keeping alongside it, because it is tested.)
 
