@@ -10,6 +10,7 @@ import rateLimit from "express-rate-limit";
 import OpenAI from "openai";
 import { createClient } from "@supabase/supabase-js";
 import { buildTutorInstructions, cleanTutorRequest } from "./tutor.js";
+import { learnerLoginRoutes } from "./learner-logins.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -22,6 +23,11 @@ export function createApp(env = process.env, deps = {}) {
   const makeClient = deps.createClient ?? createClient;
   const authClient = cloudConfigured
     ? makeClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    : null;
+  // Server-only key, used for one thing: creating and removing learner
+  // sign-in accounts that a parent asks for. Never sent to the browser.
+  const adminClient = cloudConfigured && env.SUPABASE_SERVICE_ROLE_KEY
+    ? makeClient(supabaseUrl, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
     : null;
 
   const app = express();
@@ -43,7 +49,7 @@ export function createApp(env = process.env, deps = {}) {
   app.use(express.json({ limit: "64kb" }));
 
   app.get("/health", (_req, res) => res.json({
-    status: "ok", service: "zivora", cloud: cloudConfigured, ai: Boolean(openai)
+    status: "ok", service: "zivora", cloud: cloudConfigured, learnerLogins: Boolean(adminClient), ai: Boolean(openai)
   }));
 
   // Public browser settings. The anon key is designed to be public; Row Level
@@ -98,6 +104,8 @@ export function createApp(env = process.env, deps = {}) {
       res.status(500).json({ error: "The tutor service had a problem. Please try again." });
     }
   });
+
+  app.use("/api/learner-logins", learnerLoginRoutes({ requireUser, adminClient }));
 
   // Structured records API from V23 (used as modules move off browser storage).
   app.get("/v1/me", requireUser, async (req, res) => {

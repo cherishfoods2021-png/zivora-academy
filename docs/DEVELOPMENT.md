@@ -10,14 +10,14 @@ Needs Docker. If public.ecr.aws is blocked, use Docker Hub images:
 ```sh
 SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npx supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,supavisor,postgres-meta
 for f in database/migrations/*.sql; do psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -f $f; done
-PORT=3999 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key printed by supabase start> npm start
+PORT=3999 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key> SUPABASE_SERVICE_ROLE_KEY=<service_role key> npm start   # both keys are printed by supabase start
 ```
 
 ## Database rule tests (plain PostgreSQL)
 ```sh
 database/tests/run_tests.sh -h <host> -p <port> -U postgres
 ```
-Builds throwaway databases and prints PASS/FAIL for 001 alone (shows the V23 holes), 001 + 002 (17 checks), and every migration together (42 checks, including the assessment, mastery and reflection tables from 004).
+Builds throwaway databases and prints PASS/FAIL for 001 alone (shows the V23 holes), 001 + 002 (17 checks), and every migration together (64 checks, including the assessment, mastery and reflection tables from 004 and the learner logins from 005).
 
 ## Browser test
 With the local Supabase on a fresh database and the server on port 3999:
@@ -25,4 +25,4 @@ With the local Supabase on a fresh database and the server on port 3999:
 cd tests/e2e && npm install
 ANON=<anon key> SERVICE=<service_role key> node cloud-accounts.e2e.mjs   # CHROME=<path> if Chrome is not at /usr/bin/google-chrome
 ```
-It creates test users, so use a local database only. It checks sign-in, family setup, uploading earlier records, sync across two devices, separation between families, blocking an uninvited account, tutor access and sign-out, plus assessments, mastery and reflections being saved, deleted and moved as rows in their own tables (26 checks).
+It creates test users, so use a local database only. It checks sign-in, family setup, uploading earlier records, sync across two devices, separation between families, blocking an uninvited account, tutor access and sign-out, plus assessments, mastery and reflections being saved, deleted and moved as rows in their own tables, and learner logins: a parent creating one, the child signing in to their own space, seeing only their records, adding a reflection the parent then sees, and the parent changing and removing the login (39 checks).
