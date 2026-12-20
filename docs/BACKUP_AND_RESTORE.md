@@ -16,10 +16,10 @@ The live Supabase project is on the **free plan**, which has no automatic backup
 The backup holds children's records, so it is never stored unencrypted.
 
 ## Switching it on (owner, about 5 minutes)
-1. **Supabase > your project > Connect > Session pooler**: copy the connection string. Use the Session pooler one: GitHub's machines cannot reach the direct address. Put the database password in place of `[YOUR-PASSWORD]`. If you don't know the password, reset it under Project Settings > Database; nothing else uses it.
-2. Make a long passphrase and save it in your password manager. **Without it no backup can be opened.**
-3. **GitHub > zivora-academy > Settings > Secrets and variables > Actions > New repository secret**: add `SUPABASE_DB_URL` (the connection string) and `BACKUP_PASSPHRASE`.
-4. **Actions > Nightly database backup > Run workflow.** It should end green with "RESTORE DRILL PASSED".
+1. **Database password:** in Supabase open Project Settings > Database ([link](https://supabase.com/dashboard/project/smzhntegoxqvjunrriqu/database/settings)), click **Reset database password**, then **Generate a password**, and save it in your password manager. Nothing else in Zivora uses this password.
+2. **Passphrase:** make a long passphrase (for example five random words) and save it in your password manager. **Without it no backup can be opened.**
+3. **GitHub secrets:** open [New repository secret](https://github.com/cherishfoods2021-png/zivora-academy/settings/secrets/actions/new) and add `SUPABASE_DB_PASSWORD` (the password) and `BACKUP_PASSPHRASE`. The workflow builds the connection string itself, through Supabase's Session pooler, which GitHub's machines can reach. A full connection string in a `SUPABASE_DB_URL` secret is used instead if you add one.
+4. **First run:** open [Nightly database backup](https://github.com/cherishfoods2021-png/zivora-academy/actions/workflows/nightly-backup.yml), click **Run workflow**, then the green **Run workflow** button. It should end green with "RESTORE DRILL PASSED".
 
 Keep a copy off GitHub too: once a month, download the newest artifact from a green run and keep it on another drive.
 

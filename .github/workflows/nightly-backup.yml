@@ -3,8 +3,10 @@ name: Nightly database backup
 # Every night: back up the live database into one encrypted file, then prove
 # it can be restored by loading it into a throwaway local Supabase on the
 # runner and comparing every table's row count. Needs two repository secrets
-# (Settings > Secrets and variables > Actions): SUPABASE_DB_URL (the Session
-# pooler connection string) and BACKUP_PASSPHRASE. See docs/BACKUP_AND_RESTORE.md.
+# (Settings > Secrets and variables > Actions): SUPABASE_DB_PASSWORD (the
+# database password) and BACKUP_PASSPHRASE. The connection string is built
+# here from the project ref; a full SUPABASE_DB_URL secret, if set, is used
+# instead. See docs/BACKUP_AND_RESTORE.md.
 
 on:
   schedule:
@@ -23,14 +25,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
+      SUPABASE_PROJECT_REF: smzhntegoxqvjunrriqu
+      SUPABASE_REGION: ap-south-1
       SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
     steps:
       - name: Check the secrets are set
         id: secrets
         run: |
-          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
-            echo "::warning::Backups are off: add SUPABASE_DB_URL and BACKUP_PASSPHRASE as repository secrets."
+          if { [ -z "$SUPABASE_DB_URL" ] && [ -z "$SUPABASE_DB_PASSWORD" ]; } || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::Backups are off: add SUPABASE_DB_PASSWORD and BACKUP_PASSPHRASE as repository secrets."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
@@ -43,6 +48,27 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         with:
           version: latest
+
+      - name: Find the database's connection string
+        if: steps.secrets.outputs.ready == 'true' && env.SUPABASE_DB_URL == ''
+        run: |
+          # Session pooler (IPv4, which GitHub's runners need). The password is
+          # URL-encoded so any characters work. Supabase uses aws-0 or aws-1
+          # pooler hosts depending on when the project was made: try both.
+          PW="$(python3 -c 'import os, urllib.parse; print(urllib.parse.quote(os.environ["SUPABASE_DB_PASSWORD"], safe=""))')"
+          echo "::add-mask::$PW"
+          for host in aws-1 aws-0; do
+            URL="postgresql://postgres.${SUPABASE_PROJECT_REF}:${PW}@${host}-${SUPABASE_REGION}.pooler.supabase.com:5432/postgres"
+            if PGCONNECT_TIMEOUT=15 psql "$URL" -Atqc 'select 1' > /dev/null 2> err.txt; then
+              echo "Connected through ${host}-${SUPABASE_REGION}.pooler.supabase.com"
+              echo "SUPABASE_DB_URL=$URL" >> "$GITHUB_ENV"
+              rm -f err.txt; exit 0
+            fi
+            echo "${host}: $(sed "s/$PW/***/g" err.txt | head -1)"
+          done
+          rm -f err.txt
+          echo "::error::Could not connect to the database. Check the SUPABASE_DB_PASSWORD secret matches the database password in Supabase."
+          exit 1
 
       - name: Back up the live database
         if: steps.secrets.outputs.ready == 'true'
