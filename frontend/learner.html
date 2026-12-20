@@ -39,6 +39,8 @@
   .bubble { padding:11px 14px; border-radius:14px; max-width:85%; white-space:pre-wrap; }
   .bubble.zivora { background:var(--soft); justify-self:start; }
   .bubble.me { background:var(--sun); justify-self:end; }
+  .quick { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  .quick button { background:var(--soft); color:var(--ink); font-weight:550; padding:8px 12px; font-size:15px; }
   .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
   .grid2 .card { margin:0; }
   a { color:var(--green); }
@@ -92,6 +94,29 @@
   </header>
   <h1 id="hello"></h1>
   <p class="muted" style="margin-top:0">This is your own learning space. Only you and your parents can see it.</p>
+
+  <section class="card" id="tutorCard">
+    <h2>Learn with Zivora</h2>
+    <div id="tutorPick">
+      <p class="muted" style="margin-top:0">Pick something to learn. Zivora remembers where you got to last time.</p>
+      <div class="subjects" id="tutorSubjects"></div>
+    </div>
+    <div id="tutorChat" hidden>
+      <div class="chat" id="tutorMessages" aria-live="polite"></div>
+      <form id="tutorForm">
+        <label for="tutorText">My message</label>
+        <textarea id="tutorText" maxlength="1000" required></textarea>
+        <p style="margin:10px 0 0"><button id="tutorSend" type="submit">Send</button> <button id="tutorFinish" class="light" type="button">Finish</button></p>
+        <div class="quick" id="tutorQuick" role="group" aria-label="Quick replies"></div>
+      </form>
+      <div id="tutorDone" hidden>
+        <p class="ok" style="font-weight:650">Great learning today!</p>
+        <p id="tutorNext"></p>
+        <button id="tutorBack" class="light" type="button">Back</button>
+      </div>
+    </div>
+    <p class="msg" id="tutorMsg" role="status"></p>
+  </section>
 
   <section class="card">
     <h2>Today's reflection</h2>

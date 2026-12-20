@@ -36,6 +36,20 @@ http.createServer((req, res) => {
         const lvl = t.next_level_if_marked[mark];
         out = { action: "mark", mark, note: "answered " + a, reply_to_child: "Thanks for trying!", next_question: lvl ? `A level ${lvl} question` : "", wellbeing_note: "" };
       }
+    } else if (name === "zivora_tutor_open") {
+      const next = (q.instructions.match(/"continuation_point":"([^"]*)"/) || [])[1];
+      out = { goal: next ? "Carry on: " + next : "Halves of small numbers", message: "Hi Anamta! Today we'll explore halves. What is half of 8?" };
+    } else if (name === "zivora_tutor_turn") {
+      const a = q.input[q.input.length - 1].content;
+      const none = { recorded: false, objective: "", task: "", response: "", result: "none", support: "none", note: "" };
+      if (/upset/.test(a)) out = { reply: "I'm sorry you feel that way. Let's stop and talk to your parent.", phase: "chat", evidence: none, end_session: true, wellbeing_flag: "Said they felt upset in the tutor." };
+      else if (/break/.test(a)) out = { reply: "Good idea! Great effort today.", phase: "review", evidence: none, end_session: true, wellbeing_flag: "" };
+      else if (/another way/.test(a)) out = { reply: "Think of 8 sweets shared by 2 friends.", phase: "explain", evidence: none, end_session: false, wellbeing_flag: "" };
+      else out = { reply: a === "4" ? "Yes! How did you work it out? Now half of 10?" : "Nearly. Let's share them out together.", phase: "practise_together",
+        evidence: { recorded: true, objective: "Halves", task: "Half of 8", response: a, result: a === "4" ? "correct" : "incorrect", support: "independent", note: "shared equally" }, end_session: false, wellbeing_flag: "" };
+    } else if (name === "zivora_tutor_summary") {
+      out = { worked_on: "Halves of small numbers", independent: "Half of 8", with_help: "Nothing yet", misconceptions: "None seen", engagement: "Focused",
+        next_step: "Halves of 10 and 12", evidence_strength: "Two attempts; provisional", continuation_point: "Ask half of 12 fresh", for_child: "You found halves! Next time: bigger halves." };
     } else out = null;
     const text = out ? JSON.stringify(out) : "Let's think about it together.";
     res.writeHead(200, { "Content-Type": "application/json" });
@@ -283,7 +297,7 @@ check("Child sees no marks, levels or scores in the check-in", !/✓|✗|correct
 const ai1 = JSON.parse(await pg("select json_build_object('status',status,'level',start_level,'marks',(select json_agg(i->>'mark') from jsonb_array_elements(items) i),'calls',ai_calls,'report',result->'report'->>'strengths','secure',result->'summary'->>'secureLevel')::text from public.ai_assessments where student_id='" + anamta + "' and subject='Mathematics'"));
 check("The check-in is saved with every mark, waiting for the parent", ai1.status === "awaiting_review" && ai1.level === "B" && ai1.marks.join() === "correct,correct,correct,supported,not_yet,not_yet" && ai1.secure === "B" && ai1.report === "Quick number facts", JSON.stringify(ai1));
 check("Nothing is counted as an assessment before the parent approves", (await pg("select count(*) from public.assessment_records where ai_assessment_id is not null")) === "0");
-check("The AI is told the child's age and never to reveal marks", aiSeen.some(x => x.name === "zivora_turn" && /Child's age: 7/.test(x.instructions) && /NEVER say or hint/.test(x.instructions)));
+check("The AI is told the child's age and never to reveal marks", aiSeen.some(x => x.name === "zivora_turn" && /Child's age: 7/.test(x.instructions) && /Never mention marks, scores, levels or results/.test(x.instructions)));
 
 const kidTok = (await kid.auth.signInWithPassword({ email: "anamta-a@learners.zivora.invalid", password: "Kid-pass-7" })).data.session.access_token;
 const mine = await (await api("/mine", kidTok)).json();
@@ -368,6 +382,66 @@ await sleep(4000);
 check("Approved results appear in the dashboard's assessment list", ((await local(d1))["zivora-assessments"] || "").includes("AI baseline check-in"));
 const { data: kA2 } = await kid.from("assessment_records").select("id");
 check("The child still reads no assessment records", kA2.length === 0);
+
+// --- The AI tutor in the learner space
+r = await fetch(APP + "/api/tutor-sessions/start", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokenA }, body: JSON.stringify({ subject: "maths" }) });
+check("A parent cannot use the learner tutor as a learner (403)", r.status === 403, String(r.status));
+await d5.reload();
+await d5.waitForSelector('#tutorSubjects button[data-subject="maths"]:not([disabled])', { timeout: 15000 });
+check("The learner sees all seven tutor subjects", (await d5.$$eval("#tutorSubjects button", b => b.length)) === 7);
+await d5.click('#tutorSubjects button[data-subject="maths"]');
+await d5.waitForFunction(() => document.querySelectorAll("#tutorMessages .bubble").length >= 1, { timeout: 15000 });
+async function tutorSay(text) {
+  const n = await d5.evaluate(() => document.querySelectorAll("#tutorMessages .bubble").length);
+  await d5.type("#tutorText", text);
+  await d5.click("#tutorSend");
+  await d5.waitForFunction(k => document.querySelectorAll("#tutorMessages .bubble").length > k + 1, { timeout: 15000 }, n);
+}
+await tutorSay("4");
+await tutorSay("5");
+let n0 = await d5.evaluate(() => document.querySelectorAll("#tutorMessages .bubble").length);
+await d5.click('#tutorQuick button[data-quick="another_way"]');
+await d5.waitForFunction(k => document.querySelectorAll("#tutorMessages .bubble").length > k + 1, { timeout: 15000 }, n0);
+const tutorSeen = aiSeen.filter(x => x.name === "zivora_tutor_turn").at(-1);
+check("The tutor's context comes from the server: her first name and age, warm style, honest help labels", /Learner: Anamta, age 7/.test(tutorSeen.instructions) && /very simple words/.test(tutorSeen.instructions) && /NOT independent/.test(tutorSeen.instructions));
+await d5.screenshot({ path: "/tmp/e2e/11-learner-tutor.png", fullPage: true });
+await d5.click("#tutorFinish");
+await d5.waitForFunction(() => !document.getElementById("tutorDone").hidden, { timeout: 15000 });
+const tutorText = await d5.evaluate(() => document.getElementById("tutorCard").innerText);
+check("The learner chats with the tutor, uses a quick button, finishes and sees what's next", tutorText.includes("half of 8") && tutorText.includes("8 sweets shared") && tutorText.includes("Next time: bigger halves"));
+check("The learner sees no marks or evidence labels", !/correct|independent|incorrect|evidence|provisional/i.test(tutorText.replace("Explain another way", "")));
+const ts1 = JSON.parse(await pg("select json_build_object('status',status,'goal',goal,'ev',(select json_agg((e->>'result') || '/' || (e->>'support')) from jsonb_array_elements(evidence) e),'next',continuation_point,'msgs',learner_messages,'reason',end_reason,'counts',summary->'counts')::text from public.tutor_sessions where student_id='" + anamta + "'"));
+check("The session is saved with each attempt, the help given, a summary and the next step", ts1.status === "finished" && ts1.goal === "Halves of small numbers" && ts1.ev.join() === "correct/independent,incorrect/independent"
+  && ts1.next === "Ask half of 12 fresh" && ts1.msgs === 3 && ts1.reason === "child finished" && ts1.counts.independent === 1, JSON.stringify(ts1));
+await d5.click("#tutorBack");
+await d5.waitForFunction(() => document.querySelector('#tutorSubjects button[data-subject="maths"]')?.innerText.includes("Next: You found halves"), { timeout: 15000 });
+check("The subject button shows the learner where she'll carry on", true);
+await d5.click('#tutorSubjects button[data-subject="maths"]');
+await d5.waitForFunction(() => !document.getElementById("tutorChat").hidden && document.querySelectorAll("#tutorMessages .bubble").length === 1, { timeout: 15000 });
+check("The next maths session starts from the recorded next step", (await pg("select goal from public.tutor_sessions where student_id='" + anamta + "' and status='open'")) === "Carry on: Ask half of 12 fresh"
+  && /Ask half of 12 fresh/.test(aiSeen.filter(x => x.name === "zivora_tutor_open").at(-1).instructions));
+n0 = await d5.evaluate(() => document.querySelectorAll("#tutorMessages .bubble").length);
+await d5.click('#tutorQuick button[data-quick="break"]');
+await d5.waitForFunction(() => !document.getElementById("tutorDone").hidden, { timeout: 15000 });
+check("Asking for a break ends the session kindly", (await pg("select count(*) from public.tutor_sessions where student_id='" + anamta + "' and end_reason='child asked for a break'")) === "1");
+const tApi = (path, token, body) => fetch(APP + "/api/tutor-sessions" + path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: body ? JSON.stringify(body) : undefined });
+const sci = await (await tApi("/start", kidTok, { subject: "science" })).json();
+const upset = await (await tApi("/" + sci.id + "/message", kidTok, { text: "I feel upset" })).json();
+check("If the child seems upset the tutor stops and flags it for the parent", upset.done === true && (await pg("select wellbeing_flag from public.tutor_sessions where id='" + sci.id + "'")) === "Said they felt upset in the tutor.");
+r = await tApi("/" + sci.id + "/message", kidTok, { text: "hello" });
+check("A finished tutor session takes no more messages (409)", r.status === 409, String(r.status));
+const { data: kT } = await kid.from("tutor_sessions").select("id");
+check("Through the database the child cannot read the tutor's records of her", kT.length === 0);
+const revB = await (await tApi("/review", sB.access_token)).json();
+check("Another family's parent sees none of Anamta's tutor sessions", revB.sessions.length === 0);
+await d1.evaluate(() => window.ZivoraTutorReview.load());
+await d1.waitForFunction(() => document.getElementById("tutorSessions")?.innerText.includes("Halves of small numbers"), { timeout: 15000 });
+await d1.screenshot({ path: "/tmp/e2e/12-parent-tutor-sessions.png", fullPage: true });
+const pT = await d1.evaluate(() => document.getElementById("tutorSessions").innerText);
+check("Parent sees each tutor session: goal, attempts, summary, next step and wellbeing note", pT.includes("Anamta · Mathematics") && pT.includes("1 right on their own") && pT.includes("Ask half of 12 fresh") && pT.includes("Said they felt upset in the tutor"));
+const tTok2 = (await createClient(URL_SB, ANON, { auth: { persistSession: false } }).auth.signInWithPassword({ email: "teacher@example.com", password: "Test-pass-123" })).data.session.access_token;
+const revT = await (await tApi("/review", tTok2)).json();
+check("The assigned teacher sees the learner's tutor sessions", revT.sessions.length === 3 && revT.sessions.every(x => x.student_id === anamta));
 
 // Parent's other device picks up the child's reflection
 await d2.reload();
