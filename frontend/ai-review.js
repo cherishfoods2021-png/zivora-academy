@@ -45,7 +45,7 @@
     head.append(refresh);
     box = el("div", null, null, { id: "aiCheckIns" });
     card.append(head, el("p", "empty", "Children take check-ins in their own learner space (they sign in at /learner.html). The AI asks the questions, adjusts the level and marks each answer. Children never see marks or results. The learner's teacher checks the marks and approves each result."),
-      el("p", "sub", "Check-ins cover Mathematics, English reading and Logical reasoning. Writing, speaking, Science, Urdu and hands-on tasks (clock, making, unplugged coding) come next."), box);
+      el("p", "sub", "Check-ins cover Mathematics, English reading, Logical reasoning, Science, Coding & technology, Creativity and Life skills, all through typed answers. Writing at length, speaking, Urdu and hands-on tasks come later."), box);
     host.prepend(card);
     return box;
   }

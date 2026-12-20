@@ -14,6 +14,7 @@ import { learnerLoginRoutes } from "./learner-logins.js";
 import { assessmentRoutes } from "./assessments.js";
 import { tutorSessionRoutes } from "./tutor-sessions.js";
 import { masteryRoutes } from "./mastery.js";
+import { planRoutes } from "./plans.js";
 import { providerFromEnv } from "./ai-provider.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -127,6 +128,7 @@ export function createApp(env = process.env, deps = {}) {
   }));
 
   app.use("/api/mastery", masteryRoutes({ requireUser, adminClient }));
+  app.use("/api/plans", planRoutes({ requireUser, adminClient, ai: assessor, timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", now: deps.now }));
 
   // Structured records API from V23 (used as modules move off browser storage).
   app.get("/v1/me", requireUser, async (req, res) => {

@@ -56,7 +56,22 @@ export function staleReason(row, now = new Date()) {
 // ---------- what the tutor knows (loaded on the server, never from the browser) ----------
 
 // records: { student, assessments, mastery, sessions } as read from the database.
-export function tutorContext({ student, age, subject, assessments = [], mastery = [], sessions = [], tracked = null }) {
+// The unit of the approved pathway the learner is on: the unit of the latest
+// lesson plan if there is one, otherwise the first unit.
+function programmeFrom(pathway, lesson) {
+  const units = pathway?.units || [];
+  if (!units.length) return null;
+  const unit = units.find(u => u.title === lesson?.unit) || units[0];
+  return {
+    unit: clip(unit.title, 200),
+    outcomes: (unit.outcomes || []).slice(0, 6).map(o => clip(o, 200)),
+    mastery_criteria: clip(unit.mastery_criteria, 400),
+    ...(lesson?.plan?.objective ? { latest_lesson: { objective: clip(lesson.plan.objective, 300), status: lesson.status, unfinished: clip(lesson.delivery?.unfinished, 300) || null } } : {})
+  };
+}
+
+export function tutorContext({ student, age, subject, assessments = [], mastery = [], sessions = [], tracked = null, pathway = null, lesson = null }) {
+  const programme = programmeFrom(pathway, lesson);
   const last = sessions[0];
   return {
     learner: { first_name: clip(student?.display_name, 40).split(" ")[0] || "Learner", age: age ?? "not known" },
@@ -68,6 +83,7 @@ export function tutorContext({ student, age, subject, assessments = [], mastery 
       notes: clip(r.teacher_notes, 1200),
       ...(r.extra?.resume_plan ? { carry_on_from: clip(r.extra.resume_plan, 600) } : {})
     })),
+    ...(programme ? { approved_programme: programme } : {}),
     ...(tracked ? { tracked_skills: tracked.known_skills, due_for_recall: tracked.due_for_recall } : {}),
     skills: mastery.slice(0, 12).map(m => ({ skill: clip(m.skill, 120), status: clip(m.status, 40), date: m.observed_on || null })),
     earlier_sessions: sessions.slice(0, 3).map(s => ({
@@ -130,6 +146,11 @@ Starting point:
 - continuation_point is where the last session said to carry on. Start there
   unless the parent/teacher notes say otherwise. Do not redo work the child
   already did independently without a reason.
+- approved_programme is the learner's approved learning pathway: the unit they
+  are on, its outcomes and mastery criteria, and the latest lesson. Teach toward
+  these outcomes; the session goal should serve the current unit (or the
+  unfinished part of the latest lesson). If there is no approved programme,
+  follow the continuation point and evidence.
 - due_for_recall are skills last shown some days ago. Use one of them for the
   warm-up question, asked fresh, to check the child still remembers it (spaced
   recall), then move on to the goal.
