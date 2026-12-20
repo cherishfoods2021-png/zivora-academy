@@ -3,7 +3,7 @@
 # Builds fresh test databases and prints PASS/FAIL for each:
 #   before  = 001 only (shows the V23 holes)
 #   after   = 001 + 002 (the V24 security fixes)
-#   current = every migration, plus the 004 record-table, 005 learner-login and 006 AI check-in tests
+#   current = every migration, plus the 004 record-table, 005 learner-login 006 AI check-in and 008 tutor session tests
 set -e
 T=$(dirname "$0"); M=$T/../migrations
 ALL=$(mktemp); trap 'rm -f "$ALL"' EXIT
@@ -16,6 +16,6 @@ for mode in before after current; do
   case $mode in
     before)  psql "$@" -q -d $db -f "$T/rls_tests.sql" 2>&1 | grep -oE "(PASS|FAIL) .*" ;;
     after)   psql "$@" -q -d $db -v migration="$M/002_security_fixes.sql" -f "$T/rls_tests.sql" 2>&1 | grep -oE "(PASS|FAIL) .*" ;;
-    current) psql "$@" -q -d $db -v migration="$ALL" -f "$T/rls_tests.sql" -f "$T/records_rls_tests.sql" -f "$T/learner_logins_rls_tests.sql" -f "$T/ai_assessments_rls_tests.sql" 2>&1 | grep -oE "(PASS|FAIL|ERROR).*" ;;
+    current) psql "$@" -q -d $db -v migration="$ALL" -f "$T/rls_tests.sql" -f "$T/records_rls_tests.sql" -f "$T/learner_logins_rls_tests.sql" -f "$T/ai_assessments_rls_tests.sql" -f "$T/tutor_sessions_rls_tests.sql" 2>&1 | grep -oE "(PASS|FAIL|ERROR).*" ;;
   esac
 done

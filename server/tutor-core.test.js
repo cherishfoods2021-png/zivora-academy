@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  cleanMessage, staleReason, tutorContext, tutorInstructions, evidenceFrom, evidenceCounts, forChild,
+  TURN_SCHEMA, SUMMARY_SCHEMA, QUICK, TUTOR_LIMITS, turnInput
+} from "./tutor-core.js";
+
+test("messages are trimmed, capped and quick replies use fixed text", () => {
+  assert.deepEqual(cleanMessage({ text: "  hi \n there " }), { text: "hi there", quick: null });
+  assert.equal(cleanMessage({ text: "x".repeat(5000) }).text.length, TUTOR_LIMITS.messageChars);
+  assert.ok(cleanMessage({ text: "   " }).error);
+  assert.deepEqual(cleanMessage({ quick: "break", text: "ignored" }), { text: QUICK.break, quick: "break" });
+  assert.equal(cleanMessage({ quick: "nonsense", text: "hello" }).quick, null);
+});
+
+test("stale sessions: too long, or idle too long", () => {
+  const now = new Date("2026-12-21T10:00:00Z");
+  assert.equal(staleReason({ started_at: "2026-12-21T09:30:00Z", last_activity_at: "2026-12-21T09:55:00Z" }, now), null);
+  assert.equal(staleReason({ started_at: "2026-12-21T08:30:00Z", last_activity_at: "2026-12-21T09:59:00Z" }, now), "time limit reached");
+  assert.equal(staleReason({ started_at: "2026-12-21T09:20:00Z", last_activity_at: "2026-12-21T09:20:00Z" }, now), "left without finishing");
+});
+
+test("context comes from records: first name, age, notes, latest next step", () => {
+  const ctx = tutorContext({
+    student: { display_name: "Mayeda Khan", learning_notes: "Loves baking" }, age: 12, subject: "Mathematics",
+    assessments: [{ assessed_on: "2026-12-20", assessment_type: "Baseline", teacher_notes: "Division shaky", extra: { resume_plan: "126 ÷ 6" } }],
+    mastery: [{ skill: "Fractions", status: "Practising", observed_on: "2026-12-19" }],
+    sessions: [{ started_at: "2026-12-20T10:00:00Z", goal: "Division", summary: { worked_on: "Short division" }, continuation_point: "Recheck 84 ÷ 4" }]
+  });
+  assert.equal(ctx.learner.first_name, "Mayeda");
+  assert.equal(ctx.learner.age, 12);
+  assert.equal(ctx.parent_and_teacher_notes, "Loves baking");
+  assert.equal(ctx.continuation_point, "Recheck 84 ÷ 4");
+  assert.equal(ctx.latest_assessments[0].carry_on_from, "126 ÷ 6");
+  assert.equal(ctx.skills[0].status, "Practising");
+  const text = tutorInstructions(ctx);
+  assert.match(text, /one question at a time/i);
+  assert.match(text, /NOT independent/);
+  assert.match(text, /never compare/i);
+  assert.match(text, /Recheck 84/);
+});
+
+test("age changes the teaching style, not the warmth", () => {
+  const base = { student: { display_name: "A" }, subject: "English" };
+  assert.match(tutorInstructions(tutorContext({ ...base, age: 7 })), /very simple words/);
+  assert.match(tutorInstructions(tutorContext({ ...base, age: 9 })), /guided discovery/);
+  assert.match(tutorInstructions(tutorContext({ ...base, age: 12 })), /abstract reasoning/);
+  for (const age of [7, 9, 12]) assert.match(tutorInstructions(tutorContext({ ...base, age })), /warm, playful and patient/);
+});
+
+test("evidence is kept only when the AI recorded a real attempt", () => {
+  const at = "2026-12-21T10:00:00Z";
+  assert.equal(evidenceFrom({ evidence: { recorded: false, result: "none", support: "none" } }, at), null);
+  assert.equal(evidenceFrom({ evidence: { recorded: true, result: "none", support: "hint" } }, at), null);
+  const e = evidenceFrom({ evidence: { recorded: true, objective: "Fractions", task: "1/2 of 8", response: "4", result: "correct", support: "hint", note: "" } }, at);
+  assert.equal(e.support, "hint");
+  assert.equal(e.at, at);
+  assert.deepEqual(evidenceCounts([
+    { result: "correct", support: "independent" }, { result: "correct", support: "explanation" }, { result: "incorrect", support: "independent" }
+  ]), { attempts: 3, independent: 1, supported: 1, notYet: 1 });
+});
+
+test("the child sees only the conversation and the friendly next line", () => {
+  const out = forChild({ id: "1", subject: "Science", status: "finished", transcript: [{ role: "assistant", text: "Hi" }, { role: "user", text: "Hello" }],
+    evidence: [{ result: "correct" }], summary: { for_child: "Next time: magnets!", misconceptions: "secret" } });
+  assert.deepEqual(out, { id: "1", subject: "Science", done: true, messages: [{ from: "zivora", text: "Hi" }, { from: "me", text: "Hello" }], next: "Next time: magnets!" });
+});
+
+test("schemas are strict and list every property as required", () => {
+  for (const s of [TURN_SCHEMA, SUMMARY_SCHEMA, TURN_SCHEMA.properties.evidence]) {
+    assert.equal(s.additionalProperties, false);
+    assert.deepEqual([...s.required].sort(), Object.keys(s.properties).sort());
+  }
+});
+
+test("only the latest turns go to the AI", () => {
+  const t = Array.from({ length: 40 }, (_, i) => ({ role: i % 2 ? "user" : "assistant", text: "m" + i }));
+  const input = turnInput(t);
+  assert.equal(input.length, 24);
+  assert.equal(input.at(-1).content, "m39");
+});

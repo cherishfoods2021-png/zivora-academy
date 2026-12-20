@@ -1,5 +1,5 @@
 // Zivora learner space: a child signs in with the username and password their
-// parent made, sees their own reflections and skills, and takes check-ins
+// parent made, learns with the AI tutor, sees their own reflections and skills, and takes check-ins
 // with the AI. Assessment results are for parents and are never shown here.
 // The database (Row Level Security) is what keeps siblings' and other families'
 // records out; this page only shows what the database returns.
@@ -48,7 +48,8 @@
 
   async function signOut() {
     await sb.auth.signOut();
-    student = null; checkIn = null;
+    student = null; checkIn = null; tutor = null;
+    $("tutorChat").hidden = true; $("tutorPick").hidden = false;
     $("checkInChat").hidden = true; $("checkInPick").hidden = false;
     $("learnerUsername").value = "";
     show("signInView");
@@ -220,6 +221,120 @@
   $("checkInPause").addEventListener("click", showPick);
   $("checkInBack").addEventListener("click", showPick);
 
+  // ---------- learning with the AI tutor ----------
+  // The server loads what the tutor knows from this child's records and keeps
+  // the conversation; this page only shows the messages.
+  let tutor = null;
+  const QUICK_LABELS = { another_way: "Explain another way", example: "Show me an example", try_alone: "Let me try alone", break: "I need a break" };
+  async function tutorApi(method, path, body) {
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch("/api/tutor-sessions" + path, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + (session ? session.access_token : "") },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(data.error || "Something went wrong. Please try again."); e.status = r.status; e.data = data; throw e; }
+    return data;
+  }
+  function tutorBubble(from, text) {
+    if (!text) return;
+    $("tutorMessages").append(el("div", "bubble " + from, text));
+    $("tutorMessages").scrollTop = $("tutorMessages").scrollHeight;
+  }
+  function tutorDone(done, next) {
+    $("tutorForm").hidden = done;
+    $("tutorDone").hidden = !done;
+    $("tutorNext").textContent = next || "";
+    if (!done) $("tutorText").focus();
+  }
+  function showTutorChat(data) {
+    tutor = data;
+    $("tutorPick").hidden = true;
+    $("tutorChat").hidden = false;
+    $("tutorMessages").replaceChildren();
+    for (const m of data.messages) tutorBubble(m.from, m.text);
+    tutorDone(data.done, data.next);
+  }
+  function showTutorPick() {
+    tutor = null;
+    $("tutorChat").hidden = true;
+    $("tutorPick").hidden = false;
+    $("tutorMessages").replaceChildren();
+    loadTutor();
+  }
+  async function loadTutor() {
+    const box = $("tutorSubjects"), msg = $("tutorMsg");
+    msg.textContent = "";
+    try {
+      const data = await tutorApi("GET", "/mine");
+      if (data.open) return showTutorChat(data.open);
+      box.replaceChildren(...data.subjects.map(s => {
+        const b = el("button", null, s.name);
+        b.type = "button";
+        b.dataset.subject = s.key;
+        b.append(el("small", null, s.next ? "Next: " + s.next : s.hint));
+        b.disabled = data.left <= 0;
+        b.addEventListener("click", () => startTutor(s.key, b));
+        return b;
+      }));
+      if (data.left <= 0) msg.textContent = "That's lots of learning for today! Come back tomorrow.";
+    } catch (e) {
+      box.replaceChildren(el("p", "muted", e.status === 503 ? "The tutor isn't switched on yet." : "The tutor couldn't load. Try again later."));
+    }
+  }
+  async function startTutor(key, button) {
+    const msg = $("tutorMsg");
+    msg.textContent = "";
+    button.disabled = true;
+    try { showTutorChat(await tutorApi("POST", "/start", { subject: key })); }
+    catch (e) { msg.textContent = e.message; button.disabled = false; }
+  }
+  async function sendTutor(body, shown) {
+    const msg = $("tutorMsg"), btn = $("tutorSend");
+    msg.textContent = "";
+    if (!tutor) return false;
+    btn.disabled = true;
+    for (const b of $("tutorQuick").children) b.disabled = true;
+    tutorBubble("me", shown);
+    try {
+      const r = await tutorApi("POST", "/" + tutor.id + "/message", body);
+      tutorBubble("zivora", r.reply);
+      if (r.done) tutorDone(true, r.next);
+      return true;
+    } catch (err) {
+      $("tutorMessages").lastChild?.remove();
+      msg.textContent = err.message;
+      if (err.status === 409 && err.data && err.data.done) showTutorChat(err.data);
+      return false;
+    } finally {
+      btn.disabled = false;
+      for (const b of $("tutorQuick").children) b.disabled = false;
+    }
+  }
+  for (const [key, label] of Object.entries(QUICK_LABELS)) {
+    const b = el("button", null, label);
+    b.type = "button";
+    b.dataset.quick = key;
+    b.addEventListener("click", () => sendTutor({ quick: key }, label));
+    $("tutorQuick").append(b);
+  }
+  $("tutorForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const box = $("tutorText"), text = box.value.trim();
+    if (!text) return;
+    box.value = "";
+    if (!(await sendTutor({ text }, text))) box.value = text;
+  });
+  $("tutorFinish").addEventListener("click", async () => {
+    if (!tutor) return;
+    $("tutorFinish").disabled = true;
+    try { showTutorChat(await tutorApi("POST", "/" + tutor.id + "/finish")); }
+    catch (e) { $("tutorMsg").textContent = e.message; }
+    finally { $("tutorFinish").disabled = false; }
+  });
+  $("tutorBack").addEventListener("click", showTutorPick);
+
   // ---------- main flow ----------
   async function start() {
     const { data: { session } } = await sb.auth.getSession();
@@ -235,7 +350,7 @@
     student = mine[0];
     $("hello").textContent = `Hello, ${student.display_name}!`;
     show("spaceView");
-    await Promise.all([loadReflections(), loadMastery(), loadCheckIns()]);
+    await Promise.all([loadTutor(), loadReflections(), loadMastery(), loadCheckIns()]);
   }
 
   function boot() {

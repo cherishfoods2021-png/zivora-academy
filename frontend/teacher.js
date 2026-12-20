@@ -40,7 +40,9 @@
     }
     $("toDashboard").hidden = !(fam && fam.length);
     show("reviewView");
-    await window.ZivoraAiReview.mount($("reviewHost"), async () => (await sb.auth.getSession()).data.session?.access_token);
+    const token = async () => (await sb.auth.getSession()).data.session?.access_token;
+    await window.ZivoraAiReview.mount($("reviewHost"), token);
+    if (window.ZivoraTutorReview) await window.ZivoraTutorReview.mount($("reviewHost"), token);
   }
 
   function boot() {

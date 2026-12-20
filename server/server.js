@@ -12,6 +12,7 @@ import { createClient } from "@supabase/supabase-js";
 import { buildTutorInstructions, cleanTutorRequest } from "./tutor.js";
 import { learnerLoginRoutes } from "./learner-logins.js";
 import { assessmentRoutes } from "./assessments.js";
+import { tutorSessionRoutes } from "./tutor-sessions.js";
 import { providerFromEnv } from "./ai-provider.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -54,7 +55,7 @@ export function createApp(env = process.env, deps = {}) {
 
   app.get("/health", (_req, res) => res.json({
     status: "ok", service: "zivora", cloud: cloudConfigured, learnerLogins: Boolean(adminClient), ai: Boolean(openai),
-    checkIns: Boolean(adminClient && assessor)
+    checkIns: Boolean(adminClient && assessor), tutor: Boolean(adminClient && assessor)
   }));
 
   // Public browser settings. The anon key is designed to be public; Row Level
@@ -115,6 +116,12 @@ export function createApp(env = process.env, deps = {}) {
     requireUser, adminClient, ai: assessor,
     timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi",
     autoApprove: env.ZIVORA_AI_AUTO_APPROVE === "true",
+    now: deps.now
+  }));
+
+  app.use("/api/tutor-sessions", tutorSessionRoutes({
+    requireUser, adminClient, ai: assessor,
+    timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi",
     now: deps.now
   }));
 
