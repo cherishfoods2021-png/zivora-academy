@@ -11,7 +11,7 @@ import rateLimit from "express-rate-limit";
 import {
   SUBJECTS, LIMITS, MARKS, LEVELS, isMark, ageFrom, startLevel, nextStep, outcomes, summarise, levelLabel,
   TURN_SCHEMA, FIRST_SCHEMA, REPORT_SCHEMA, assessorInstructions, turnInput, firstInput,
-  reportInstructions, reportInput, recordFor, cleanAnswer, localDay, priorContext
+  reportInstructions, reportInput, recordFor, cleanAnswer, localDay, priorContext, RESULTS, SUPPORT_LEVELS
 } from "./assessment-core.js";
 
 const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -98,7 +98,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       try {
         report = await ai.generateJson({
           instructions: reportInstructions(keyOf(row.subject), row.age_used),
-          input: reportInput(items, summary), schemaName: "zivora_report", schema: REPORT_SCHEMA, maxOutputTokens: 1200, usage
+          input: reportInput(items, summary), schemaName: "zivora_report", schema: REPORT_SCHEMA, maxOutputTokens: 2000, usage
         });
         calls++;
       } catch (e) { console.error("Assessment report failed:", e?.message || e); }
@@ -177,7 +177,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       const context = await contextFor(req.student.id, subject.name);
       const first = await ai.generateJson({
         instructions: assessorInstructions(key, age), input: firstInput(level, context),
-        schemaName: "zivora_first_question", schema: FIRST_SCHEMA, maxOutputTokens: 600, usage
+        schemaName: "zivora_first_question", schema: FIRST_SCHEMA, maxOutputTokens: 900, usage
       });
       const question = clip(first.question, 2000).trim();
       if (!question) throw new Error("No question came back.");
@@ -187,7 +187,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       ];
       const { data: created, error } = await adminClient.from("ai_assessments").insert({
         student_id: req.student.id, subject: subject.name, age_used: age, start_level: level, current_level: level,
-        items: [{ n: 1, level, question, answers: [], mark: null }], transcript, ai_calls: 1, usage, ai_model: clip(ai.model || ai.name, 100)
+        items: [{ n: 1, level, objective: clip(first.objective, 200), question, answers: [], mark: null }], transcript, ai_calls: 1, usage, ai_model: clip(ai.model || ai.name, 100)
       }).select("*").single();
       if (error) {
         if (error.code === "23505") return res.status(409).json({ error: "This check-in has already started. Please try again." });
@@ -225,7 +225,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       const turn = await ai.generateJson({
         instructions: assessorInstructions(keyOf(row.subject), row.age_used),
         input: turnInput({ items, level: row.current_level, transcript, context }),
-        schemaName: "zivora_turn", schema: TURN_SCHEMA, usage
+        schemaName: "zivora_turn", schema: TURN_SCHEMA, maxOutputTokens: 1500, usage
       });
       const calls = row.ai_calls + 1;
       const reply = clip(turn.reply_to_child, 800).trim();
@@ -249,7 +249,17 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       }
 
       current.mark = isMark(turn.mark) ? turn.mark : "not_yet";
+      // Explain then recheck (assessment guidelines): a short explanation after a
+      // wrong answer, then a fresh similar question. A right recheck counts as
+      // "after an explanation", never as independent.
+      const explained = turn.action === "explain" && reply && !current.recheck_of && current.mark === "not_yet"
+        && items.filter(i => i.explanation).length < LIMITS.maxExplanations;
+      if (explained) current.explanation = clip(reply, 800);
+      if (current.recheck_of && current.mark === "correct") { current.ai_said = "correct"; current.mark = "supported"; }
       current.note = clip(turn.note, 500);
+      if (RESULTS.includes(turn.result)) current.result = turn.result;
+      if (SUPPORT_LEVELS.includes(turn.support)) current.support = turn.support;
+      if (current.recheck_of && current.mark === "supported") current.support = "explanation";
       const step = nextStep(items, row.current_level);
       const question = clip(turn.next_question, 2000).trim();
       const said = [];
@@ -260,7 +270,10 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
         if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
         return res.json({ reply: reply || "Thank you! That's all for today.", question: "", done: true });
       }
-      items.push({ n: items.length + 1, level: step.level, question, answers: [], mark: null });
+      // The next question rechecks the explained idea only if the level stays the same.
+      const recheck = explained && step.level === current.level;
+      items.push({ n: items.length + 1, level: step.level, objective: clip(turn.next_objective, 200), question, answers: [], mark: null,
+        ...(recheck ? { recheck_of: current.n } : {}) });
       said.push({ role: "assistant", text: question });
       const saved = await saveSession(row, { items, ai_calls: calls, usage, current_level: step.level, transcript: [...transcript, ...said] });
       if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
@@ -326,7 +339,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       try {
         report = await ai.generateJson({
           instructions: reportInstructions(keyOf(row.subject), row.age_used),
-          input: reportInput(items, summary), schemaName: "zivora_report", schema: REPORT_SCHEMA, maxOutputTokens: 1200, usage
+          input: reportInput(items, summary), schemaName: "zivora_report", schema: REPORT_SCHEMA, maxOutputTokens: 2000, usage
         });
       } catch (e) { console.error("Report rewrite failed:", e?.message || e); }
     }

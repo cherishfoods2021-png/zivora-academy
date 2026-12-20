@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   startLevel, ageFrom, nextStep, outcomes, summarise, recordFor, cleanAnswer, localDay, LIMITS,
-  assessorInstructions, turnInput, TURN_SCHEMA, addUsage, priorContext, firstInput
+  assessorInstructions, turnInput, TURN_SCHEMA, addUsage, priorContext, firstInput, FIRST_SCHEMA, REPORT_SCHEMA
 } from "./assessment-core.js";
 
 const it = (level, mark, n = 0) => ({ n, level, question: "q" + n, answers: ["a"], mark });
@@ -91,7 +91,7 @@ test("days are counted in the family's time zone", () => {
 
 test("instructions keep results from the child and name the subject", () => {
   const text = assessorInstructions("maths", 7);
-  assert.match(text, /NEVER say or hint whether an answer was right or wrong/);
+  assert.match(text, /Never mention marks, scores, levels or results/);
   assert.match(text, /Mathematics/);
   assert.deepEqual(TURN_SCHEMA.required.sort(), Object.keys(TURN_SCHEMA.properties).sort());
 });
@@ -123,4 +123,39 @@ test("priorContext passes earlier findings and a resume plan until a check-in ha
   assert.match(first, /resume_plan/);
   assert.match(first, /first step of resume_plan/);
   assert.doesNotMatch(firstInput("G")[0].content, /resume/);
+});
+
+test("strict schemas list every property as required (OpenAI structured output)", () => {
+  for (const schema of [TURN_SCHEMA, FIRST_SCHEMA, REPORT_SCHEMA]) {
+    assert.deepEqual([...schema.required].sort(), Object.keys(schema.properties).sort());
+  }
+  assert.ok(REPORT_SCHEMA.required.includes("continuation_point"));
+});
+
+test("an approved check-in's continuation point becomes the next resume plan", () => {
+  const items = [{ n: 1, level: "C", objective: "Maths: halves", question: "Half of 10?", answers: ["5"], mark: "correct", result: "correct", support: "independent", note: "quick" }];
+  const summary = summarise(items);
+  const withPlan = recordFor({ subject: "Mathematics", subjectKey: "maths", items, result: { report: { continuation_point: "Start with quarters of 12." } } }, summary, "");
+  assert.deepEqual(withPlan.extra, { resume_plan: "Start with quarters of 12." });
+  assert.equal(withPlan.responses.items[0].support, "independent");
+  assert.equal(withPlan.responses.items[0].objective, "Maths: halves");
+  const without = recordFor({ subject: "Mathematics", subjectKey: "maths", items, result: {} }, summary, "");
+  assert.deepEqual(without.extra, {});
+  // The new record (no older plan) is what priorContext reads next time.
+  assert.equal(priorContext([{ ...withPlan, assessed_on: "2026-12-21" }]).resume, "Start with quarters of 12.");
+});
+
+test("explain-then-recheck is described and limited", () => {
+  const text = assessorInstructions("maths", 9);
+  assert.match(text, /Explain then recheck/);
+  assert.match(text, /A recheck is never\s+"correct"/);
+  const items = [
+    { n: 1, level: "C", question: "q1", answers: ["x"], mark: "not_yet", explanation: "e1" },
+    { n: 2, level: "C", question: "q2", answers: ["y"], mark: "supported", recheck_of: 1, explanation: undefined },
+    { n: 3, level: "C", question: "q3", answers: [], mark: null, recheck_of: 2 }
+  ];
+  const sent = JSON.parse(turnInput({ items, level: "C", transcript: [] })[0].content);
+  assert.equal(sent.explanations_left, LIMITS.maxExplanations - 1);
+  assert.equal(sent.current_question.is_recheck_after_explanation, true);
+  assert.ok(TURN_SCHEMA.properties.action.enum.includes("explain"));
 });
