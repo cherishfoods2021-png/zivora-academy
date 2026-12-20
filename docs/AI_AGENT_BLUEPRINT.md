@@ -2,13 +2,15 @@
 
 AI Agent — Role, Operating Model & Development Blueprint
 
-*Project reference document \| Version 1.0 \| 21 December 2026*
+*Project reference document \| Version 1.1 \| 21 December 2026*
+
+**Status: the foundational specification for Zivora's AI agent.** Future dashboard and backend work follows this document, so the AI stays part of the educational programme rather than a separate chatbot. Version 1.1 brings sections 2, 9, 15 and the appendix up to date with what is now live, adds section 16 (where each part lives in the code) and records the decisions taken since 1.0.
 
 # Document purpose
 
 This document defines the intended role of the Zivora Academy AI Agent: how it should teach, assess, build individual syllabi and learning pathways, support parents and teachers, and use learner records. It also records the project decisions and prototype work completed so far, distinguishes implemented features from proposed or pending capabilities, and sets operating rules for future development.
 
-This is a product and learning-design blueprint, not a claim that every described AI capability is already live. The current dashboard is a family-pilot prototype; live AI deployment, secure accounts and cloud data services remain pending.
+This is a product and learning-design blueprint. Section 9 and the appendix say which capabilities are live and which are still planned; anything not listed there as live should be treated as planned.
 
 # 1. Zivora Academy vision and educational foundation
 
@@ -33,7 +35,7 @@ The agent should promote curiosity, confidence, persistence, independent thinkin
 | Hoorab      | 9                         | Use concrete examples, guided discovery, short explanations and progressively harder practice.                          |
 | Anamta      | 7                         | Use simple language, visual/concrete examples, short activities, encouragement and frequent comprehension checks.       |
 
-These ages are starting context, not fixed ability labels. The agent must adapt from demonstrated knowledge, confidence, interests, pace and assessment evidence. Do not assume that an older learner is advanced in every subject or that a younger learner cannot handle a challenging idea.
+Ages are worked out from each learner's date of birth in their profile, so they stay current; the table shows the ages when this document was written. These ages are starting context, not fixed ability labels. The agent must adapt from demonstrated knowledge, confidence, interests, pace and assessment evidence. Do not assume that an older learner is advanced in every subject or that a younger learner cannot handle a challenging idea.
 
 - Use the same warm, guided, familiar and playful core interaction style for all children.
 
@@ -239,43 +241,29 @@ The AI Agent should recommend a resource only when it supports a stated learning
 
 The AI Agent supports professional and parental judgement; it does not replace the parent, teacher or academy's safeguarding responsibilities.
 
-# 9. Dashboard and technical architecture — current direction
+# 9. Dashboard and technical architecture — current state
 
-The dashboard prototype has been developed as a browser-based application. The intended technical direction discussed for the next stage is a web front end with HTML, CSS and JavaScript, a Node.js backend, and the OpenAI Responses API for AI capabilities. A secure database and authentication layer are required before the platform is used by multiple families.
+Zivora runs as one Node.js server on Railway that serves the parent dashboard, the learner space (`/learner.html`), the teacher page (`/teacher.html`) and the API. Learner records are held in Supabase (PostgreSQL with sign-in and Row Level Security). The AI is called only from the server, through the OpenAI Responses API with structured (JSON schema) outputs; the provider can be swapped in one file.
 
-## Prototype work completed
+## Live
 
-- V19 integrated prototype: Academy Hub, parent dashboard, student portal, assessment/practice/mastery/pathway/discovery modules and backup/restore.
+- Secure sign-in for parents (invite-only), teachers and learners (usernames made by a parent), with role-based access enforced by the database: each family sees only its own records, a teacher only their assigned learners, and children none of the assessment records.
+- Cloud records that sync across devices, replacing browser-only storage; earlier browser records were moved into the database.
+- AI check-ins in seven areas (Mathematics, English, Logical reasoning, Science, Coding & technology, Creativity, Life skills): one question at a time, adaptive level, first attempt captured before help, explain-then-recheck after a wrong answer (a right recheck counts as "after an explanation"), result and support level for every answer, a continuation point for the next check-in, and a wellbeing stop. The learner's teacher reviews and approves each result.
+- Baseline records for Mayeda, Hoorab and Anamta, with uncertain evidence marked as provisional and resume plans where an assessment was unfinished.
+- AI tutor in each child's learner space, in seven subjects: context loaded on the server from the child's records, the teaching sequence in 3.1, each attempt recorded with the help given, an end-of-session summary and a continuation point that the next session starts from, quick buttons (explain another way, show an example, try alone, take a break) and a wellbeing stop.
+- Mastery worked out from evidence with the labels in 4.3, and spaced recall checks (2, 7, 21 then 60 days; the next day after a miss) that the tutor and check-ins bring back.
+- AI-drafted learning pathways that become the active programme only after a parent or teacher approves them, with every version kept; AI lesson plans from the approved pathway, with what was actually taught recorded; weekly progress reports written from recorded evidence.
+- Teacher page for reviewing check-ins, tutor sessions, skills, pathways and reports.
 
-- V20 family-pilot prototype: session logs and history, issue register, pilot checklist and data export.
-
-- Learner profiles for Mayeda, Hoorab and Anamta are represented in the prototype.
-
-- Assessment and mastery tracking concepts, including recording evidence and progress, have been designed.
-
-- A local-browser pilot workflow has been established for testing and collecting feedback.
-
-## Not yet implemented or not yet production-ready
-
-- Live AI tutor and agent orchestration deployed and connected to the dashboard.
-
-- Secure individual logins and role-based access for students, parents, teachers and administrators.
-
-- Cloud database, reliable synchronisation, backup policy and multi-device continuity.
-
-- Multi-family tenancy with strict separation of family/student data.
-
-- Production-grade privacy, security, audit logging, consent and safeguarding controls.
-
-- Automated syllabus and lesson generation from assessment evidence.
+## Not yet implemented
 
 - Voice tutor interaction.
-
+- Urdu as a full teaching language (the tutor may add short Urdu explanations).
 - External platform integrations and verified progress imports from Khan Academy, Code.org, ReadTheory and Oak National Academy.
-
-- Teacher portal, enrolment, fee administration and full commercial academy operations.
-
-Important implementation distinction: the current browser pilot stores assessment data locally in the browser. A dashboard HTML file alone does not contain the learner's live localStorage records. Those records need to be exported from the browser and imported into a future database if they are to persist across devices or users.
+- Termly reports, automatic weekly report scheduling and parent notifications.
+- Audit log of every AI recommendation and human decision beyond what each record already stores (who requested, who approved, when, which AI model).
+- Multi-family commercial operations: enrolment, fees, attendance and staff administration (planned in Odoo, linked later).
 
 # 10. Data and memory model for the agent
 
@@ -299,43 +287,43 @@ Keep the original assessment evidence immutable or versioned. Corrections should
 
 ## A. Start or resume a learning session
 
-8.  Identify the authenticated learner and load their approved profile, current pathway and latest session record.
+1.   Identify the authenticated learner and load their approved profile, current pathway and latest session record.
 
-9.  Read the last continuation point and any parent/teacher notes.
+2.   Read the last continuation point and any parent/teacher notes.
 
-10. State the small goal for this session and begin with a warm-up or retrieval question.
+3.   State the small goal for this session and begin with a warm-up or retrieval question.
 
-11. Teach or assess according to the session type; save evidence as the session progresses.
+4.   Teach or assess according to the session type; save evidence as the session progresses.
 
-12. End with a brief learner reflection, a progress note and a precise next step.
+5.   End with a brief learner reflection, a progress note and a precise next step.
 
 ## B. Conduct an assessment
 
-13. Select an objective and confirm prerequisites.
+1.   Select an objective and confirm prerequisites.
 
-14. Ask an appropriate question and capture the first response before providing help.
+2.   Ask an appropriate question and capture the first response before providing help.
 
-15. Probe reasoning and classify the response.
+3.   Probe reasoning and classify the response.
 
-16. If needed, give a graduated hint or explanation and record the support given.
+4.   If needed, give a graduated hint or explanation and record the support given.
 
-17. Use a fresh transfer question and schedule a later retention check.
+5.   Use a fresh transfer question and schedule a later retention check.
 
-18. Update the assessment record and recommend the next teaching action; do not overstate mastery.
+6.   Update the assessment record and recommend the next teaching action; do not overstate mastery.
 
 ## C. Generate or revise a syllabus
 
-19. Gather goals, baseline evidence, learner context, curriculum standards and available resources.
+1.   Gather goals, baseline evidence, learner context, curriculum standards and available resources.
 
-20. Map strengths and gaps; identify prerequisites.
+2.   Map strengths and gaps; identify prerequisites.
 
-21. Draft outcomes, topic sequence, weekly rhythm, activities and assessment criteria.
+3.   Draft outcomes, topic sequence, weekly rhythm, activities and assessment criteria.
 
-22. Check workload and balance across academic, technology and practical learning.
+4.   Check workload and balance across academic, technology and practical learning.
 
-23. Present the plan to the parent/teacher for review and approval.
+5.   Present the plan to the parent/teacher for review and approval.
 
-24. Revise the plan as evidence accumulates; retain previous versions and record why changes were made.
+6.   Revise the plan as evidence accumulates; retain previous versions and record why changes were made.
 
 # 12. Reporting standards
 
@@ -389,31 +377,48 @@ Keep the original assessment evidence immutable or versioned. Corrections should
 
 # 15. Immediate next steps
 
-25. Complete and verify the three learners' baseline assessment records, preserving prior attempts and marking uncertain evidence as unverified.
+1.  Run short supervised tutor sessions and check-ins with each child, and review every result and tutor summary before relying on them (the real AI model has not yet been tested at length with the children).
+2.  Finish Mayeda's maths baseline from its resume plan, and confirm or replace the provisional baselines for Hoorab and Anamta with check-ins.
+3.  Draft each learner's first pathway per subject only once there is evidence for it (a check-in or a few tutor sessions), and approve it after reading the unknowns.
+4.  Record what each planned lesson actually covered, so the next lesson and the tutor start from the right place.
+5.  Write a weekly report each weekend and use its "needs attention" list.
+6.  Next development: voice, Urdu teaching support, external resource evidence, scheduled reports and notifications, and an audit view.
 
-26. Agree the structured assessment and mastery data fields in the dashboard.
+# Appendix — Project status at a glance (December 2026)
 
-27. Create each learner's first syllabus only after reviewing their available baseline evidence.
+| **Area**                                   | **Status**                                                       |
+|--------------------------------------------|------------------------------------------------------------------|
+| Academy vision and four pillars            | Agreed foundation                                                |
+| Learner profiles (Mayeda, Hoorab, Anamta)  | Live, with dates of birth and learner logins                     |
+| Secure cloud accounts and database         | Live (Supabase, Row Level Security, Railway server)              |
+| Individual baseline assessments            | Recorded; some provisional, Mayeda's maths to be resumed         |
+| AI check-ins (assessor)                    | Live in seven areas, approved by the teacher                     |
+| AI tutor                                   | Live in seven subjects, with memory between sessions             |
+| Mastery labels and recall checks           | Live, worked out from evidence                                   |
+| Personalised pathways and lesson plans     | Live; drafted by AI, approved by a parent or teacher             |
+| Weekly progress reports                    | Live, on request                                                 |
+| Teacher portal                             | Live for review and planning; enrolment and fees not yet         |
+| Multi-family tenancy                       | Data separation live; commercial operations planned              |
+| Voice tutor and external platform sync     | Planned                                                          |
 
-28. Define the AI Agent system instructions and structured response formats from the rules in this document.
+# 16. Where each part lives (for developers)
 
-29. Connect the agent to authenticated learner records through a controlled backend—not directly to unrestricted browser storage.
+| **Blueprint section**              | **Code**                                                                                   |
+|------------------------------------|--------------------------------------------------------------------------------------------|
+| 3.1 Tutor, 11A                     | `server/tutor-core.js`, `server/tutor-sessions.js`, `frontend/learner.js`, table `tutor_sessions` |
+| 3.2 Assessor, 4.2, 11B             | `server/assessment-core.js`, `server/assessments.js`, `frontend/ai-review.js`, table `ai_assessments` |
+| 4.3 Mastery and recall             | `server/mastery-core.js`, `server/mastery.js`, `frontend/mastery-review.js`, table `skill_progress` |
+| 3.3 Pathways, 11C                  | `server/plans-core.js`, `server/plans.js`, `frontend/plans-review.js`, table `pathway_versions` |
+| 3.4 Lesson planner                 | same files, table `lesson_plans`                                                           |
+| 3.5 and 12 Reports                 | same files, table `progress_reports`                                                       |
+| 5 Rules, 8 Roles, 10 Data          | AI instructions in the `*-core.js` files; access rules in `database/migrations/`           |
 
-30. Test with short supervised sessions and review every generated assessment record before expanding access.
+## Decisions recorded since version 1.0
 
-# Appendix — Project status at a glance
-
-| **Area**                                | **Status**                                        |
-|-----------------------------------------|---------------------------------------------------|
-| Academy vision and four pillars         | Agreed foundation                                 |
-| Three initial learner profiles          | Present in prototype                              |
-| Assessment and mastery concepts         | Designed; family-pilot features exist             |
-| V19 / V20 dashboard prototypes          | Developed; pilot/local-browser stage              |
-| Individual baseline assessments         | In progress; records vary in completeness         |
-| Personalised syllabi                    | To be generated from verified assessment evidence |
-| Live AI tutor/assessor                  | Planned; deployment pending                       |
-| Secure cloud accounts/database          | Pending                                           |
-| Multi-family tenancy and teacher portal | Planned; not production-ready                     |
-| Voice tutor and external platform sync  | Planned / pending                                 |
+- All assessment is done by the AI agent; children never see marks, levels or assessment records.
+- The learner's assigned teacher approves AI check-in results; parents can read them. Until a teacher is hired, Razwan is the teacher of his own children.
+- In check-ins, after a wrong answer the AI briefly explains and then rechecks with a fresh, similar question; a right recheck counts as "after an explanation", never as independent.
+- Learning pathways can be approved by a parent or the learner's teacher.
+- The AI uses OpenAI's strongest available model, called only from the server.
 
 *Zivora Academy \| AI Agent blueprint — working project document*

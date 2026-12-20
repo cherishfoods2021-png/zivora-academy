@@ -331,6 +331,10 @@ r = await api("/" + checkInId + "/review", kidTok, { action: "approve" });
 const rB = await api("/" + checkInId + "/review", sB.access_token, { action: "approve" });
 check("Neither the child nor another family can approve it (403)", r.status === 403 && rB.status === 403, r.status + "," + rB.status);
 
+check("Check-ins cover all seven blueprint areas", mine.subjects.map(s => s.name).join() === "Mathematics,English,Logical reasoning,Science,Coding & technology,Creativity,Life skills");
+r = await api("/start", kidTok, { subject: "science" });
+const sciCi = await r.json();
+check("A child can start a Science check-in, guided by the Science brief", r.status === 201 && /Subject: Science \(Observing, explaining and testing ideas\)/.test(aiSeen.filter(x => x.name === "zivora_first_question").at(-1).instructions), String(r.status));
 // Wellbeing stop
 r = await api("/start", kidTok, { subject: "reading" });
 const rd = await r.json();
