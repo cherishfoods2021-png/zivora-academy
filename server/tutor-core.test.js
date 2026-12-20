@@ -79,3 +79,15 @@ test("only the latest turns go to the AI", () => {
   assert.equal(input.length, 24);
   assert.equal(input.at(-1).content, "m39");
 });
+
+test("every check-in subject has the same name as a tutor subject, so evidence lines up", async () => {
+  const { SUBJECTS } = await import("./assessment-core.js");
+  const { TUTOR_SUBJECTS } = await import("./tutor-core.js");
+  const { PLAN_SUBJECTS } = await import("./plans-core.js");
+  const tutorNames = Object.values(TUTOR_SUBJECTS).map(s => s.name);
+  for (const s of Object.values(SUBJECTS)) {
+    assert.ok(tutorNames.includes(s.name), s.name);
+    assert.ok(PLAN_SUBJECTS.includes(s.name), s.name);
+  }
+  assert.equal(Object.keys(SUBJECTS).length, 7);
+});

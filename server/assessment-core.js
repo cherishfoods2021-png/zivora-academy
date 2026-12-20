@@ -31,6 +31,22 @@ export const SUBJECTS = {
   logic: {
     name: "Logical reasoning", topic: "Patterns, sorting and reasoning",
     guide: "What comes next in a sequence, odd one out with a reason, sorting by two rules, simple logic puzzles, following and debugging step-by-step instructions (for example a robot moving on a grid, described in words)."
+  },
+  science: {
+    name: "Science", topic: "Observing, explaining and testing ideas",
+    guide: "Everyday science explained in words: living things and their needs, materials and their properties, forces and magnets, light and sound, earth and space, the human body, states of matter, electricity at higher levels. Mix knowledge questions with scientific thinking: what would happen if, why do you think, how could we test it fairly, what does this result tell us. Describe any experiment or observation in words. Never suggest an unsafe experiment."
+  },
+  coding: {
+    name: "Coding & technology", topic: "Computational thinking and digital literacy",
+    guide: "Unplugged computational thinking described in words: putting steps in the right order (algorithms), spotting and fixing the bug in a list of instructions, repeating steps (loops), if-then choices (conditions), simple variables at higher levels, predicting what a short Scratch-style or plain-language program does. Also safe and responsible technology use (passwords, strangers online, checking if information is true). No real code needs to be typed below Level F."
+  },
+  creativity: {
+    name: "Creativity", topic: "Ideas, stories and flexible problem solving",
+    guide: "Short open tasks the child answers in a few sentences: think of several unusual uses for an everyday object, continue or change a story, design something to solve a small problem and explain it, find another way to do something. There is no single right answer: mark against the level's expectations for fluency (how many ideas), originality, detail and explaining the idea. Correct = meets them on their own; not_yet = one obvious idea or no attempt. Keep the note specific to what they wrote."
+  },
+  life: {
+    name: "Life skills", topic: "Money, time, planning and everyday decisions",
+    guide: "Practical everyday situations in words: money sense in rupees (prices, change, budgeting, comparing value), time and planning a day or a task, following and writing simple instructions, healthy and safe choices, sharing and solving a disagreement fairly, reading a simple timetable or label. Ask what they would do and why; mark the reasoning, not only the final answer. Keep situations familiar to a child in Pakistan."
   }
 };
 
