@@ -17,12 +17,12 @@ PORT=3999 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key printe
 ```sh
 database/tests/run_tests.sh -h <host> -p <port> -U postgres
 ```
-Builds throwaway databases and prints PASS/FAIL for 001 alone and 001 + 002.
+Builds throwaway databases and prints PASS/FAIL for 001 alone (shows the V23 holes), 001 + 002 (17 checks), and every migration together (42 checks, including the assessment, mastery and reflection tables from 004).
 
 ## Browser test
 With the local Supabase on a fresh database and the server on port 3999:
 ```sh
 cd tests/e2e && npm install
-ANON=<anon key> SERVICE=<service_role key> node cloud-accounts.e2e.mjs
+ANON=<anon key> SERVICE=<service_role key> node cloud-accounts.e2e.mjs   # CHROME=<path> if Chrome is not at /usr/bin/google-chrome
 ```
-It creates test users, so use a local database only. It checks sign-in, family setup, uploading earlier records, sync across two devices, separation between families, blocking an uninvited account, tutor access and sign-out (15 checks).
+It creates test users, so use a local database only. It checks sign-in, family setup, uploading earlier records, sync across two devices, separation between families, blocking an uninvited account, tutor access and sign-out, plus assessments, mastery and reflections being saved, deleted and moved as rows in their own tables (26 checks).

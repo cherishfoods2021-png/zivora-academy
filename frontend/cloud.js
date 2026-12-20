@@ -4,12 +4,15 @@
 (function () {
   const cfg = window.ZIVORA_CONFIG || {};
   const core = window.ZivoraSyncCore;
+  const records = window.ZivoraRecordsCore;
   const store = window.localStorage;
   const SYNC_EVERY_MS = 3000;
   const RELOAD_FLAG = "zivora-cloud-reloaded";
 
   let sb = null;
   let familyId = null;
+  let studentIds = {};    // learner name -> students.id (names used by more than one learner are left out)
+  let studentNames = {};  // students.id -> learner name
   let lastSynced = null;
   let accessToken = null;
   let syncing = false;
@@ -128,7 +131,22 @@
   }
 
   // ---------- data ----------
-  async function loadCloud() {
+  // Assessments, mastery and reflections live in their own tables, one row per
+  // record and learner (see records-core.js). Every other dashboard record
+  // group is kept as one row per group in family_app_state.
+  async function loadStudents() {
+    const { data, error } = await sb.from("students").select("id,display_name").eq("family_id", familyId);
+    if (error) throw error;
+    studentIds = {}; studentNames = {};
+    const seen = {};
+    for (const s of data) seen[s.display_name] = (seen[s.display_name] || 0) + 1;
+    for (const s of data) {
+      studentNames[s.id] = s.display_name;
+      if (seen[s.display_name] === 1) studentIds[s.display_name] = s.id;
+    }
+  }
+
+  async function loadAppState() {
     const { data, error } = await sb.from("family_app_state").select("key,value").eq("family_id", familyId);
     if (error) throw error;
     const out = {};
@@ -136,16 +154,106 @@
     return out;
   }
 
-  async function pushChanges(changes) {
-    if (changes.upserts.length) {
-      const rows = changes.upserts.map(([key, value]) => ({ family_id: familyId, key, value }));
+  async function loadRows(table) {
+    const ids = Object.keys(studentNames);
+    if (!ids.length) return [];
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await sb.from(table).select("*").in("student_id", ids)
+        .not("client_ref", "is", null).order("id").range(from, from + 999);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < 1000) return out;
+    }
+  }
+
+  // Everything the dashboard keeps, as browser-storage keys and values.
+  async function loadCloud() {
+    const out = await loadAppState();
+    for (const key of records.KEYS) {
+      const kept = out[key];
+      if (kept != null && records.parseList(kept) === null) continue; // not a list: keep as it is
+      const rows = await loadRows(records.TABLES[key].table);
+      if (rows.length || kept != null) out[key] = JSON.stringify(records.buildList(key, rows, studentNames, kept));
+    }
+    return out;
+  }
+
+  // Records saved before these tables existed are still in family_app_state:
+  // move the ones that belong to a known learner into the tables.
+  async function moveOldRecords() {
+    const state = await loadAppState();
+    for (const key of records.KEYS) {
+      if (state[key] == null) continue;
+      const list = records.parseList(state[key]);
+      if (!list) continue;
+      const { stored, kept } = records.split(key, list, studentIds);
+      if (!stored.length) continue;
+      await saveRows(key, stored, []);
+      await saveKept(key, kept);
+    }
+  }
+
+  async function saveRows(key, upserts, deletes) {
+    const table = records.TABLES[key].table;
+    for (let i = 0; i < upserts.length; i += 500) {
+      const { error } = await sb.from(table).upsert(upserts.slice(i, i + 500), { onConflict: "student_id,client_ref" });
+      if (error) throw error;
+    }
+    const byStudent = {};
+    for (const d of deletes) (byStudent[d.student_id] = byStudent[d.student_id] || []).push(d.client_ref);
+    for (const [sid, refs] of Object.entries(byStudent)) {
+      for (let i = 0; i < refs.length; i += 200) {
+        const { error } = await sb.from(table).delete().eq("student_id", sid).in("client_ref", refs.slice(i, i + 200));
+        if (error) throw error;
+      }
+    }
+  }
+
+  // Records that cannot go in a table yet (for example, for a learner name the
+  // family account does not have) stay in family_app_state under the same key.
+  async function saveKept(key, kept) {
+    const q = kept.length
+      ? sb.from("family_app_state").upsert([{ family_id: familyId, key, value: JSON.stringify(kept) }], { onConflict: "family_id,key" })
+      : sb.from("family_app_state").delete().eq("family_id", familyId).eq("key", key);
+    const { error } = await q;
+    if (error) throw error;
+  }
+
+  async function pushChanges(changes, before) {
+    const upserts = [], deletes = [];
+    for (const [key, value] of changes.upserts) {
+      if (!records.isRecordKey(key)) { upserts.push([key, value]); continue; }
+      const ch = records.rowChanges(key, before[key], value, studentIds);
+      if (!ch) { upserts.push([key, value]); continue; }   // not a list: keep it as one value
+      await saveRows(key, ch.upserts, ch.deletes);
+      await saveKept(key, ch.kept);
+    }
+    for (const key of changes.deletes) {
+      if (!records.isRecordKey(key)) { deletes.push(key); continue; }
+      const ch = records.rowChanges(key, before[key], "[]", studentIds);
+      await saveRows(key, [], ch.deletes);
+      await saveKept(key, []);
+    }
+    if (upserts.length) {
+      const rows = upserts.map(([key, value]) => ({ family_id: familyId, key, value }));
       const { error } = await sb.from("family_app_state").upsert(rows, { onConflict: "family_id,key" });
       if (error) throw error;
     }
-    if (changes.deletes.length) {
-      const { error } = await sb.from("family_app_state").delete().eq("family_id", familyId).in("key", changes.deletes);
+    if (deletes.length) {
+      const { error } = await sb.from("family_app_state").delete().eq("family_id", familyId).in("key", deletes);
       if (error) throw error;
     }
+  }
+
+  // Same records? Record lists are compared by content, not field order.
+  function sameCloud(a, b) {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    for (const key of keys) {
+      if (a[key] === b[key]) continue;
+      if (!(records.isRecordKey(key) && a[key] != null && b[key] != null && records.sameList(a[key], b[key]))) return false;
+    }
+    return true;
   }
 
   async function syncNow() {
@@ -155,7 +263,7 @@
     if (!changes.upserts.length && !changes.deletes.length) return;
     syncing = true;
     try {
-      await pushChanges(changes);
+      await pushChanges(changes, lastSynced);
       lastSynced = current;
       setBadge("☁ Saved to your family account");
     } catch (e) {
@@ -170,7 +278,7 @@
     if (!familyId || syncing) return;
     try {
       const cloud = await loadCloud();
-      if (!core.sameData(cloud, lastSynced)) {
+      if (!sameCloud(cloud, lastSynced)) {
         const local = core.diff(lastSynced, core.snapshot(store));
         if (!local.upserts.length && !local.deletes.length) {
           core.replaceAll(store, cloud);
@@ -207,7 +315,11 @@
     familyId = membership[0].family_id;
 
     let cloud;
-    try { cloud = await loadCloud(); }
+    try {
+      await loadStudents();
+      await moveOldRecords();
+      cloud = await loadCloud();
+    }
     catch (e) { return showSignIn("Could not load your family records: " + e.message); }
     const local = core.snapshot(store);
 
@@ -216,14 +328,14 @@
       // otherwise these are just the dashboard's starting values.
       const upload = window.ZIVORA_HAD_LOCAL_DATA ? await askUpload(local) : true;
       if (upload) {
-        await pushChanges(core.diff({}, local));
-        cloud = local;
+        await pushChanges(core.diff({}, local), {});
+        cloud = await loadCloud();
       } else {
         core.clearAll(store);
       }
     }
 
-    if (!core.sameData(cloud, core.snapshot(store))) {
+    if (!sameCloud(cloud, core.snapshot(store))) {
       if (sessionStorage.getItem(RELOAD_FLAG)) {
         console.warn("Zivora: cloud data still differs after reload; continuing.");
       } else {
@@ -271,7 +383,7 @@
   };
 
   function boot() {
-    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase || !core) {
+    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase || !core || !records) {
       setBadge("Local mode: records stay in this browser", "warn");
       return;
     }

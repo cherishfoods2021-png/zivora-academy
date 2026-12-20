@@ -15,7 +15,7 @@ async function mkUser(email) {
   if (error) throw error;
   return data.user.id;
 }
-const pg = async sql => (await import("node:child_process")).execSync(`psql postgresql://postgres:postgres@127.0.0.1:54322/postgres -At -c "${sql}"`).toString().trim();
+const pg = async sql => (await import("node:child_process")).execFileSync("psql", ["postgresql://postgres:postgres@127.0.0.1:54322/postgres", "-At", "-c", sql]).toString().trim();
 
 const aId = await mkUser("parent.a@example.com");
 await mkUser("parent.b@example.com");
@@ -30,7 +30,7 @@ const { data: sa } = await userA.auth.signInWithPassword({ email: "parent.a@exam
 r = await fetch(APP + "/api/tutor", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + sa.session.access_token }, body: JSON.stringify({ message: "hi" }) });
 check("Tutor refuses a signed-in user with no family yet (403)", r.status === 403, String(r.status));
 
-const browser = await puppeteer.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox"], headless: "new" });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--no-sandbox"], headless: "new" });
 const errors = [];
 async function newDevice() {
   const ctx = await browser.createBrowserContext();
@@ -70,12 +70,43 @@ await d1.click("#zivoraUploadYes");
 await d1.waitForFunction(() => document.querySelector("#zivoraCloudBadge")?.textContent.includes("Saved"), { timeout: 20000 });
 await d1.screenshot({ path: "/tmp/e2e/4-signed-in.png" });
 check("Learners created in the database", (await pg("select string_agg(display_name, ',' order by display_name) from public.students")) === "Anamta,Hoorab,Mayeda");
-check("Pre-cloud records uploaded", (await pg("select count(*) from public.family_app_state where value like '%pre-cloud record%' or (key='zivora-growth-points-v21')")) === "2");
+check("Pre-cloud assessment uploaded into the assessments table, linked to Hoorab", (await pg("select s.display_name from public.assessment_records r join public.students s on s.id=r.student_id where r.teacher_notes='pre-cloud record' and r.client_ref='1' and r.score=7")) === "Hoorab");
+check("Other pre-cloud records uploaded to the family records", (await pg("select count(*) from public.family_app_state where key='zivora-growth-points-v21'")) === "1");
+check("Assessments are no longer kept in the shared family records", (await pg("select count(*) from public.family_app_state where key='zivora-assessments'")) === "0");
 
 // New record on device 1 (property assignment, the way V22 saves ticks)
 await d1.evaluate(() => { localStorage["zivora-task-1"] = "1"; const a = JSON.parse(localStorage.getItem("zivora-assessments")); a.unshift({ id: 2, student: "Anamta", subject: "English", notes: "added after sign-in" }); localStorage.setItem("zivora-assessments", JSON.stringify(a)); });
 await sleep(4500);
-check("New records reach the cloud within seconds", (await pg("select value like '%added after sign-in%' from public.family_app_state where key='zivora-assessments'")) === "t");
+check("New records reach the cloud within seconds", (await pg("select count(*) from public.assessment_records where teacher_notes='added after sign-in'")) === "1");
+
+// Mastery and a learner reflection, saved through the dashboard's own forms
+await d1.evaluate(() => {
+  document.getElementById("masterStudent").value = "0";
+  document.getElementById("masterSkill").value = "Long division";
+  document.getElementById("masterEvidence").value = "Explained each step";
+  saveMastery();
+  document.getElementById("spaceStudent").value = "2";
+  document.getElementById("spaceLearned").value = "Plants need light";
+  saveStudentReflection();
+});
+await sleep(4500);
+check("Mastery observation saved as its own row for Mayeda", (await pg("select s.display_name from public.mastery_records m join public.students s on s.id=m.student_id where m.skill='Long division' and m.evidence='Explained each step'")) === "Mayeda");
+check("Learner reflection saved as its own row for Anamta", (await pg("select s.display_name from public.learner_reflections r join public.students s on s.id=r.student_id where r.learned='Plants need light'")) === "Anamta");
+check("Saved rows record which parent saved them", (await pg("select count(*) from public.mastery_records where recorded_by='" + aId + "'")) === "1");
+
+// Deleting an assessment in the dashboard deletes the row
+await d1.evaluate(() => deleteRecord(1));
+await sleep(4500);
+check("Deleting an assessment in the dashboard removes it from the table", (await pg("select count(*) from public.assessment_records where teacher_notes='pre-cloud record'")) === "0");
+
+// A record for a learner the account does not have stays in the family records
+await d1.evaluate(() => { const a = JSON.parse(localStorage.getItem("zivora-assessments")); a.unshift({ id: 3, student: "Ghost", subject: "Art", notes: "unknown learner" }); localStorage.setItem("zivora-assessments", JSON.stringify(a)); });
+await sleep(4500);
+check("A record for an unknown learner is kept, not lost", (await pg("select count(*) from public.family_app_state where key='zivora-assessments' and value like '%unknown learner%'")) === "1");
+
+// Records saved by V24 (before the tables) are moved in on the next sign-in
+const famA0 = await pg("select family_id from public.family_members where profile_id='" + aId + "'");
+await pg("insert into public.family_app_state(family_id,key,value) values ('" + famA0 + "','zivora-reflections','[{\"id\":55,\"student\":\"Hoorab\",\"date\":\"2026-12-10\",\"learned\":\"from V24\",\"challenge\":\"\",\"feeling\":\"ok\"}]') on conflict (family_id,key) do update set value=excluded.value");
 
 // --- Device 2: Parent A on another Chromebook
 const d2 = await newDevice();
@@ -83,9 +114,12 @@ await d2.goto(APP);
 await signIn(d2, "parent.a@example.com");
 await d2.waitForFunction(() => document.querySelector("#zivoraCloudBadge")?.textContent.includes("Saved"), { timeout: 20000 });
 const l2 = await local(d2);
-check("Second device shows the family's records", (l2["zivora-assessments"] || "").includes("added after sign-in") && l2["zivora-task-1"] === "1");
+check("Second device shows the family's records", (l2["zivora-assessments"] || "").includes("added after sign-in") && (l2["zivora-assessments"] || "").includes("unknown learner") && (l2["zivora-mastery"] || "").includes("Long division") && l2["zivora-task-1"] === "1");
 const shown = await d2.evaluate(() => document.getElementById("assessmentCount")?.textContent);
 check("Dashboard on second device counts the records", shown === "2", "assessmentCount=" + shown);
+check("V24 reflections moved into the reflections table on sign-in", (await pg("select count(*) from public.learner_reflections where learned='from V24'")) === "1" && (await pg("select count(*) from public.family_app_state where key='zivora-reflections'")) === "0" && (l2["zivora-reflections"] || "").includes("from V24"));
+const a2 = JSON.parse(l2["zivora-assessments"]).find(x => x.id === 2);
+check("Records come back exactly as the dashboard saved them", JSON.stringify(a2) === JSON.stringify({ id: 2, student: "Anamta", subject: "English", notes: "added after sign-in" }), JSON.stringify(a2));
 
 // --- Device 3: Parent B must see nothing of Family A
 const d3 = await newDevice();
@@ -101,10 +135,17 @@ const userB = createClient(URL_SB, ANON, { auth: { persistSession: false } });
 await userB.auth.signInWithPassword({ email: "parent.b@example.com", password: "Test-pass-123" });
 const { data: bRows } = await userB.from("family_app_state").select("value");
 const { data: bKids } = await userB.from("students").select("display_name");
+const { data: bA } = await userB.from("assessment_records").select("id");
+const { data: bM } = await userB.from("mastery_records").select("id");
+const { data: bR } = await userB.from("learner_reflections").select("id");
+check("Family B reads none of Family A's assessments, mastery or reflections", bA.length + bM.length + bR.length === 0);
 check("Family B can read only its own data through the database", !JSON.stringify(bRows).includes("pre-cloud") && bKids.map(k => k.display_name).join() === "Bilal", JSON.stringify(bKids));
 const famA = await pg("select family_id from public.family_members where profile_id='" + aId + "'");
 const { error: wErr } = await userB.from("family_app_state").insert({ family_id: famA, key: "zivora-assessments", value: "[]" });
 check("Family B cannot write into Family A", Boolean(wErr));
+const mayeda = await pg("select id from public.students where display_name='Mayeda'");
+const { error: mErr } = await userB.from("mastery_records").insert({ student_id: mayeda, subject: "x", skill: "planted" });
+check("Family B cannot add a record for a Family A child", Boolean(mErr) && (await pg("select count(*) from public.mastery_records where skill='planted'")) === "0");
 
 // --- Stranger: not invited
 const d4 = await newDevice();
@@ -123,7 +164,7 @@ check("Tutor accepts a family account (503 here only because no OpenAI key is se
 // --- Sign out clears the shared device
 await d1.evaluate(() => [...document.querySelectorAll("#zivoraCloudBadge button")].find(b => b.textContent === "Sign out").click());
 await d1.waitForSelector("#zivoraEmail", { timeout: 15000 });
-const after = await local(d1); check("Signing out removes the family's records from the device", !after["zivora-assessments"] && !after["zivora-growth-points-v21"], Object.keys(after).join(","));
+const after = await local(d1); check("Signing out removes the family's records from the device", !after["zivora-assessments"] && !after["zivora-mastery"] && !after["zivora-growth-points-v21"], Object.keys(after).join(","));
 
 check("No script errors on any page", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();
