@@ -7,7 +7,7 @@
 .tutorTranscript{min-height:180px;max-height:360px;overflow:auto;background:#f7f8f5;border:1px solid var(--line);border-radius:12px;padding:12px}.bubble{padding:10px 12px;border-radius:12px;margin:7px 0;max-width:88%;font-size:12px;white-space:pre-wrap}.tutorbubble{background:white;border:1px solid var(--line)}.childbubble{background:var(--mint);margin-left:auto}.tutorTranscript strong{font-size:10px;color:var(--green)}@media(max-width:700px){.tutorTranscript .bubble{max-width:100%}}
 
 .prefgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.prefoption{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12px;cursor:pointer}.prefoption:has(input:checked){background:var(--mint);border-color:#9bb9a8}.prefoption input{accent-color:var(--green);width:16px;height:16px}@media(max-width:650px){.prefgrid{grid-template-columns:1fr}}
-</style></head><body><div class="shell"><aside class="side"><div class="brand">ZIVORA</div><div class="tag">ACADEMY · Learn with purpose</div><nav class="nav"><button class="active" data-view="overview">Overview</button><button data-view="students">Students</button><button data-view="studentspace">Student Space</button><button data-view="tutor">AI Tutor</button><button data-view="personality">Learning Preferences</button><button data-view="discovery">Discovery Centre</button><button data-view="practice">Practice & Check</button><button data-view="pathway">Learning Path</button><button data-view="assessments">Assessments</button><button data-view="planner">Planner</button><button data-view="studio">AI Learning Studio</button><button data-view="resources">Resources</button><button data-view="reports">Reports & Backup</button></nav><div class="sidefoot">Academic Foundation<br>Mastery · AI · Life Skills<br><br>Family learning workspace</div></aside>
+</style></head><body><div class="shell"><aside class="side"><div class="brand">ZIVORA</div><div class="tag">ACADEMY · Learn with purpose</div><nav class="nav"><button class="active" data-view="overview">Overview</button><button data-view="students">Students</button><button data-view="studentspace">Student Space</button><button data-view="tutor">AI Tutor</button><button data-view="personality">Learning Preferences</button><button data-view="discovery">Discovery Centre</button><button data-view="engine">Learning Engine</button><button data-view="practice">Practice & Check</button><button data-view="pathway">Learning Path</button><button data-view="assessments">Assessments</button><button data-view="planner">Planner</button><button data-view="studio">AI Learning Studio</button><button data-view="resources">Resources</button><button data-view="reports">Reports & Backup</button></nav><div class="sidefoot">Academic Foundation<br>Mastery · AI · Life Skills<br><br>Family learning workspace</div></aside>
 <main class="main"><div class="top"><div><div class="eyebrow">Parent workspace</div><h1 class="h1" id="pageTitle">Learning overview</h1><div class="date" id="todayDate">A calm, clear view of learning at Zivora.</div></div><div class="pill">● Family dashboard · Local demo</div></div>
 <section class="view active" id="overview"><div class="grid"><div class="card"><div class="statlabel">Students</div><div class="stat">3</div><div class="sub">Individual learning pathways</div></div><div class="card"><div class="statlabel">Learning areas</div><div class="stat">6</div><div class="sub">Across each pathway</div></div><div class="card"><div class="statlabel">Today's plan</div><div class="stat" id="doneCount">0 / 6</div><div class="sub">Activities completed</div></div><div class="card"><div class="statlabel">Assessment records</div><div class="stat" id="assessmentCount">0</div><div class="sub">Saved in this browser</div></div></div>
 <div class="section"><div class="sectionhead"><h2>Our learners</h2><button class="btn light" onclick="show('students')">View all students</button></div><div class="students" id="studentCards"></div></div>
@@ -184,6 +184,31 @@
  <div class="note">Science activities use ordinary, low-risk household materials and adult supervision. No live AI, external progress sync or cloud storage is connected.</div>
 </section>
 
+
+<section class="view" id="engine">
+ <div class="card">
+  <div class="sectionhead"><h2>Individual Learning Engine</h2><span class="tagline">Evidence → priorities → weekly plan</span></div>
+  <p class="empty">A central place to combine assessment observations, practice results, mastery records and learning preferences into a practical next-step plan.</p>
+  <label class="formlabel">Choose learner</label>
+  <select class="field" id="engineStudent" onchange="renderLearningEngine()"></select>
+ </div>
+ <div id="engineOverview" class="grid section"></div>
+ <div class="card section">
+  <div class="sectionhead"><h2>Subject evidence</h2><span class="sub">Latest available evidence only</span></div>
+  <div id="engineEvidence"></div>
+ </div>
+ <div class="card section">
+  <div class="sectionhead"><h2>Suggested weekly learning plan</h2><span class="tagline">Short, manageable sessions</span></div>
+  <div id="enginePlan"></div>
+  <button class="btn" onclick="copyLearningPlan()">Copy weekly plan</button>
+ </div>
+ <div class="card section">
+  <h2 style="font-size:17px">What the engine needs next</h2>
+  <div id="engineDataQuality"></div>
+  <p class="note">This is a transparent, rule-based planning prototype. It does not independently diagnose a child, infer a learning disability, or replace parent/educator judgement. No live AI model or cloud service is connected.</p>
+ </div>
+</section>
+
 <section class="view" id="reports">
 <div class="grid" style="margin-bottom:14px"><div class="card"><div class="statlabel">Assessment entries</div><div class="stat" id="reportAssessments">0</div><div class="sub">All saved learners</div></div><div class="card"><div class="statlabel">Skills tracked</div><div class="stat" id="reportSkills">0</div><div class="sub">Mastery observations</div></div><div class="card"><div class="statlabel">Mastered independently</div><div class="stat" id="reportMastered">0</div><div class="sub">Recorded evidence only</div></div><div class="card"><div class="statlabel">Data storage</div><div class="stat" style="font-size:18px">This browser</div><div class="sub">Not cloud-synchronised</div></div></div>
 <div class="card"><div class="sectionhead"><h2>Learning evidence by student</h2><button class="btn light" onclick="renderReports()">Refresh</button></div><div id="reportLearners"></div><div class="note">These summaries reflect only the records entered into Zivora. Missing records do not mean a child has not learned something. Use evidence and observations alongside scores.</div></div>
@@ -202,7 +227,7 @@ document.getElementById('plannerRows').innerHTML=['Monday','Tuesday','Wednesday'
 document.getElementById('resourceGrid').innerHTML=resources.map(r=>`<div class="card subjectbox"><h3>${r[0]}</h3><p>${r[1]}</p><p style="margin-top:11px"><a href="${r[2]}" target="_blank" rel="noopener" style="color:var(--green);font-weight:650">Open resource ↗</a></p></div>`).join('');
 document.getElementById('aStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('studioStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('masterStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('spaceStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('quizStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} (age ${s.age})</option>`).join('');document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();renderMastery();}
 function updateTasks(){let n=0;activities.forEach((a,i)=>{let el=document.querySelectorAll('#tasks input')[i];if(el){localStorage['zivora-task-'+i]=el.checked?'1':'0';if(el.checked)n++;}});document.getElementById('doneCount').textContent=n+' / 6';}
-function show(id){if(id==='studentspace')renderStudentSpace();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('pageTitle').textContent={overview:'Learning overview',students:'Student profiles',assessments:'Assessment centre',planner:'Learning planner',resources:'Learning resources',reports:'Reports & backup',studentspace:'Student learning space',practice:'Practice & Check',pathway:'Personal learning pathway',tutor:'Zivora AI Tutor',personality:'Learning Preferences',discovery:'Discovery Centre'}[id];if(id==='assessments')renderHistory();if(id==='studio')renderMastery();if(id==='practice'){initQuiz();renderQuizHistory();}if(id==='pathway'){initPathway();renderPathway();}if(id==='tutor'){initTutor();}if(id==='personality'){initPreferences();}if(id==='discovery'){initDiscovery();}if(id==='reports')renderReports();}
+function show(id){if(id==='studentspace')renderStudentSpace();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('pageTitle').textContent={overview:'Learning overview',students:'Student profiles',assessments:'Assessment centre',planner:'Learning planner',resources:'Learning resources',reports:'Reports & backup',studentspace:'Student learning space',practice:'Practice & Check',pathway:'Personal learning pathway',tutor:'Zivora AI Tutor',personality:'Learning Preferences',discovery:'Discovery Centre',engine:'Individual Learning Engine'}[id];if(id==='assessments')renderHistory();if(id==='studio')renderMastery();if(id==='practice'){initQuiz();renderQuizHistory();}if(id==='pathway'){initPathway();renderPathway();}if(id==='tutor'){initTutor();}if(id==='personality'){initPreferences();}if(id==='discovery'){initDiscovery();}if(id==='engine'){initLearningEngine();}if(id==='reports')renderReports();}
 function openProfile(i){let s=learners[i],records=getRecords().filter(r=>r.student===s.name);let p=document.getElementById('profilePanel');p.classList.remove('hidden');p.innerHTML=`<div class="profilehead"><div class="avatar">${s.initial}</div><div><h2 style="margin:0">${s.name}</h2><span class="sub">Age ${s.age} · Learning profile</span></div></div><p class="empty">${s.focus}. Use assessment records to build this learner's pathway over time.</p><hr class="mutedline"><h3 style="font-size:14px">Recorded assessments (${records.length})</h3>${records.length?records.map(r=>`<div class="task"><span class="tasktext"><strong>${r.subject} · ${r.topic||r.type}</strong><small>${r.date} · ${r.type} · ${r.confidence}</small></span><b>${r.score===''?'—':r.score+'%'}</b></div>`).join(''):'<p class="empty">No assessment records yet.</p>'}<div class="formactions"><button class="btn" onclick="show('assessments');document.getElementById('aStudent').value='${i}'">Add assessment</button><button class="btn ghost" onclick="document.getElementById('profilePanel').classList.add('hidden')">Close profile</button></div>`;p.scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('assessmentForm').addEventListener('submit',e=>{e.preventDefault();let records=getRecords();records.unshift({id:Date.now(),student:learners[+document.getElementById('aStudent').value].name,subject:document.getElementById('aSubject').value,date:document.getElementById('aDate').value,score:document.getElementById('aScore').value,type:document.getElementById('aType').value,confidence:document.getElementById('aConfidence').value,topic:document.getElementById('aTopic').value.trim(),notes:document.getElementById('aNotes').value.trim()});localStorage.setItem('zivora-assessments',JSON.stringify(records));e.target.reset();document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();document.getElementById('assessmentCount').textContent=records.length;alert('Assessment saved in this browser.');});
 function renderHistory(){let r=getRecords();document.getElementById('assessmentCount').textContent=r.length;document.getElementById('assessmentHistory').innerHTML=r.length?`<table><thead><tr><th>Date</th><th>Student</th><th>Subject</th><th>Topic</th><th>Type</th><th>Score</th><th>Support</th><th></th></tr></thead><tbody>${r.map(x=>`<tr><td>${x.date}</td><td>${x.student}</td><td>${x.subject}</td><td>${escapeHtml(x.topic||'—')}</td><td>${x.type}</td><td>${x.score===''?'—':x.score+'%'}</td><td>${x.confidence}</td><td><button class="btn danger" onclick="deleteRecord(${x.id})">Delete</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No assessments recorded yet. Add the first assessment using the form above.</p>';}
@@ -493,6 +518,60 @@ function renderSmartMatch(){
  box.innerHTML=`<div class="sectionhead"><div><strong>${escapeHtml(type)}</strong><p class="sub">${escapeHtml(reason)}</p></div><button class="btn" onclick="startDiscovery('${type}')">Start suggested activity</button></div><p class="sub">This suggestion uses saved learning preferences and recent practice evidence where available. It is a simple rule-based match, not an AI diagnosis.</p>`;
 }
 
+
+function initLearningEngine(){
+ const sel=document.getElementById('engineStudent');if(!sel)return;
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ renderLearningEngine();
+}
+function renderLearningEngine(){
+ const i=+(document.getElementById('engineStudent').value||0),s=learners[i];
+ const assessments=getRecords().filter(x=>x.student===s.name);
+ const quizzes=getQuizResults().filter(x=>x.student===s.name);
+ const mastery=getMastery().filter(x=>x.student===s.name);
+ const prefs=readPreferences()[s.name]||{};
+ const subjects=['Mathematics','English','Science','Logical reasoning'];
+ const latest=(arr,subject)=>arr.filter(x=>(x.subject||'').toLowerCase()===subject.toLowerCase()).sort((a,b)=>(b.id||0)-(a.id||0))[0];
+ const evidence=subjects.map(subject=>{
+  const a=latest(assessments,subject),q=latest(quizzes,subject);
+  const ms=mastery.filter(x=>(x.subject||'').toLowerCase()===subject.toLowerCase());
+  let score=q?Number(q.score):a&&a.score!==''&&a.score!==null?Number(a.score):null;
+  let state='Evidence needed',action='Complete a short baseline check and record what the learner can do independently.';
+  if(score!==null&&Number.isFinite(score)){
+   state=score>=85?'Secure — extend':score>=60?'Developing — practise':'Priority — revisit foundations';
+   action=score>=85?'Ask the learner to explain the method, then apply it to a new real-world example.':score>=60?'Review one missed concept, model an example together, then try two similar questions.':'Re-teach the prerequisite using concrete objects or pictures; practise together before checking again.';
+  }
+  if(ms.some(x=>x.status==='Needs support')){state='Priority — support recorded';action='Revisit the skill marked as needing support. Use a concrete example and check understanding gently.';}
+  else if(ms.some(x=>x.status==='Mastered independently')&&score===null){state='Some skills secure';action='Build on the independently mastered skill and check the next related concept.';}
+  return {subject,a,q,ms,score,state,action};
+ });
+ const attempts=quizzes.length, records=assessments.length, independent=mastery.filter(x=>x.status==='Mastered independently').length;
+ document.getElementById('engineOverview').innerHTML=[
+  ['Age',s.age],['Assessment records',records],['Practice attempts',attempts],['Independently mastered skills',independent]
+ ].map(x=>`<div class="card"><div class="statlabel">${x[0]}</div><div class="stat">${x[1]}</div></div>`).join('');
+ document.getElementById('engineEvidence').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Subject</th><th>Latest result</th><th>Evidence</th><th>Recommended next step</th></tr></thead><tbody>${evidence.map(e=>`<tr><td><strong>${e.subject}</strong></td><td>${e.score===null?'Not scored':e.score+'%'}</td><td>${e.q?'Practice check':e.a?'Assessment':'None recorded'}${e.ms.length?' · '+e.ms.length+' mastery notes':''}</td><td><strong>${e.state}</strong><br>${e.action}</td></tr>`).join('')}</tbody></table></div>`;
+ const priority=evidence.filter(e=>e.state.startsWith('Priority')||e.state.startsWith('Evidence needed')||e.state.startsWith('Developing'));
+ const selected=(priority.length?priority:evidence).slice(0,2);
+ const methods=prefs.methods||[];
+ const style=methods.length?`Use preferred methods: ${methods.join(', ')}.`:'Ask the learner whether they would prefer a story, game, puzzle, discussion or hands-on example.';
+ const plan=selected.map((e,n)=>`<div class="task"><span class="tasktext"><strong>Priority ${n+1}: ${e.subject} · 15–20 minutes</strong><small>${e.action} ${style}</small></span></div>`).join('');
+ const third=`<div class="task"><span class="tasktext"><strong>Explore and apply · 15 minutes</strong><small>Choose one Discovery Centre activity connected to the learner’s interests, then ask them to explain what they learned.</small></span></div>`;
+ const fourth=`<div class="task"><span class="tasktext"><strong>Review and reflect · 10 minutes</strong><small>Revisit one previously learned skill. Ask: What feels easier now? What would you like help with?</small></span></div>`;
+ const planText=`${s.name} — suggested weekly plan\n${selected.map((e,n)=>`${n+1}. ${e.subject} (15–20 min): ${e.action} ${style}`).join('\n')}\n3. Explore and apply (15 min): choose a Discovery Centre activity and explain the learning.\n4. Review and reflect (10 min): revisit one skill and discuss progress.`;
+ document.getElementById('enginePlan').innerHTML=plan+third+fourth+`<textarea class="field" id="enginePlanText" rows="5" style="margin-top:12px">${escapeHtml(planText)}</textarea>`;
+ const missing=[];
+ if(!records)missing.push('Add baseline assessment observations in Assessment Centre.');
+ if(!attempts)missing.push('Complete short Practice & Check activities to collect question-level evidence.');
+ if(!mastery.length)missing.push('Record individual skills in AI Learning Studio / mastery tracking.');
+ if(!Object.keys(prefs).length)missing.push('Complete Learning Preferences so activities can use the child’s preferred learning methods.');
+ document.getElementById('engineDataQuality').innerHTML=missing.length?`<ul>${missing.map(x=>`<li>${x}</li>`).join('')}</ul>`:'There is evidence in all four areas. Keep records current and review recommendations with the learner.';
+}
+function copyLearningPlan(){
+ const el=document.getElementById('enginePlanText');if(!el)return;
+ el.select();el.setSelectionRange(0,el.value.length);
+ try{document.execCommand('copy');alert('Weekly plan copied.');}catch(e){alert('Select and copy the plan text.');}
+}
+
 </script></body></html>
 
 <script>
@@ -625,6 +704,60 @@ function renderSmartMatch(){
  else if(recent && recent.score>=85){reason=`Recent ${recent.subject} practice was ${recent.score}%. Try an activity that encourages explanation and transfer of learning.`;}
  if(interests)reason+=` Use examples connected to: ${interests}.`;
  box.innerHTML=`<div class="sectionhead"><div><strong>${escapeHtml(type)}</strong><p class="sub">${escapeHtml(reason)}</p></div><button class="btn" onclick="startDiscovery('${type}')">Start suggested activity</button></div><p class="sub">This suggestion uses saved learning preferences and recent practice evidence where available. It is a simple rule-based match, not an AI diagnosis.</p>`;
+}
+
+
+function initLearningEngine(){
+ const sel=document.getElementById('engineStudent');if(!sel)return;
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ renderLearningEngine();
+}
+function renderLearningEngine(){
+ const i=+(document.getElementById('engineStudent').value||0),s=learners[i];
+ const assessments=getRecords().filter(x=>x.student===s.name);
+ const quizzes=getQuizResults().filter(x=>x.student===s.name);
+ const mastery=getMastery().filter(x=>x.student===s.name);
+ const prefs=readPreferences()[s.name]||{};
+ const subjects=['Mathematics','English','Science','Logical reasoning'];
+ const latest=(arr,subject)=>arr.filter(x=>(x.subject||'').toLowerCase()===subject.toLowerCase()).sort((a,b)=>(b.id||0)-(a.id||0))[0];
+ const evidence=subjects.map(subject=>{
+  const a=latest(assessments,subject),q=latest(quizzes,subject);
+  const ms=mastery.filter(x=>(x.subject||'').toLowerCase()===subject.toLowerCase());
+  let score=q?Number(q.score):a&&a.score!==''&&a.score!==null?Number(a.score):null;
+  let state='Evidence needed',action='Complete a short baseline check and record what the learner can do independently.';
+  if(score!==null&&Number.isFinite(score)){
+   state=score>=85?'Secure — extend':score>=60?'Developing — practise':'Priority — revisit foundations';
+   action=score>=85?'Ask the learner to explain the method, then apply it to a new real-world example.':score>=60?'Review one missed concept, model an example together, then try two similar questions.':'Re-teach the prerequisite using concrete objects or pictures; practise together before checking again.';
+  }
+  if(ms.some(x=>x.status==='Needs support')){state='Priority — support recorded';action='Revisit the skill marked as needing support. Use a concrete example and check understanding gently.';}
+  else if(ms.some(x=>x.status==='Mastered independently')&&score===null){state='Some skills secure';action='Build on the independently mastered skill and check the next related concept.';}
+  return {subject,a,q,ms,score,state,action};
+ });
+ const attempts=quizzes.length, records=assessments.length, independent=mastery.filter(x=>x.status==='Mastered independently').length;
+ document.getElementById('engineOverview').innerHTML=[
+  ['Age',s.age],['Assessment records',records],['Practice attempts',attempts],['Independently mastered skills',independent]
+ ].map(x=>`<div class="card"><div class="statlabel">${x[0]}</div><div class="stat">${x[1]}</div></div>`).join('');
+ document.getElementById('engineEvidence').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Subject</th><th>Latest result</th><th>Evidence</th><th>Recommended next step</th></tr></thead><tbody>${evidence.map(e=>`<tr><td><strong>${e.subject}</strong></td><td>${e.score===null?'Not scored':e.score+'%'}</td><td>${e.q?'Practice check':e.a?'Assessment':'None recorded'}${e.ms.length?' · '+e.ms.length+' mastery notes':''}</td><td><strong>${e.state}</strong><br>${e.action}</td></tr>`).join('')}</tbody></table></div>`;
+ const priority=evidence.filter(e=>e.state.startsWith('Priority')||e.state.startsWith('Evidence needed')||e.state.startsWith('Developing'));
+ const selected=(priority.length?priority:evidence).slice(0,2);
+ const methods=prefs.methods||[];
+ const style=methods.length?`Use preferred methods: ${methods.join(', ')}.`:'Ask the learner whether they would prefer a story, game, puzzle, discussion or hands-on example.';
+ const plan=selected.map((e,n)=>`<div class="task"><span class="tasktext"><strong>Priority ${n+1}: ${e.subject} · 15–20 minutes</strong><small>${e.action} ${style}</small></span></div>`).join('');
+ const third=`<div class="task"><span class="tasktext"><strong>Explore and apply · 15 minutes</strong><small>Choose one Discovery Centre activity connected to the learner’s interests, then ask them to explain what they learned.</small></span></div>`;
+ const fourth=`<div class="task"><span class="tasktext"><strong>Review and reflect · 10 minutes</strong><small>Revisit one previously learned skill. Ask: What feels easier now? What would you like help with?</small></span></div>`;
+ const planText=`${s.name} — suggested weekly plan\n${selected.map((e,n)=>`${n+1}. ${e.subject} (15–20 min): ${e.action} ${style}`).join('\n')}\n3. Explore and apply (15 min): choose a Discovery Centre activity and explain the learning.\n4. Review and reflect (10 min): revisit one skill and discuss progress.`;
+ document.getElementById('enginePlan').innerHTML=plan+third+fourth+`<textarea class="field" id="enginePlanText" rows="5" style="margin-top:12px">${escapeHtml(planText)}</textarea>`;
+ const missing=[];
+ if(!records)missing.push('Add baseline assessment observations in Assessment Centre.');
+ if(!attempts)missing.push('Complete short Practice & Check activities to collect question-level evidence.');
+ if(!mastery.length)missing.push('Record individual skills in AI Learning Studio / mastery tracking.');
+ if(!Object.keys(prefs).length)missing.push('Complete Learning Preferences so activities can use the child’s preferred learning methods.');
+ document.getElementById('engineDataQuality').innerHTML=missing.length?`<ul>${missing.map(x=>`<li>${x}</li>`).join('')}</ul>`:'There is evidence in all four areas. Keep records current and review recommendations with the learner.';
+}
+function copyLearningPlan(){
+ const el=document.getElementById('enginePlanText');if(!el)return;
+ el.select();el.setSelectionRange(0,el.value.length);
+ try{document.execCommand('copy');alert('Weekly plan copied.');}catch(e){alert('Select and copy the plan text.');}
 }
 
 </script>
@@ -761,6 +894,60 @@ function renderSmartMatch(){
  box.innerHTML=`<div class="sectionhead"><div><strong>${escapeHtml(type)}</strong><p class="sub">${escapeHtml(reason)}</p></div><button class="btn" onclick="startDiscovery('${type}')">Start suggested activity</button></div><p class="sub">This suggestion uses saved learning preferences and recent practice evidence where available. It is a simple rule-based match, not an AI diagnosis.</p>`;
 }
 
+
+function initLearningEngine(){
+ const sel=document.getElementById('engineStudent');if(!sel)return;
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ renderLearningEngine();
+}
+function renderLearningEngine(){
+ const i=+(document.getElementById('engineStudent').value||0),s=learners[i];
+ const assessments=getRecords().filter(x=>x.student===s.name);
+ const quizzes=getQuizResults().filter(x=>x.student===s.name);
+ const mastery=getMastery().filter(x=>x.student===s.name);
+ const prefs=readPreferences()[s.name]||{};
+ const subjects=['Mathematics','English','Science','Logical reasoning'];
+ const latest=(arr,subject)=>arr.filter(x=>(x.subject||'').toLowerCase()===subject.toLowerCase()).sort((a,b)=>(b.id||0)-(a.id||0))[0];
+ const evidence=subjects.map(subject=>{
+  const a=latest(assessments,subject),q=latest(quizzes,subject);
+  const ms=mastery.filter(x=>(x.subject||'').toLowerCase()===subject.toLowerCase());
+  let score=q?Number(q.score):a&&a.score!==''&&a.score!==null?Number(a.score):null;
+  let state='Evidence needed',action='Complete a short baseline check and record what the learner can do independently.';
+  if(score!==null&&Number.isFinite(score)){
+   state=score>=85?'Secure — extend':score>=60?'Developing — practise':'Priority — revisit foundations';
+   action=score>=85?'Ask the learner to explain the method, then apply it to a new real-world example.':score>=60?'Review one missed concept, model an example together, then try two similar questions.':'Re-teach the prerequisite using concrete objects or pictures; practise together before checking again.';
+  }
+  if(ms.some(x=>x.status==='Needs support')){state='Priority — support recorded';action='Revisit the skill marked as needing support. Use a concrete example and check understanding gently.';}
+  else if(ms.some(x=>x.status==='Mastered independently')&&score===null){state='Some skills secure';action='Build on the independently mastered skill and check the next related concept.';}
+  return {subject,a,q,ms,score,state,action};
+ });
+ const attempts=quizzes.length, records=assessments.length, independent=mastery.filter(x=>x.status==='Mastered independently').length;
+ document.getElementById('engineOverview').innerHTML=[
+  ['Age',s.age],['Assessment records',records],['Practice attempts',attempts],['Independently mastered skills',independent]
+ ].map(x=>`<div class="card"><div class="statlabel">${x[0]}</div><div class="stat">${x[1]}</div></div>`).join('');
+ document.getElementById('engineEvidence').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Subject</th><th>Latest result</th><th>Evidence</th><th>Recommended next step</th></tr></thead><tbody>${evidence.map(e=>`<tr><td><strong>${e.subject}</strong></td><td>${e.score===null?'Not scored':e.score+'%'}</td><td>${e.q?'Practice check':e.a?'Assessment':'None recorded'}${e.ms.length?' · '+e.ms.length+' mastery notes':''}</td><td><strong>${e.state}</strong><br>${e.action}</td></tr>`).join('')}</tbody></table></div>`;
+ const priority=evidence.filter(e=>e.state.startsWith('Priority')||e.state.startsWith('Evidence needed')||e.state.startsWith('Developing'));
+ const selected=(priority.length?priority:evidence).slice(0,2);
+ const methods=prefs.methods||[];
+ const style=methods.length?`Use preferred methods: ${methods.join(', ')}.`:'Ask the learner whether they would prefer a story, game, puzzle, discussion or hands-on example.';
+ const plan=selected.map((e,n)=>`<div class="task"><span class="tasktext"><strong>Priority ${n+1}: ${e.subject} · 15–20 minutes</strong><small>${e.action} ${style}</small></span></div>`).join('');
+ const third=`<div class="task"><span class="tasktext"><strong>Explore and apply · 15 minutes</strong><small>Choose one Discovery Centre activity connected to the learner’s interests, then ask them to explain what they learned.</small></span></div>`;
+ const fourth=`<div class="task"><span class="tasktext"><strong>Review and reflect · 10 minutes</strong><small>Revisit one previously learned skill. Ask: What feels easier now? What would you like help with?</small></span></div>`;
+ const planText=`${s.name} — suggested weekly plan\n${selected.map((e,n)=>`${n+1}. ${e.subject} (15–20 min): ${e.action} ${style}`).join('\n')}\n3. Explore and apply (15 min): choose a Discovery Centre activity and explain the learning.\n4. Review and reflect (10 min): revisit one skill and discuss progress.`;
+ document.getElementById('enginePlan').innerHTML=plan+third+fourth+`<textarea class="field" id="enginePlanText" rows="5" style="margin-top:12px">${escapeHtml(planText)}</textarea>`;
+ const missing=[];
+ if(!records)missing.push('Add baseline assessment observations in Assessment Centre.');
+ if(!attempts)missing.push('Complete short Practice & Check activities to collect question-level evidence.');
+ if(!mastery.length)missing.push('Record individual skills in AI Learning Studio / mastery tracking.');
+ if(!Object.keys(prefs).length)missing.push('Complete Learning Preferences so activities can use the child’s preferred learning methods.');
+ document.getElementById('engineDataQuality').innerHTML=missing.length?`<ul>${missing.map(x=>`<li>${x}</li>`).join('')}</ul>`:'There is evidence in all four areas. Keep records current and review recommendations with the learner.';
+}
+function copyLearningPlan(){
+ const el=document.getElementById('enginePlanText');if(!el)return;
+ el.select();el.setSelectionRange(0,el.value.length);
+ try{document.execCommand('copy');alert('Weekly plan copied.');}catch(e){alert('Select and copy the plan text.');}
+}
+
 </script>
 
 <script>
@@ -890,6 +1077,60 @@ function renderSmartMatch(){
  else if(recent && recent.score>=85){reason=`Recent ${recent.subject} practice was ${recent.score}%. Try an activity that encourages explanation and transfer of learning.`;}
  if(interests)reason+=` Use examples connected to: ${interests}.`;
  box.innerHTML=`<div class="sectionhead"><div><strong>${escapeHtml(type)}</strong><p class="sub">${escapeHtml(reason)}</p></div><button class="btn" onclick="startDiscovery('${type}')">Start suggested activity</button></div><p class="sub">This suggestion uses saved learning preferences and recent practice evidence where available. It is a simple rule-based match, not an AI diagnosis.</p>`;
+}
+
+
+function initLearningEngine(){
+ const sel=document.getElementById('engineStudent');if(!sel)return;
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ renderLearningEngine();
+}
+function renderLearningEngine(){
+ const i=+(document.getElementById('engineStudent').value||0),s=learners[i];
+ const assessments=getRecords().filter(x=>x.student===s.name);
+ const quizzes=getQuizResults().filter(x=>x.student===s.name);
+ const mastery=getMastery().filter(x=>x.student===s.name);
+ const prefs=readPreferences()[s.name]||{};
+ const subjects=['Mathematics','English','Science','Logical reasoning'];
+ const latest=(arr,subject)=>arr.filter(x=>(x.subject||'').toLowerCase()===subject.toLowerCase()).sort((a,b)=>(b.id||0)-(a.id||0))[0];
+ const evidence=subjects.map(subject=>{
+  const a=latest(assessments,subject),q=latest(quizzes,subject);
+  const ms=mastery.filter(x=>(x.subject||'').toLowerCase()===subject.toLowerCase());
+  let score=q?Number(q.score):a&&a.score!==''&&a.score!==null?Number(a.score):null;
+  let state='Evidence needed',action='Complete a short baseline check and record what the learner can do independently.';
+  if(score!==null&&Number.isFinite(score)){
+   state=score>=85?'Secure — extend':score>=60?'Developing — practise':'Priority — revisit foundations';
+   action=score>=85?'Ask the learner to explain the method, then apply it to a new real-world example.':score>=60?'Review one missed concept, model an example together, then try two similar questions.':'Re-teach the prerequisite using concrete objects or pictures; practise together before checking again.';
+  }
+  if(ms.some(x=>x.status==='Needs support')){state='Priority — support recorded';action='Revisit the skill marked as needing support. Use a concrete example and check understanding gently.';}
+  else if(ms.some(x=>x.status==='Mastered independently')&&score===null){state='Some skills secure';action='Build on the independently mastered skill and check the next related concept.';}
+  return {subject,a,q,ms,score,state,action};
+ });
+ const attempts=quizzes.length, records=assessments.length, independent=mastery.filter(x=>x.status==='Mastered independently').length;
+ document.getElementById('engineOverview').innerHTML=[
+  ['Age',s.age],['Assessment records',records],['Practice attempts',attempts],['Independently mastered skills',independent]
+ ].map(x=>`<div class="card"><div class="statlabel">${x[0]}</div><div class="stat">${x[1]}</div></div>`).join('');
+ document.getElementById('engineEvidence').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Subject</th><th>Latest result</th><th>Evidence</th><th>Recommended next step</th></tr></thead><tbody>${evidence.map(e=>`<tr><td><strong>${e.subject}</strong></td><td>${e.score===null?'Not scored':e.score+'%'}</td><td>${e.q?'Practice check':e.a?'Assessment':'None recorded'}${e.ms.length?' · '+e.ms.length+' mastery notes':''}</td><td><strong>${e.state}</strong><br>${e.action}</td></tr>`).join('')}</tbody></table></div>`;
+ const priority=evidence.filter(e=>e.state.startsWith('Priority')||e.state.startsWith('Evidence needed')||e.state.startsWith('Developing'));
+ const selected=(priority.length?priority:evidence).slice(0,2);
+ const methods=prefs.methods||[];
+ const style=methods.length?`Use preferred methods: ${methods.join(', ')}.`:'Ask the learner whether they would prefer a story, game, puzzle, discussion or hands-on example.';
+ const plan=selected.map((e,n)=>`<div class="task"><span class="tasktext"><strong>Priority ${n+1}: ${e.subject} · 15–20 minutes</strong><small>${e.action} ${style}</small></span></div>`).join('');
+ const third=`<div class="task"><span class="tasktext"><strong>Explore and apply · 15 minutes</strong><small>Choose one Discovery Centre activity connected to the learner’s interests, then ask them to explain what they learned.</small></span></div>`;
+ const fourth=`<div class="task"><span class="tasktext"><strong>Review and reflect · 10 minutes</strong><small>Revisit one previously learned skill. Ask: What feels easier now? What would you like help with?</small></span></div>`;
+ const planText=`${s.name} — suggested weekly plan\n${selected.map((e,n)=>`${n+1}. ${e.subject} (15–20 min): ${e.action} ${style}`).join('\n')}\n3. Explore and apply (15 min): choose a Discovery Centre activity and explain the learning.\n4. Review and reflect (10 min): revisit one skill and discuss progress.`;
+ document.getElementById('enginePlan').innerHTML=plan+third+fourth+`<textarea class="field" id="enginePlanText" rows="5" style="margin-top:12px">${escapeHtml(planText)}</textarea>`;
+ const missing=[];
+ if(!records)missing.push('Add baseline assessment observations in Assessment Centre.');
+ if(!attempts)missing.push('Complete short Practice & Check activities to collect question-level evidence.');
+ if(!mastery.length)missing.push('Record individual skills in AI Learning Studio / mastery tracking.');
+ if(!Object.keys(prefs).length)missing.push('Complete Learning Preferences so activities can use the child’s preferred learning methods.');
+ document.getElementById('engineDataQuality').innerHTML=missing.length?`<ul>${missing.map(x=>`<li>${x}</li>`).join('')}</ul>`:'There is evidence in all four areas. Keep records current and review recommendations with the learner.';
+}
+function copyLearningPlan(){
+ const el=document.getElementById('enginePlanText');if(!el)return;
+ el.select();el.setSelectionRange(0,el.value.length);
+ try{document.execCommand('copy');alert('Weekly plan copied.');}catch(e){alert('Select and copy the plan text.');}
 }
 
 </script>
