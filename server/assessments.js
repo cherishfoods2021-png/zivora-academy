@@ -9,6 +9,7 @@
 import express from "express";
 import { refreshQuietly } from "./mastery.js";
 import { skillsForAi } from "./mastery-core.js";
+import { frameworkForAi, objectiveFor } from "./mastery-framework.js";
 import rateLimit from "express-rate-limit";
 import {
   SUBJECTS, LIMITS, MARKS, LEVELS, isMark, ageFrom, startLevel, nextStep, outcomes, summarise, levelLabel,
@@ -16,6 +17,8 @@ import {
   reportInstructions, reportInput, recordFor, cleanAnswer, localDay, priorContext, RESULTS, SUPPORT_LEVELS
 } from "./assessment-core.js";
 
+// A framework objective id from the AI is kept only if it is real and in this subject.
+const idFor = (subjectName, id) => (objectiveFor(subjectName, id) ? { objective_id: id.trim() } : {});
 const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const keyOf = name => Object.keys(SUBJECTS).find(k => SUBJECTS[k].name === name);
 const clip = (v, n) => String(v ?? "").slice(0, n);
@@ -123,7 +126,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
   async function contextFor(studentId, subjectName, currentId = null) {
     let skills = null;
     try {
-      const { data: sp } = await adminClient.from("skill_progress").select("skill,status,next_review")
+      const { data: sp } = await adminClient.from("skill_progress").select("subject,skill_key,skill,status,next_review")
         .eq("student_id", studentId).eq("subject", subjectName).order("last_checked", { ascending: false }).limit(40);
       if (sp?.length) skills = skillsForAi(sp, localDay(now(), timeZone));
     } catch { skills = null; }
@@ -187,7 +190,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       const age = ageFrom(req.student.date_of_birth, now());
       const level = startLevel(age);
       const usage = {};
-      const context = await contextFor(req.student.id, subject.name);
+      const context = { ...(await contextFor(req.student.id, subject.name) || {}), framework: frameworkForAi(key, level) };
       const first = await ai.generateJson({
         instructions: assessorInstructions(key, age), input: firstInput(level, context),
         schemaName: "zivora_first_question", schema: FIRST_SCHEMA, maxOutputTokens: 900, usage
@@ -200,7 +203,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       ];
       const { data: created, error } = await adminClient.from("ai_assessments").insert({
         student_id: req.student.id, subject: subject.name, age_used: age, start_level: level, current_level: level,
-        items: [{ n: 1, level, objective: clip(first.objective, 200), question, answers: [], mark: null }], transcript, ai_calls: 1, usage, ai_model: clip(ai.model || ai.name, 100)
+        items: [{ n: 1, level, objective: clip(first.objective, 200), ...idFor(subject.name, first.objective_id), question, answers: [], mark: null }], transcript, ai_calls: 1, usage, ai_model: clip(ai.model || ai.name, 100)
       }).select("*").single();
       if (error) {
         if (error.code === "23505") return res.status(409).json({ error: "This check-in has already started. Please try again." });
@@ -234,7 +237,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
         return res.json({ reply: goodbye, question: "", done: true });
       }
       const usage = { ...(row.usage || {}) };
-      const context = await contextFor(row.student_id, row.subject, row.id);
+      const context = { ...(await contextFor(row.student_id, row.subject, row.id) || {}), framework: frameworkForAi(keyOf(row.subject), row.current_level) };
       const turn = await ai.generateJson({
         instructions: assessorInstructions(keyOf(row.subject), row.age_used),
         input: turnInput({ items, level: row.current_level, transcript, context }),
@@ -285,7 +288,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       }
       // The next question rechecks the explained idea only if the level stays the same.
       const recheck = explained && step.level === current.level;
-      items.push({ n: items.length + 1, level: step.level, objective: clip(turn.next_objective, 200), question, answers: [], mark: null,
+      items.push({ n: items.length + 1, level: step.level, objective: clip(turn.next_objective, 200), ...idFor(row.subject, turn.next_objective_id), question, answers: [], mark: null,
         ...(recheck ? { recheck_of: current.n } : {}) });
       said.push({ role: "assistant", text: question });
       const saved = await saveSession(row, { items, ai_calls: calls, usage, current_level: step.level, transcript: [...transcript, ...said] });

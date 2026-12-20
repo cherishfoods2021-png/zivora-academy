@@ -179,7 +179,7 @@ export const levelLabel = l => (l ? `Level ${l} (about age ${LEVEL_AGES[l]})` : 
 export const TURN_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["action", "mark", "result", "support", "note", "reply_to_child", "next_question", "next_objective", "wellbeing_note"],
+  required: ["action", "mark", "result", "support", "note", "reply_to_child", "next_question", "next_objective", "next_objective_id", "wellbeing_note"],
   properties: {
     action: { type: "string", enum: ["probe", "mark", "explain", "stop_wellbeing"] },
     mark: { type: "string", enum: ["correct", "supported", "not_yet", "none"] },
@@ -189,6 +189,7 @@ export const TURN_SCHEMA = {
     reply_to_child: { type: "string" },
     next_question: { type: "string" },
     next_objective: { type: "string" },
+    next_objective_id: { type: "string" },
     wellbeing_note: { type: "string" }
   }
 };
@@ -196,8 +197,8 @@ export const TURN_SCHEMA = {
 export const FIRST_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["greeting", "question", "objective"],
-  properties: { greeting: { type: "string" }, question: { type: "string" }, objective: { type: "string" } }
+  required: ["greeting", "question", "objective", "objective_id"],
+  properties: { greeting: { type: "string" }, question: { type: "string" }, objective: { type: "string" }, objective_id: { type: "string" } }
 };
 
 export const REPORT_PARTS = [
@@ -299,6 +300,18 @@ Next question:
   to explain their thinking.
 - In next_objective (objective for the first question), name the skill the
   question checks, for example "Mathematics: fractions of quantities".
+
+Zivora's Mastery Framework (framework, if given):
+- framework lists the objectives Zivora teaches and tracks in this subject, by
+  strand and stage (stage 1 = levels A-B, 2 = C-D, 3 = E-F, 4 = G-H), with this
+  subject's evidence_rules. Choose each question so it checks ONE of these
+  objectives at about the level you are given, put that objective's exact id in
+  next_objective_id (objective_id for the first question) and its words in
+  next_objective. Only if no listed objective fits, leave the id empty.
+- Spread questions across strands, prerequisites first when a gap shows.
+- Follow the evidence_rules when you mark (for example, a pattern answer with no
+  rule given is partially_correct, not correct).
+- Never mention strands, stages or ids to the child.
 - Make questions answerable by typing a short answer.
 `.trim();
 }
@@ -336,6 +349,7 @@ export function turnInput({ items, level, transcript, context = null }) {
         ...(context?.resume ? { resume_plan: context.resume } : {}),
         ...(context?.history?.length ? { earlier_findings: context.history } : {}),
         ...(context?.skills ? { known_skills: context.skills.known_skills, due_for_recall: context.skills.due_for_recall } : {}),
+        ...(context?.framework ? { framework: context.framework } : {}),
         conversation_so_far: transcript.slice(-8)
       })
     }
@@ -347,6 +361,7 @@ export function firstInput(level, context = null) {
   if (context?.resume) start.resume_plan = context.resume;
   if (context?.history?.length) start.earlier_findings = context.history;
   if (context?.skills) { start.known_skills = context.skills.known_skills; start.due_for_recall = context.skills.due_for_recall; }
+  if (context?.framework) start.framework = context.framework;
   return [{ role: "user", content: JSON.stringify(start) +
     "\nGreet the child in one short sentence (say some questions will be easy and some tricky, and tricky is fine), then give the first question." +
     (context?.resume ? " The first question must be the first step of resume_plan, asked fresh, without saying what the answer was before." : "") }];
@@ -380,7 +395,7 @@ Rules (Zivora assessment guidelines):
 export function reportInput(items, summary) {
   return [{ role: "user", content: JSON.stringify({
     summary: { ...summary, secureLevel: levelLabel(summary.secureLevel), supportedLevel: summary.supportedLevel && levelLabel(summary.supportedLevel) },
-    questions: items.filter(i => isMark(i.mark)).map(i => ({ level: i.level, objective: i.objective, question: i.question.slice(0, 500), answers: i.answers, mark: i.mark, result: i.result, support: i.support, note: i.note }))
+    questions: items.filter(i => isMark(i.mark)).map(i => ({ level: i.level, objective: i.objective, ...(i.objective_id ? { objective_id: i.objective_id } : {}), question: i.question.slice(0, 500), answers: i.answers, mark: i.mark, result: i.result, support: i.support, note: i.note }))
   }) }];
 }
 
@@ -406,7 +421,7 @@ export function recordFor(session, summary, reviewNote) {
     score: summary.score,
     confidence: summary.confidence,
     teacher_notes: lines.join("\n").slice(0, 19000),
-    responses: { items: session.items.filter(i => isMark(i.mark)).map(i => ({ n: i.n, level: i.level, objective: i.objective, question: i.question, answers: i.answers, mark: i.mark, result: i.result, support: i.support, note: i.note })) },
+    responses: { items: session.items.filter(i => isMark(i.mark)).map(i => ({ n: i.n, level: i.level, objective: i.objective, ...(i.objective_id ? { objective_id: i.objective_id } : {}), question: i.question, answers: i.answers, mark: i.mark, result: i.result, support: i.support, note: i.note })) },
     // The next check-in in this subject carries on from here (see priorContext).
     extra: session.result?.report?.continuation_point ? { resume_plan: String(session.result.report.continuation_point).slice(0, 1500) } : {}
   };

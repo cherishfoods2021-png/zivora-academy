@@ -14,9 +14,10 @@ import {
   OPEN_SCHEMA, TURN_SCHEMA, SUMMARY_SCHEMA, openInput, turnInput, summaryInstructions, summaryInput,
   evidenceFrom, evidenceCounts, forChild
 } from "./tutor-core.js";
-import { ageFrom, localDay } from "./assessment-core.js";
+import { ageFrom, localDay, startLevel } from "./assessment-core.js";
 import { refreshQuietly } from "./mastery.js";
 import { skillsForAi } from "./mastery-core.js";
+import { frameworkForAi, subjectKeyByName } from "./mastery-framework.js";
 
 const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const clip = (v, n) => String(v ?? "").slice(0, n);
@@ -49,7 +50,7 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
         .eq("student_id", student.id).eq("subject", subject).order("observed_on", { ascending: false, nullsFirst: false }).limit(12),
       adminClient.from("tutor_sessions").select("started_at,goal,summary,continuation_point")
         .eq("student_id", student.id).eq("subject", subject).eq("status", "finished").order("started_at", { ascending: false }).limit(3),
-      adminClient.from("skill_progress").select("skill,status,next_review")
+      adminClient.from("skill_progress").select("subject,skill_key,skill,status,next_review")
         .eq("student_id", student.id).eq("subject", subject).order("last_checked", { ascending: false }).limit(40),
       adminClient.from("pathway_versions").select("content").eq("student_id", student.id).eq("subject", subject).eq("status", "approved").maybeSingle(),
       adminClient.from("lesson_plans").select("unit,status,plan,delivery").eq("student_id", student.id).eq("subject", subject).order("created_at", { ascending: false }).limit(1)
@@ -58,7 +59,10 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
       student, age: ageFrom(student.date_of_birth, now()), subject,
       assessments: a.data || [], mastery: m.data || [], sessions: s.data || [],
       tracked: p.data?.length ? skillsForAi(p.data, localDay(now(), timeZone)) : null,
-      pathway: pw.data?.content || null, lesson: (lp.data || [])[0] || null
+      pathway: pw.data?.content || null, lesson: (lp.data || [])[0] || null,
+      // Mastery Framework objectives around the learner's age band (a starting
+      // guide only; the AI adapts to what the evidence shows).
+      framework: frameworkForAi(subjectKeyByName(subject), startLevel(ageFrom(student.date_of_birth, now())), { below: 2 })
     });
   }
 
@@ -196,7 +200,7 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
         schemaName: "zivora_tutor_turn", schema: TURN_SCHEMA, maxOutputTokens: 1500, usage
       });
       const reply = clip(turn.reply, 2000).trim() || "Let's think about that together. What have you tried so far?";
-      const ev = evidenceFrom(turn, at);
+      const ev = evidenceFrom(turn, at, row.subject);
       const changes = {
         transcript: [...transcript, { role: "assistant", text: reply, at: now().toISOString() }],
         evidence: ev ? [...row.evidence, ev] : row.evidence,

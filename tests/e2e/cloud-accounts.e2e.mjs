@@ -24,7 +24,7 @@ http.createServer((req, res) => {
     const name = q.text?.format?.name;
     aiSeen.push({ name, instructions: q.instructions, input: q.input });
     let out;
-    if (name === "zivora_first_question") out = { greeting: "Hi! Some questions are easy and some are tricky.", question: "What is 8 + 7?", objective: "Mathematics: Addition to 20" };
+    if (name === "zivora_first_question") out = { greeting: "Hi! Some questions are easy and some are tricky.", question: "What is 8 + 7?", objective: "Mathematics: Addition to 20", objective_id: "" };
     else if (name === "zivora_report") out = { current_level: "Secure at Level B", strengths: "Quick number facts", weaknesses: "Two-step problems", knowledge_gaps: "Place value to 100", independent_learning: "Mostly independent", recommended_start: "Level B", targets: "Number bonds to 20; tens and ones" };
     else if (name === "zivora_turn") {
       const t = JSON.parse(q.input[0].content);
@@ -34,7 +34,7 @@ http.createServer((req, res) => {
       else {
         const mark = a === "15" ? "correct" : a === "hint" ? "supported" : "not_yet";
         const lvl = t.next_level_if_marked[mark];
-        out = { action: "mark", mark, note: "answered " + a, reply_to_child: "Thanks for trying!", next_question: lvl ? `A level ${lvl} question` : "", next_objective: "Mathematics: Addition to 20", wellbeing_note: "" };
+        out = { action: "mark", mark, note: "answered " + a, reply_to_child: "Thanks for trying!", next_question: lvl ? `A level ${lvl} question` : "", next_objective: "Mathematics: Addition to 20", next_objective_id: "reading.comprehension.1.1", wellbeing_note: "" };
       }
     } else if (name === "zivora_tutor_open") {
       const next = (q.instructions.match(/"continuation_point":"([^"]*)"/) || [])[1];
@@ -46,7 +46,7 @@ http.createServer((req, res) => {
       else if (/break/.test(a)) out = { reply: "Good idea! Great effort today.", phase: "review", evidence: none, end_session: true, wellbeing_flag: "" };
       else if (/another way/.test(a)) out = { reply: "Think of 8 sweets shared by 2 friends.", phase: "explain", evidence: none, end_session: false, wellbeing_flag: "" };
       else out = { reply: a === "4" ? "Yes! How did you work it out? Now half of 10?" : "Nearly. Let's share them out together.", phase: "practise_together",
-        evidence: { recorded: true, objective: "Halves", task: "Half of 8", response: a, result: a === "4" ? "correct" : "incorrect", support: "independent", note: "shared equally" }, end_session: false, wellbeing_flag: "" };
+        evidence: { recorded: true, objective: "Halves", objective_id: "maths.fractions.1.1", task: "Half of 8", response: a, result: a === "4" ? "correct" : "incorrect", support: "independent", note: "shared equally" }, end_session: false, wellbeing_flag: "" };
     } else if (name === "zivora_tutor_summary") {
       out = { worked_on: "Halves of small numbers", independent: "Half of 8", with_help: "Nothing yet", misconceptions: "None seen", engagement: "Focused",
         next_step: "Halves of 10 and 12", evidence_strength: "Two attempts; provisional", continuation_point: "Ask half of 12 fresh", for_child: "You found halves! Next time: bigger halves." };
@@ -465,9 +465,14 @@ const pT = await d1.evaluate(() => document.getElementById("tutorSessions").inne
 check("Parent sees each tutor session: goal, attempts, summary, next step and wellbeing note", pT.includes("Anamta · Mathematics") && pT.includes("1 right on their own") && pT.includes("Ask half of 12 fresh") && pT.includes("Said they felt upset in the tutor"));
 const tTok2 = (await createClient(URL_SB, ANON, { auth: { persistSession: false } }).auth.signInWithPassword({ email: "teacher@example.com", password: "Test-pass-123" })).data.session.access_token;
 const revT = await (await tApi("/review", tTok2)).json();
-const halves = await pg("select status || '|' || independent_count || '|' || not_yet_count from public.skill_progress where student_id='" + anamta + "' and skill_key='halves'");
-check("Tutor attempts feed the learner's skills too", halves === "Practising|1|1", halves);
-check("The tutor is told which skills Zivora tracks, to reuse their names", /"tracked_skills":\[[^\]]*Halves/.test(aiSeen.filter(x => x.name === "zivora_tutor_open" && /Subject: Mathematics/.test(x.instructions)).at(-1).instructions));
+const halves = await pg("select status || '|' || independent_count || '|' || not_yet_count from public.skill_progress where student_id='" + anamta + "' and skill_key='maths.fractions.1.1'");
+check("Tutor attempts feed the learner's skills too, under the Mastery Framework objective id", halves === "Practising|1|1", halves);
+const lastMathsOpen = aiSeen.filter(x => x.name === "zivora_tutor_open" && /Subject: Mathematics/.test(x.instructions)).at(-1).instructions;
+check("The tutor is told which skills Zivora tracks, with their framework ids", /"tracked_skills":\[[^\]]*"id":"maths\.fractions\.1\.1"/.test(lastMathsOpen));
+check("The tutor gets the Mastery Framework for the subject around her age band", /"framework":\{"framework_version":"1\.0","subject":"Mathematics"/.test(lastMathsOpen) && /maths\.fractions\.1\.1/.test(lastMathsOpen) && !/maths\.fractions\.4\.1/.test(lastMathsOpen));
+const firstCheckIn = aiSeen.find(x => x.name === "zivora_first_question");
+check("Check-ins get the Mastery Framework for the subject and level", /"framework":\{"framework_version":"1\.0","subject":"Mathematics"/.test(firstCheckIn.input[0].content) && /next_objective_id/.test(firstCheckIn.instructions));
+check("An objective id from another subject is not stored on a check-in question", (await pg("select count(*) from public.ai_assessments a, jsonb_array_elements(a.items) i where a.id='" + checkInId + "' and i ? 'objective_id'")) === "0");
 const { data: kSp } = await kid.from("skill_progress").select("id");
 check("The child cannot read mastery statuses", kSp.length === 0);
 r = await fetch(APP + "/api/mastery/" + anamta + "/refresh", { method: "POST", headers: { Authorization: "Bearer " + sB.access_token } });
@@ -477,7 +482,10 @@ await d1.evaluate(() => window.ZivoraMasteryReview.load());
 await d1.waitForFunction(() => document.getElementById("masterySkills")?.innerText.includes("Addition to 20"), { timeout: 15000 });
 await d1.screenshot({ path: "/tmp/e2e/13-parent-mastery.png", fullPage: true });
 const mT = await d1.evaluate(() => document.querySelector('[data-mastery-learner="Anamta"]').innerText);
-check("Parent sees each skill with its label, counts, recall check and the evidence behind it", mT.includes("Addition to 20") && mT.includes("missed recently") && mT.includes("Halves") && mT.includes("Practising") && /attempt\(s\)/.test(mT));
+check("Parent sees each skill with its label, counts, recall check and the evidence behind it", mT.includes("Addition to 20") && mT.includes("missed recently") && mT.includes("Finds a half and a quarter") && mT.includes("Practising") && /attempt\(s\)/.test(mT));
+check("Parent sees the Mastery Framework strand the evidence belongs to, with its working stage", mT.includes("Fractions, decimals and percentages") && mT.includes("Stage 1 Foundation") && mT.includes("maths.fractions.1.1") && /strand\(s\) not assessed yet/.test(mT));
+const mApi = await (await fetch(APP + "/api/mastery/review", { headers: { Authorization: "Bearer " + tokenA } })).json();
+check("The mastery API rolls tagged skills up to strands", mApi.strands.find(x => x.student_id === anamta)?.subjects[0].strands.find(x => x.key === "fractions")?.working_stage === 1);
 const revB2 = await (await fetch(APP + "/api/mastery/review", { headers: { Authorization: "Bearer " + sB.access_token } })).json();
 check("Another family's parent sees none of Anamta's skills", revB2.skills.length === 0);
 
