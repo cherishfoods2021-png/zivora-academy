@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zivora Academy | Teacher review</title>
+<style>
+  :root { --ink:#20312d; --deep:#183d34; --green:#245b4b; --soft:#e8f1eb; --muted:#73817b; --line:#e5e9e2; --bg:#f7f7f1; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 Inter, system-ui, "Segoe UI", sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:22px 18px 60px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+  .brand { font-size:22px; font-weight:800; color:var(--deep); letter-spacing:.5px; }
+  h1 { font-size:26px; margin:6px 0 4px; color:var(--deep); }
+  h2 { font-size:19px; margin:0; color:var(--deep); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px; margin:14px 0; box-shadow:0 3px 14px #20312d10; }
+  .center { min-height:90vh; display:grid; place-items:center; }
+  .center .card { width:min(420px,100%); }
+  .sectionhead { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+  .tagline { font-size:12px; background:var(--soft); color:var(--green); padding:3px 10px; border-radius:20px; }
+  label { display:block; font-weight:650; margin:12px 0 4px; }
+  input, textarea, select, .field { display:block; width:100%; padding:9px; border:1px solid var(--line); border-radius:9px; font:inherit; background:#fff; }
+  .btn, button { border:0; background:var(--green); color:#fff; border-radius:10px; padding:9px 16px; font:inherit; font-weight:650; cursor:pointer; }
+  .btn.light, button.light { background:var(--soft); color:var(--green); }
+  .btn.ghost { background:#f1f1ec; color:var(--ink); }
+  button:disabled { opacity:.6; cursor:default; }
+  .formactions { display:flex; gap:8px; margin-top:10px; }
+  .empty { color:var(--muted); }
+  .sub { color:var(--muted); font-size:13px; }
+  .note { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0; }
+  .task { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--line); }
+  .tasktext { flex:1; display:grid; }
+  .tablewrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .msg { min-height:1.4em; color:#a33; margin:8px 0 0; }
+  .hidden, [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<section id="signInView" class="center" hidden>
+  <div class="card">
+    <div class="brand">ZIVORA</div>
+    <h1 style="font-size:22px">Teacher sign-in</h1>
+    <p class="empty" style="margin-top:0">Review the AI's check-ins for the learners assigned to you.</p>
+    <form id="teacherSignInForm">
+      <label for="teacherEmail">Email</label>
+      <input id="teacherEmail" type="email" autocomplete="username" required>
+      <label for="teacherPassword">Password</label>
+      <input id="teacherPassword" type="password" autocomplete="current-password" required>
+      <p style="margin:16px 0 0"><button id="teacherSignIn" type="submit">Sign in</button></p>
+      <p class="msg" id="signInMsg" role="alert"></p>
+    </form>
+    <p class="sub">Parent? <a href="/">Parent dashboard</a> · Learner? <a href="/learner.html">Learner sign-in</a></p>
+  </div>
+</section>
+
+<section id="noticeView" class="center" hidden>
+  <div class="card">
+    <div class="brand">ZIVORA</div>
+    <h1 style="font-size:20px" id="noticeTitle"></h1>
+    <p class="empty" id="noticeText"></p>
+    <p><button id="noticeSignOut" class="light" type="button">Sign out</button></p>
+  </div>
+</section>
+
+<main id="reviewView" hidden>
+  <header>
+    <div class="brand">ZIVORA</div>
+    <div><a id="toDashboard" href="/" hidden style="margin-right:12px">Parent dashboard</a><button id="teacherSignOut" class="light" type="button">Sign out</button></div>
+  </header>
+  <h1>Teacher review</h1>
+  <p class="empty" style="margin-top:0">Check the AI's marks, change any you disagree with, then approve or discard each check-in.</p>
+  <div id="reviewHost"></div>
+</main>
+
+<script src="/config.js"></script>
+<script src="/vendor/supabase.js"></script>
+<script src="ai-review.js"></script>
+<script src="teacher.js"></script>
+</body>
+</html>

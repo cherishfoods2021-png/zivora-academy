@@ -281,7 +281,7 @@ export function recordFor(session, summary, reviewNote) {
   ];
   const report = reportText(session.result?.report);
   if (report) lines.push(report);
-  if (reviewNote) lines.push("Parent note: " + reviewNote);
+  if (reviewNote) lines.push("Teacher note: " + reviewNote);
   return {
     subject: session.subject,
     topic: `${s?.topic || session.subject}: secure at ${summary.secureLevel ? "Level " + summary.secureLevel : "below Level A"}`,

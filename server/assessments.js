@@ -4,7 +4,8 @@
 // marks, levels and reports go to parents and teachers.
 //
 // Only this server writes check-ins and AI results (with the service_role key),
-// so a child cannot change their own marks.
+// so a child cannot change their own marks. The learner's assigned teacher
+// approves each result; parents can read results but not approve them.
 import express from "express";
 import rateLimit from "express-rate-limit";
 import {
@@ -49,6 +50,18 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
     const { data, error } = await req.userDb.rpc("zivora_is_guardian_of", { target_student: studentId });
     if (error || data !== true) { res.status(403).json({ error: "Only a parent in this learner's family can do that." }); return false; }
     return true;
+  }
+
+  // The learner's assigned teacher (or an admin) approves AI results.
+  // Parents see them but do not approve them.
+  async function teacherOf(req, res, studentId) {
+    const [t, a] = await Promise.all([
+      req.userDb.rpc("zivora_is_teacher_of", { target_student: studentId }),
+      req.userDb.rpc("zivora_is_admin")
+    ]);
+    if (t.data === true || a.data === true) return true;
+    res.status(403).json({ error: "Only this learner's teacher can review check-ins." });
+    return false;
   }
 
   async function loadSession(id) {
@@ -240,20 +253,27 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       .order("started_at", { ascending: false }).limit(100);
     if (error) return res.status(400).json({ error: "Could not load check-ins." });
     const { data: students } = await req.userDb.from("students").select("id,display_name,date_of_birth,profile_id").order("created_at");
+    const [{ data: taught }, { data: isAdmin }, { data: fam }] = await Promise.all([
+      req.userDb.from("teacher_assignments").select("student_id").eq("teacher_profile_id", req.user.id),
+      req.userDb.rpc("zivora_is_admin"),
+      req.userDb.from("family_members").select("family_id").eq("profile_id", req.user.id).eq("member_role", "guardian")
+    ]);
+    const mine = new Set((taught || []).map(t => t.student_id));
+    const canReview = id => isAdmin === true || mine.has(id);
     res.json({
-      ready: Boolean(adminClient && ai), autoApprove,
-      learners: (students || []).map(s => ({ id: s.id, name: s.display_name, date_of_birth: s.date_of_birth, hasLogin: Boolean(s.profile_id) })),
-      checkIns: data.map(r => ({ ...r, items: r.items.filter(i => isMark(i.mark)) }))
+      ready: Boolean(adminClient && ai), autoApprove, isParent: Boolean(fam && fam.length),
+      learners: (students || []).map(s => ({ id: s.id, name: s.display_name, date_of_birth: s.date_of_birth, hasLogin: Boolean(s.profile_id), canReview: canReview(s.id) })),
+      checkIns: data.map(r => ({ ...r, canReview: canReview(r.student_id), items: r.items.filter(i => isMark(i.mark)) }))
     });
   });
 
-  // Approve (optionally changing marks) or discard a finished check-in.
+  // The teacher approves (optionally changing marks) or discards a finished check-in.
   router.post("/:id/review", requireUser, limit, async (req, res) => {
     if (!adminClient) return res.status(503).json({ error: "Check-ins are not set up on this server yet." });
     if (!isUuid(req.params.id)) return res.status(404).json({ error: "Check-in not found." });
     const row = await loadSession(req.params.id);
     if (!row) return res.status(404).json({ error: "Check-in not found." });
-    if (!(await guardianOf(req, res, row.student_id))) return;
+    if (!(await teacherOf(req, res, row.student_id))) return;
     if (row.status !== "awaiting_review") return res.status(409).json({ error: "This check-in has already been reviewed or is not finished." });
     const action = req.body?.action;
     const note = clip(req.body?.note, 2000).trim();
@@ -283,7 +303,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       } catch (e) { console.error("Report rewrite failed:", e?.message || e); }
     }
     const { data: claimed } = await adminClient.from("ai_assessments")
-      .update({ status: "approved", items, result: { summary, report, marksChangedByParent: edits }, reviewed_by: req.user.id, reviewed_at: now().toISOString(), review_note: note || null })
+      .update({ status: "approved", items, result: { summary, report, marksChangedByTeacher: edits }, reviewed_by: req.user.id, reviewed_at: now().toISOString(), review_note: note || null })
       .eq("id", row.id).eq("status", "awaiting_review").select("*");
     if (!claimed?.length) return res.status(409).json({ error: "This check-in has already been reviewed." });
     try {

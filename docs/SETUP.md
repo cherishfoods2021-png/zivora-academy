@@ -27,4 +27,28 @@ In the dashboard, click **Learner logins** (bottom right), then **Create login**
 Before going live, also download a backup from **Reports & Backup** in the old version as an extra copy.
 
 ## 5. AI check-ins (assessments)
-Every assessment is run by the AI. A child signs in at `/learner.html`, opens **Check-in with Zivora** and picks Mathematics, English (reading) or Logical reasoning. The AI asks one question at a time, adapts the level (A to H, by age band) and marks each answer, but never tells the child whether it was right. Results go to **Assessments > AI check-ins** in the parent dashboard: change any mark, then approve (it becomes an assessment record) or discard. Add each child's birth date there so check-ins start at the right level.
+Every assessment is run by the AI. A child signs in at `/learner.html`, opens **Check-in with Zivora** and picks Mathematics, English (reading) or Logical reasoning. The AI asks one question at a time, adapts the level (A to H, by age band) and marks each answer, but never tells the child whether it was right. Parents see results in **Assessments > AI check-ins**, and add each child's birth date there so check-ins start at the right level.
+
+**The learner's teacher approves each result** (changes any mark, then approves it into an assessment record, or discards it). Parents can read results but not approve them. Until results have a teacher they wait as "Waiting for the teacher's review".
+
+Teachers are assigned in Supabase's **SQL Editor** (there is no screen for this yet):
+
+To make **yourself** the teacher of your own children (you then approve in your parent dashboard):
+```sql
+insert into public.teacher_assignments(teacher_profile_id, student_id)
+select u.id, s.id from auth.users u
+join public.family_members fm on fm.profile_id = u.id and fm.member_role = 'guardian'
+join public.students s on s.family_id = fm.family_id
+where u.email = 'YOUR-EMAIL' on conflict do nothing;
+```
+
+To add **a teacher**: in **Authentication > Users > Add user**, create their email and password (tick auto-confirm), then:
+```sql
+insert into public.profiles(id, display_name, role, organisation_id)
+select u.id, 'TEACHER NAME', 'teacher', (select id from public.organisations limit 1)
+from auth.users u where u.email = 'TEACHER-EMAIL';
+insert into public.teacher_assignments(teacher_profile_id, student_id)
+select u.id, s.id from auth.users u, public.students s
+where u.email = 'TEACHER-EMAIL' and s.display_name in ('Mayeda', 'Hoorab', 'Anamta');
+```
+The teacher signs in at `/teacher.html` and sees only the learners assigned to them.

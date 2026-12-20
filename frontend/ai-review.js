@@ -1,6 +1,7 @@
-// Parent dashboard: AI check-ins. Children take check-ins in their own learner
-// space; here a parent sees each result, can change any mark the AI gave, and
-// approves it (it then becomes an assessment record) or discards it.
+// AI check-ins, for the parent dashboard and the teacher page. Children take
+// check-ins in their own learner space. Parents see each result here; the
+// learner's assigned teacher can change any mark the AI gave and approves it
+// (it then becomes an assessment record) or discards it.
 // All text from the AI or a child is set with textContent.
 (function () {
   const LEVEL_AGES = { A: "5-6", B: "6-7", C: "7-8", D: "8-9", E: "9-10", F: "10-11", G: "11-12", H: "12-13" };
@@ -8,7 +9,7 @@
   const SIGN = { correct: "✓", supported: "S", not_yet: "✗" };
   const PARTS = [["current_level", "Current level"], ["strengths", "Strengths"], ["weaknesses", "Weaknesses"], ["knowledge_gaps", "Knowledge gaps"],
     ["independent_learning", "Independent learning"], ["recommended_start", "Recommended starting level"], ["targets", "Targets for the next 6 weeks"]];
-  const STATUS = { in_progress: "In progress", awaiting_review: "Waiting for your review", approved: "Approved", discarded: "Discarded" };
+  const STATUS = { in_progress: "In progress", awaiting_review: "Waiting for the teacher's review", approved: "Approved by the teacher", discarded: "Discarded by the teacher" };
   const level = l => (l ? `Level ${l} (about age ${LEVEL_AGES[l]})` : "Not yet secure at Level A");
 
   function el(tag, cls, text, attrs) {
@@ -18,19 +19,22 @@
     for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
     return n;
   }
+  let getToken = null;   // the teacher page passes its own sign-in; the dashboard's fetch adds the parent's
   async function api(method, path, body) {
-    const r = await fetch("/api/assessments" + path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+    const headers = { "Content-Type": "application/json" };
+    if (getToken) { const t = await getToken(); if (t) headers.Authorization = "Bearer " + t; }
+    const r = await fetch("/api/assessments" + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || "Something went wrong. Please try again.");
     return data;
   }
   const when = t => (t ? new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 
-  let box = null;
+  let box = null, target = null;
   function container() {
     if (box) return box;
-    const view = document.getElementById("assessments");
-    if (!view) return null;
+    const host = target || document.getElementById("assessments");
+    if (!host) return null;
     const card = el("section", "card", null, { id: "aiCheckInsCard", style: "margin-bottom:14px" });
     const head = el("div", "sectionhead");
     head.append(el("h2", null, "AI check-ins"), el("span", "tagline", "Every assessment is run by Zivora's AI"));
@@ -38,9 +42,9 @@
     refresh.addEventListener("click", load);
     head.append(refresh);
     box = el("div", null, null, { id: "aiCheckIns" });
-    card.append(head, el("p", "empty", "Your children take check-ins in their own learner space (they sign in at /learner.html). The AI asks the questions, adjusts the level and marks each answer. Children never see marks or results; you review them here."),
+    card.append(head, el("p", "empty", "Children take check-ins in their own learner space (they sign in at /learner.html). The AI asks the questions, adjusts the level and marks each answer. Children never see marks or results. The learner's teacher checks the marks and approves each result."),
       el("p", "sub", "Check-ins cover Mathematics, English reading and Logical reasoning. Writing, speaking, Science, Urdu and hands-on tasks (clock, making, unplugged coding) come next."), box);
-    view.prepend(card);
+    host.prepend(card);
     return box;
   }
 
@@ -67,7 +71,7 @@
     const card = el("div", "card", null, { "data-checkin": c.id, style: "margin:12px 0;padding:16px" });
     const head = el("div", "sectionhead");
     head.append(el("h3", null, `${names[c.student_id] || "Learner"} · ${c.subject}`, { style: "margin:0;font-size:16px" }),
-      el("span", "tagline", `${STATUS[c.status] || c.status} · ${when(c.finished_at || c.started_at)}`));
+      el("span", "tagline", `${c.status === "awaiting_review" && c.canReview ? "Waiting for your review" : STATUS[c.status] || c.status} · ${when(c.finished_at || c.started_at)}`));
     card.append(head);
     if (c.wellbeing_flag) card.append(el("div", "note", "⚠ Stopped early because the child seemed upset: " + c.wellbeing_flag, { style: "border-color:#d9a; background:#fff4f4" }));
     if (c.status === "in_progress") {
@@ -88,7 +92,7 @@
       }
       card.append(list);
     }
-    const editable = c.status === "awaiting_review";
+    const editable = c.status === "awaiting_review" && c.canReview;
     const selects = {};
     if (c.items.length) {
       const wrap = el("div", "tablewrap");
@@ -114,7 +118,7 @@
       wrap.append(table);
       card.append(wrap);
     }
-    if (c.review_note) card.append(el("p", "sub", "Your note: " + c.review_note));
+    if (c.review_note) card.append(el("p", "sub", "Teacher's note: " + c.review_note));
     const nothingToCount = !s || !s.questions;
     if (editable) {
       const note = el("textarea", "field", null, { rows: "2", placeholder: "Optional note (added to the record)", "aria-label": "Review note" });
@@ -153,9 +157,13 @@
       const names = Object.fromEntries(data.learners.map(l => [l.id, l.name]));
       const parts = [];
       if (!data.ready) parts.push(el("div", "note", "Check-ins are not switched on for this server yet (it needs the AI key and the server key)."));
-      const noLogin = data.learners.filter(l => !l.hasLogin).map(l => l.name);
-      if (noLogin.length) parts.push(el("p", "sub", `No login yet: ${noLogin.join(", ")}. Use "Learner logins" at the bottom right to make one.`));
-      for (const l of data.learners.filter(l => !l.date_of_birth)) parts.push(birthDateRow(l));
+      if (data.isParent) {
+        const noLogin = data.learners.filter(l => !l.hasLogin).map(l => l.name);
+        if (noLogin.length) parts.push(el("p", "sub", `No login yet: ${noLogin.join(", ")}. Use "Learner logins" at the bottom right to make one.`));
+        const noTeacher = data.learners.filter(l => !l.canReview).length && data.checkIns.some(c => c.status === "awaiting_review" && !c.canReview);
+        if (noTeacher) parts.push(el("p", "sub", "Results are approved by each learner's teacher. They wait here until the teacher reviews them."));
+        for (const l of data.learners.filter(l => !l.date_of_birth)) parts.push(birthDateRow(l));
+      } else if (!data.learners.length) parts.push(el("p", "empty", "No learners are assigned to you yet."));
       const order = { awaiting_review: 0, in_progress: 1, approved: 2, discarded: 3 };
       const list = data.checkIns.slice().sort((a, b) => (order[a.status] - order[b.status]) || (b.started_at > a.started_at ? 1 : -1));
       if (!list.length) parts.push(el("p", "empty", "No check-ins yet."));
@@ -166,10 +174,16 @@
     }
   }
 
-  // Load when the Assessments page opens.
+  // Teacher page: show the check-ins inside `element`, signing requests with getToken().
+  function mount(element, tokenGetter) {
+    target = element; getToken = tokenGetter; box = null;
+    return load();
+  }
+
+  // Parent dashboard: load when the Assessments page opens.
   const original = window.show;
   if (typeof original === "function") {
     window.show = function (id) { const r = original.apply(this, arguments); if (id === "assessments") load(); return r; };
   }
-  window.ZivoraAiReview = { load };
+  window.ZivoraAiReview = { load, mount };
 })();

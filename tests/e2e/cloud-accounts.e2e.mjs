@@ -307,26 +307,65 @@ r = await api("/" + rd.id + "/answer", kidTok, { answer: "I feel upset" });
 const rdEnd = await r.json();
 check("If the child seems upset the check-in stops and the parent is told", rdEnd.done === true && (await pg("select status || '|' || wellbeing_flag from public.ai_assessments where id='" + rd.id + "'")) === "awaiting_review|Said they felt upset.");
 
-r = await api("/" + rd.id + "/review", tokenA, { action: "approve" });
-check("A check-in with no answers cannot be approved as an assessment (400)", r.status === 400, String(r.status));
-
-// Parent reviews on the dashboard: changes one mark, approves
+// Parent sees results on the dashboard but cannot approve them
 await d1.evaluate(() => show("assessments"));
-await d1.waitForSelector('[data-checkin="' + checkInId + '"] select[data-n="4"]', { timeout: 15000 });
-await d1.screenshot({ path: "/tmp/e2e/9-parent-review.png", fullPage: true });
+await d1.waitForSelector('[data-checkin="' + checkInId + '"]', { timeout: 15000 });
+await d1.screenshot({ path: "/tmp/e2e/9-parent-view.png", fullPage: true });
 const parentText = await d1.evaluate(() => document.getElementById("aiCheckIns").innerText);
 check("Parent sees the result, report, each question and the wellbeing note", parentText.includes("Level B (about age 6-7)") && parentText.includes("Quick number facts") && parentText.includes("answered hint") && parentText.includes("Said they felt upset"));
+check("Parent sees it waiting for the teacher, with no approve button or mark choices", parentText.includes("Waiting for the teacher's review") && !(await d1.$('[data-checkin="' + checkInId + '"] select')) && !parentText.includes("Approve result"));
 check("The old manual assessment form is gone from view", await d1.evaluate(() => document.getElementById("manualAssessmentCard").offsetParent === null && document.getElementById("selfAssessmentCard").offsetParent === null));
-await d1.select('[data-checkin="' + checkInId + '"] select[data-n="4"]', "correct");
-await d1.evaluate(id => [...document.querySelectorAll('[data-checkin="' + id + '"] button')].find(b => b.textContent === "Approve result").click(), checkInId);
-await sleep(3000);
-const rec = JSON.parse(await pg("select json_build_object('by',assessed_by,'score',score,'type',assessment_type,'ref',client_ref,'conf',confidence,'notes',teacher_notes)::text from public.assessment_records where ai_assessment_id='" + checkInId + "'"));
-check("Approving saves it as an assessment record, with the parent's changed mark", rec.by === aId && rec.type === "AI baseline check-in" && Number(rec.score) === 67 && /4 ✓, 0 S, 2 ✗/.test(rec.notes) && Boolean(rec.ref), JSON.stringify(rec));
-check("The check-in remembers the AI's own mark and that the parent changed it", (await pg("select (items->3->>'ai_mark') || '|' || (result->>'marksChangedByParent') || '|' || status from public.ai_assessments where id='" + checkInId + "'")) === "supported|1|approved");
 r = await api("/" + checkInId + "/review", tokenA, { action: "approve" });
+check("A parent who is not the teacher cannot approve (403)", r.status === 403, String(r.status));
+
+// The teacher signs in on the teacher page, changes one mark and approves
+const tId = await mkUser("teacher@example.com");
+await pg("insert into public.profiles(id,display_name,role,organisation_id) select '" + tId + "','Ms Teacher','teacher',organisation_id from public.family_groups where name='Family A'");
+await pg("insert into public.teacher_assignments(teacher_profile_id,student_id) values ('" + tId + "','" + anamta + "')");
+const d6 = await newDevice();
+await d6.goto(APP);
+await signIn(d6, "teacher@example.com");
+await d6.waitForFunction(() => location.pathname === "/teacher.html", { timeout: 15000 });
+check("A teacher signing in on the parent dashboard is sent to the teacher page", (await pg("select count(*) from public.family_groups")) === "2");
+await d6.waitForSelector('[data-checkin="' + checkInId + '"] select[data-n="4"]', { timeout: 15000 });
+await d6.screenshot({ path: "/tmp/e2e/10-teacher-review.png", fullPage: true });
+const teacherText = await d6.evaluate(() => document.getElementById("reviewView").innerText);
+check("Teacher sees only her assigned learner's check-ins", teacherText.includes("Anamta · Mathematics") && !teacherText.includes("Mayeda") && !teacherText.includes("Hoorab"));
+await d6.select('[data-checkin="' + checkInId + '"] select[data-n="4"]', "correct");
+await d6.evaluate(id => [...document.querySelectorAll('[data-checkin="' + id + '"] button')].find(b => b.textContent === "Approve result").click(), checkInId);
+await d6.waitForFunction(id => document.querySelector('[data-checkin="' + id + '"]')?.innerText.includes("Approved by the teacher"), { timeout: 15000 }, checkInId);
+const rec = JSON.parse(await pg("select json_build_object('by',assessed_by,'score',score,'type',assessment_type,'ref',client_ref,'conf',confidence,'notes',teacher_notes)::text from public.assessment_records where ai_assessment_id='" + checkInId + "'"));
+check("Teacher's approval saves it as an assessment record, with her changed mark", rec.by === tId && rec.type === "AI baseline check-in" && Number(rec.score) === 67 && /4 ✓, 0 S, 2 ✗/.test(rec.notes) && Boolean(rec.ref), JSON.stringify(rec));
+check("The check-in remembers the AI's own mark and that the teacher changed it", (await pg("select (items->3->>'ai_mark') || '|' || (result->>'marksChangedByTeacher') || '|' || status from public.ai_assessments where id='" + checkInId + "'")) === "supported|1|approved");
+const tTok = (await createClient(URL_SB, ANON, { auth: { persistSession: false } }).auth.signInWithPassword({ email: "teacher@example.com", password: "Test-pass-123" })).data.session.access_token;
+r = await api("/" + checkInId + "/review", tTok, { action: "approve" });
 check("A result can be approved only once (409)", r.status === 409, String(r.status));
+r = await api("/" + rd.id + "/review", tTok, { action: "approve" });
+const rSeen = await api("/" + rd.id + "/review", tTok, { action: "discard" });
+check("A check-in with no answers cannot be approved, only marked as seen", r.status === 400 && rSeen.status === 200, r.status + "," + rSeen.status);
+r = await api("/learners/" + anamta + "/birth-date", tTok, { date_of_birth: "2019-06-02" });
+check("A teacher cannot change a learner's birth date (403)", r.status === 403, String(r.status));
+await d6.click("#teacherSignOut");
+await d6.waitForSelector("#teacherEmail", { visible: true, timeout: 15000 });
+await d6.type("#teacherEmail", "teacher@example.com");
+await d6.type("#teacherPassword", "Test-pass-123");
+await d6.click("#teacherSignIn");
+await d6.waitForFunction(() => !document.getElementById("reviewView").hidden && document.getElementById("aiCheckIns")?.innerText.includes("Approved by the teacher"), { timeout: 15000 });
+check("Teacher can sign out and sign in again on the teacher page", true);
+
+// A parent assigned as their own child's teacher (Razwan, until a teacher joins) approves on the dashboard
+await pg("insert into public.teacher_assignments(teacher_profile_id,student_id) values ('" + aId + "','" + anamta + "')");
+r = await api("/start", kidTok, { subject: "logic" });
+const lg = await r.json();
+for (const a of ["nope", "nope", "nope", "nope"]) r = await api("/" + lg.id + "/answer", kidTok, { answer: a });
+check("A check-in that finds no secure level ends by itself", (await r.json()).done === true);
+await d1.evaluate(() => window.ZivoraAiReview.load());
+await d1.waitForSelector('[data-checkin="' + lg.id + '"] select[data-n="1"]', { timeout: 15000 });
+await d1.evaluate(id => [...document.querySelectorAll('[data-checkin="' + id + '"] button')].find(b => b.textContent === "Approve result").click(), lg.id);
+await sleep(3000);
+check("Parent assigned as teacher approves on the dashboard", (await pg("select assessed_by from public.assessment_records where ai_assessment_id='" + lg.id + "'")) === aId);
 await sleep(4000);
-check("The approved result appears in the dashboard's assessment list", ((await local(d1))["zivora-assessments"] || "").includes("AI baseline check-in"));
+check("Approved results appear in the dashboard's assessment list", ((await local(d1))["zivora-assessments"] || "").includes("AI baseline check-in"));
 const { data: kA2 } = await kid.from("assessment_records").select("id");
 check("The child still reads no assessment records", kA2.length === 0);
 

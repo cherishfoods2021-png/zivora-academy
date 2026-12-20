@@ -74,7 +74,7 @@ test("an approved result becomes a dashboard-shaped assessment record", () => {
   assert.equal(rec.score, 67);
   assert.match(rec.topic, /secure at Level B/);
   assert.match(rec.teacher_notes, /Strengths: Quick with number bonds/);
-  assert.match(rec.teacher_notes, /Parent note: Seemed tired/);
+  assert.match(rec.teacher_notes, /Teacher note: Seemed tired/);
   assert.equal(rec.responses.items.length, 3);
 });
 
