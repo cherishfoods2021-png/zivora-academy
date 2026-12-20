@@ -1,0 +1,223 @@
+// Learning pathways (syllabi), lesson plans and progress reports. The AI
+// drafts each one from the learner's recorded evidence, on a parent's or the
+// learner's teacher's request. A pathway becomes the active programme only when
+// a parent or the teacher approves it; earlier versions are kept.
+// Only this server writes these tables (service_role key).
+import express from "express";
+import rateLimit from "express-rate-limit";
+import {
+  PLAN_SUBJECTS, PATHWAY_SCHEMA, cleanPathwayRequest, pathwayInstructions, pathwayInput,
+  LESSON_SCHEMA, lessonInstructions, lessonInput, nextUnit, cleanDelivery,
+  REPORT_SCHEMA, weekOf, reportFacts, reportInstructions, reportInput, learnerFacts
+} from "./plans-core.js";
+import { ageFrom, localDay } from "./assessment-core.js";
+import { skillsForAi } from "./mastery-core.js";
+
+const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const clip = (v, n) => String(v ?? "").slice(0, n);
+
+export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Karachi", now = () => new Date() }) {
+  const router = express.Router();
+  const aiLimit = rateLimit({ windowMs: 60_000, limit: 6, standardHeaders: "draft-7", legacyHeaders: false, keyGenerator: req => req.user?.id || "anonymous" });
+  const limit = rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false, keyGenerator: req => req.user?.id || "anonymous" });
+  const ready = (_req, res, next) => {
+    if (!adminClient) return res.status(503).json({ error: "Plans are not set up on this server yet." });
+    if (!ai) return res.status(503).json({ error: "The AI service is not set up on this server yet." });
+    next();
+  };
+  const needServer = (_req, res, next) => (adminClient ? next() : res.status(503).json({ error: "Plans are not set up on this server yet." }));
+
+  // A parent in the learner's family, the learner's teacher, or an admin.
+  async function adultFor(req, res, studentId) {
+    if (!isUuid(studentId)) { res.status(400).json({ error: "Choose a learner." }); return false; }
+    const [g, t, a] = await Promise.all([
+      req.userDb.rpc("zivora_is_guardian_of", { target_student: studentId }),
+      req.userDb.rpc("zivora_is_teacher_of", { target_student: studentId }),
+      req.userDb.rpc("zivora_is_admin")
+    ]);
+    if (g.data === true || t.data === true || a.data === true) return true;
+    res.status(403).json({ error: "Only this learner's parent or teacher can do that." });
+    return false;
+  }
+  async function student(id) {
+    const { data } = await adminClient.from("students").select("id,display_name,date_of_birth,learning_notes").eq("id", id).maybeSingle();
+    return data;
+  }
+  const today = () => localDay(now(), timeZone);
+
+  // ---------- reading (Row Level Security decides who sees what) ----------
+
+  router.get("/review", requireUser, async (req, res) => {
+    const [p, l, r, s] = await Promise.all([
+      req.userDb.from("pathway_versions").select("id,student_id,subject,version,status,content,request,change_reason,evidence_used,reviewed_at,review_note,created_at").order("created_at", { ascending: false }).limit(200),
+      req.userDb.from("lesson_plans").select("id,student_id,pathway_id,subject,unit,status,plan,delivery,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
+      req.userDb.from("progress_reports").select("id,student_id,kind,period_start,period_end,facts,content,created_at").order("created_at", { ascending: false }).limit(60),
+      req.userDb.from("students").select("id,display_name").order("created_at")
+    ]);
+    if (p.error || l.error || r.error) return res.status(400).json({ error: "Could not load plans." });
+    res.json({
+      ready: Boolean(adminClient && ai), subjects: PLAN_SUBJECTS, thisWeek: weekOf(today()),
+      learners: (s.data || []).map(x => ({ id: x.id, name: x.display_name })),
+      pathways: p.data, lessons: l.data, reports: r.data
+    });
+  });
+
+  // ---------- pathways ----------
+
+  router.post("/pathways", requireUser, ready, aiLimit, async (req, res) => {
+    const studentId = req.body?.student_id;
+    if (!(await adultFor(req, res, studentId))) return;
+    const request = cleanPathwayRequest(req.body);
+    if (request.error) return res.status(400).json({ error: request.error });
+    try {
+      const s = await student(studentId);
+      const [a, sp, ts, mr, prev, last] = await Promise.all([
+        adminClient.from("assessment_records").select("assessment_type,assessed_on,assessed_at,teacher_notes,confidence,extra").eq("student_id", studentId).eq("subject", request.subject).order("assessed_at", { ascending: false }).limit(5),
+        adminClient.from("skill_progress").select("skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review").eq("student_id", studentId).eq("subject", request.subject).limit(60),
+        adminClient.from("tutor_sessions").select("started_at,goal,summary").eq("student_id", studentId).eq("subject", request.subject).eq("status", "finished").order("started_at", { ascending: false }).limit(5),
+        adminClient.from("mastery_records").select("skill,status,evidence,observed_on").eq("student_id", studentId).eq("subject", request.subject).limit(20),
+        adminClient.from("pathway_versions").select("id,version,content").eq("student_id", studentId).eq("subject", request.subject).eq("status", "approved").maybeSingle(),
+        adminClient.from("pathway_versions").select("version").eq("student_id", studentId).eq("subject", request.subject).order("version", { ascending: false }).limit(1)
+      ]);
+      const evidence = {
+        assessments: (a.data || []).map(r => ({ date: r.assessed_on || clip(r.assessed_at, 10), type: clip(r.assessment_type, 80), support: r.confidence, notes: clip(r.teacher_notes, 1500), carry_on_from: r.extra?.resume_plan ? clip(r.extra.resume_plan, 500) : undefined })),
+        skills: (sp.data || []).map(x => ({ skill: x.skill, status: x.status, on_own: x.independent_count, with_help: x.supported_count, not_yet: x.not_yet_count, last_checked: x.last_checked })),
+        tutor_sessions: (ts.data || []).map(x => ({ date: clip(x.started_at, 10), goal: clip(x.goal, 200), worked_on: clip(x.summary?.worked_on, 300), independent: clip(x.summary?.independent, 300), with_help: clip(x.summary?.with_help, 300), misconceptions: clip(x.summary?.misconceptions, 300), next_step: clip(x.summary?.next_step, 300) })),
+        parent_skill_notes: (mr.data || []).map(x => ({ skill: clip(x.skill, 150), status: clip(x.status, 60), evidence: clip(x.evidence, 300), date: x.observed_on }))
+      };
+      const usage = {};
+      const content = await ai.generateJson({
+        instructions: pathwayInstructions(),
+        input: pathwayInput({ learner: learnerFacts(s, ageFrom(s?.date_of_birth, now())), request, evidence, previous: prev.data?.content || null }),
+        schemaName: "zivora_pathway", schema: PATHWAY_SCHEMA, maxOutputTokens: 6000, usage
+      });
+      const version = ((last.data || [])[0]?.version || 0) + 1;
+      const { data, error } = await adminClient.from("pathway_versions").insert({
+        student_id: studentId, subject: request.subject, version, status: "draft", content, request,
+        change_reason: request.change_reason || (prev.data ? "Revision" : "First version"),
+        evidence_used: { assessments: evidence.assessments.length, skills: evidence.skills.length, tutor_sessions: evidence.tutor_sessions.length, parent_skill_notes: evidence.parent_skill_notes.length, based_on_version: prev.data?.version || null },
+        requested_by: req.user.id, ai_model: clip(ai.model || ai.name, 100), usage
+      }).select("id,version,status").single();
+      if (error) throw error;
+      res.status(201).json(data);
+    } catch (e) {
+      console.error("Drafting a pathway failed:", e?.message || e);
+      res.status(500).json({ error: "Zivora couldn't draft the pathway. Please try again." });
+    }
+  });
+
+  // Approve (becomes the active programme; the previous one is kept as superseded) or reject a draft.
+  router.post("/pathways/:id/review", requireUser, needServer, limit, async (req, res) => {
+    if (!isUuid(req.params.id)) return res.status(404).json({ error: "Pathway not found." });
+    const { data: row } = await adminClient.from("pathway_versions").select("id,student_id,subject,status").eq("id", req.params.id).maybeSingle();
+    if (!row) return res.status(404).json({ error: "Pathway not found." });
+    if (!(await adultFor(req, res, row.student_id))) return;
+    if (row.status !== "draft") return res.status(409).json({ error: "Only a draft can be approved or rejected." });
+    const action = req.body?.action, note = clip(req.body?.note, 2000).trim() || null;
+    const stamp = { reviewed_by: req.user.id, reviewed_at: now().toISOString(), review_note: note };
+    if (action === "reject") {
+      await adminClient.from("pathway_versions").update({ status: "rejected", ...stamp }).eq("id", row.id).eq("status", "draft");
+      return res.json({ status: "rejected" });
+    }
+    if (action !== "approve") return res.status(400).json({ error: "Choose approve or reject." });
+    await adminClient.from("pathway_versions").update({ status: "superseded" }).eq("student_id", row.student_id).eq("subject", row.subject).eq("status", "approved");
+    const { data, error } = await adminClient.from("pathway_versions").update({ status: "approved", ...stamp }).eq("id", row.id).eq("status", "draft").select("id");
+    if (error || !data?.length) return res.status(409).json({ error: "This pathway was already reviewed." });
+    res.json({ status: "approved" });
+  });
+
+  // ---------- lessons ----------
+
+  router.post("/lessons", requireUser, ready, aiLimit, async (req, res) => {
+    const pathwayId = req.body?.pathway_id;
+    if (!isUuid(pathwayId)) return res.status(400).json({ error: "Choose an approved pathway." });
+    const { data: pathway } = await adminClient.from("pathway_versions").select("id,student_id,subject,status,content").eq("id", pathwayId).maybeSingle();
+    if (!pathway) return res.status(404).json({ error: "Pathway not found." });
+    if (!(await adultFor(req, res, pathway.student_id))) return;
+    if (pathway.status !== "approved") return res.status(409).json({ error: "Approve the pathway before planning lessons from it." });
+    try {
+      const s = await student(pathway.student_id);
+      const [lp, sp] = await Promise.all([
+        adminClient.from("lesson_plans").select("unit,status,plan,delivery,created_at").eq("pathway_id", pathway.id).order("created_at", { ascending: false }).limit(20),
+        adminClient.from("skill_progress").select("skill,status,next_review").eq("student_id", pathway.student_id).eq("subject", pathway.subject).limit(40)
+      ]);
+      const unit = nextUnit(pathway, lp.data || []);
+      if (!unit) return res.status(409).json({ error: "This pathway has no units to plan from." });
+      const usage = {};
+      const plan = await ai.generateJson({
+        instructions: lessonInstructions(),
+        input: lessonInput({
+          learner: learnerFacts(s, ageFrom(s?.date_of_birth, now())), pathway, unit,
+          skills: skillsForAi(sp.data || [], today()),
+          lastLessons: (lp.data || []).slice(0, 4).map(l => ({ unit: l.unit, status: l.status, objective: clip(l.plan?.objective, 200), taught: clip(l.delivery?.taught, 300), unfinished: clip(l.delivery?.unfinished, 300) }))
+        }),
+        schemaName: "zivora_lesson", schema: LESSON_SCHEMA, maxOutputTokens: 3000, usage
+      });
+      const { data, error } = await adminClient.from("lesson_plans").insert({
+        student_id: pathway.student_id, pathway_id: pathway.id, subject: pathway.subject, unit: clip(unit.title, 300),
+        plan, requested_by: req.user.id, ai_model: clip(ai.model || ai.name, 100), usage
+      }).select("id,unit,status").single();
+      if (error) throw error;
+      res.status(201).json(data);
+    } catch (e) {
+      console.error("Planning a lesson failed:", e?.message || e);
+      res.status(500).json({ error: "Zivora couldn't plan the lesson. Please try again." });
+    }
+  });
+
+  // What was actually taught (blueprint: never assume a planned lesson happened).
+  router.post("/lessons/:id/delivery", requireUser, needServer, limit, async (req, res) => {
+    if (!isUuid(req.params.id)) return res.status(404).json({ error: "Lesson not found." });
+    const { data: row } = await adminClient.from("lesson_plans").select("id,student_id").eq("id", req.params.id).maybeSingle();
+    if (!row) return res.status(404).json({ error: "Lesson not found." });
+    if (!(await adultFor(req, res, row.student_id))) return;
+    const d = cleanDelivery(req.body);
+    if (d.error) return res.status(400).json({ error: d.error });
+    const { error } = await adminClient.from("lesson_plans").update({
+      status: d.status, delivery: { taught: d.taught, unfinished: d.unfinished, notes: d.notes, recorded_by: req.user.id, at: now().toISOString() }
+    }).eq("id", row.id);
+    if (error) return res.status(500).json({ error: "Could not save. Please try again." });
+    res.json({ status: d.status });
+  });
+
+  // ---------- reports ----------
+
+  router.post("/reports", requireUser, ready, aiLimit, async (req, res) => {
+    const studentId = req.body?.student_id;
+    if (!(await adultFor(req, res, studentId))) return;
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(req.body?.week_of || "") ? req.body.week_of : today();
+    const { start, end } = weekOf(day);
+    try {
+      const s = await student(studentId);
+      // A day either side, then filtered by the family's local day.
+      const from = new Date(Date.parse(start + "T00:00:00Z") - 86_400_000).toISOString(), to = new Date(Date.parse(end + "T23:59:59Z") + 86_400_000).toISOString();
+      const [ts, ci, sp, rf, lp] = await Promise.all([
+        adminClient.from("tutor_sessions").select("subject,status,goal,summary,evidence,wellbeing_flag,started_at,finished_at,last_activity_at").eq("student_id", studentId).gte("started_at", from).lte("started_at", to).order("started_at").limit(100),
+        adminClient.from("ai_assessments").select("subject,status,result,wellbeing_flag,started_at,finished_at").eq("student_id", studentId).gte("started_at", from).lte("started_at", to).limit(50),
+        adminClient.from("skill_progress").select("subject,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review").eq("student_id", studentId).limit(200),
+        adminClient.from("learner_reflections").select("reflected_on,learned,challenge,feeling,created_at").eq("student_id", studentId).gte("reflected_on", start).lte("reflected_on", end).limit(30),
+        adminClient.from("lesson_plans").select("subject,unit,status,plan,delivery,created_at,updated_at").eq("student_id", studentId).gte("updated_at", from).limit(30)
+      ]);
+      const inWeek = t => { const d = localDay(t, timeZone); return d >= start && d <= end; };
+      const data = { tutorSessions: (ts.data || []).filter(x => inWeek(x.started_at)), checkIns: (ci.data || []).filter(x => inWeek(x.started_at)), skills: sp.data || [], reflections: rf.data || [], lessons: lp.data || [] };
+      const facts = reportFacts({ start, end, ...data, dayOf: t => localDay(t, timeZone) });
+      const usage = {};
+      const content = await ai.generateJson({
+        instructions: reportInstructions(),
+        input: reportInput({ learner: learnerFacts(s, ageFrom(s?.date_of_birth, now())), facts, ...data }),
+        schemaName: "zivora_progress_report", schema: REPORT_SCHEMA, maxOutputTokens: 4000, usage
+      });
+      const { data: saved, error } = await adminClient.from("progress_reports").insert({
+        student_id: studentId, kind: "weekly", period_start: start, period_end: end, facts, content,
+        requested_by: req.user.id, ai_model: clip(ai.model || ai.name, 100), usage
+      }).select("id,period_start,period_end").single();
+      if (error) throw error;
+      res.status(201).json(saved);
+    } catch (e) {
+      console.error("Writing a report failed:", e?.message || e);
+      res.status(500).json({ error: "Zivora couldn't write the report. Please try again." });
+    }
+  });
+
+  return router;
+}

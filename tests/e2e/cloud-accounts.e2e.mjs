@@ -50,6 +50,23 @@ http.createServer((req, res) => {
     } else if (name === "zivora_tutor_summary") {
       out = { worked_on: "Halves of small numbers", independent: "Half of 8", with_help: "Nothing yet", misconceptions: "None seen", engagement: "Focused",
         next_step: "Halves of 10 and 12", evidence_strength: "Two attempts; provisional", continuation_point: "Ask half of 12 fresh", for_child: "You found halves! Next time: bigger halves." };
+    } else if (name === "zivora_pathway") {
+      const inp = JSON.parse(q.input[0].content);
+      const v2 = Boolean(inp.previous_approved_pathway);
+      const unit = t => ({ title: t, weeks: 1, outcomes: [t + " on their own"], prerequisites: [], mastery_criteria: "Explains and applies " + t, teaching_methods: "Concrete objects", activities: ["Sharing sweets"], resources: [], assessment_evidence: "Tutor attempts", support_and_extension: "Smaller numbers / bigger numbers" });
+      out = { overview: v2 ? "Revised: more halves practice" : "Halves first, then addition to 20", long_term_outcomes: ["Secure halves"], term_goals: ["Halves of numbers to 20"],
+        units: [unit(v2 ? "Halves again" : "Halves of small numbers"), unit("Addition to 20")], weekly_rhythm: "Three 20-minute sessions", balance_check: "Includes a life-skills sharing task",
+        rationale: "Halves only right with help so far", changes_from_previous: v2 ? "Added more halves practice" : "First version.", evidence_used: "1 check-in, 3 tutor sessions (seen: " + inp.evidence.skills.map(s => s.skill).join("+") + ")", unknowns: "No independent evidence for halves yet" };
+    } else if (name === "zivora_lesson") {
+      const inp = JSON.parse(q.input[0].content);
+      out = { objective: "Find half of 10 and 12 on their own (" + inp.unit.title + ")", duration_minutes: 20, breaks: "Short movement break", starter_question: "What does half mean?", retrieval_practice: "Half of 8",
+        links_to_prior_learning: "Sharing", teaching_steps: ["Share 10 sweets", "Write it as half of 10 is 5"], guided_practice: "Half of 12 together",
+        independent_tasks: { support: "Half of 6 with objects", core: "Half of 14", extension: "Half of 30" }, exit_check: "Half of 16 alone", real_life_link: "Sharing snacks", resources: [], notes_for_adult: "" };
+    } else if (name === "zivora_progress_report") {
+      const inp = JSON.parse(q.input[0].content);
+      out = { summary: "A short week of halves practice (" + inp.facts.tutor.sessions + " tutor sessions)", facts_observed: ["Found half of 8 on her own"], strengths: ["Keeps trying"], difficulties: ["Half of 10"],
+        interpretations: ["Halves are emerging"], next_steps: ["Halves of 10 and 12"], how_parents_can_help: ["Share snacks in halves"], examples_of_work: ["'4' for half of 8"],
+        flags_for_attention: ["Said they felt upset in the tutor"], unknowns_and_missing_evidence: "No retention check yet", for_child: "You worked hard on halves!" };
     } else out = null;
     const text = out ? JSON.stringify(out) : "Let's think about it together.";
     res.writeHead(200, { "Content-Type": "application/json" });
@@ -459,6 +476,62 @@ const mT = await d1.evaluate(() => document.querySelector('[data-mastery-learner
 check("Parent sees each skill with its label, counts, recall check and the evidence behind it", mT.includes("Addition to 20") && mT.includes("missed recently") && mT.includes("Halves") && mT.includes("Practising") && /attempt\(s\)/.test(mT));
 const revB2 = await (await fetch(APP + "/api/mastery/review", { headers: { Authorization: "Bearer " + sB.access_token } })).json();
 check("Another family's parent sees none of Anamta's skills", revB2.skills.length === 0);
+
+// --- Pathways, lessons and reports
+const plApi = (path, token, body) => fetch(APP + "/api/plans" + path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: body ? JSON.stringify(body) : undefined });
+r = await plApi("/pathways", sB.access_token, { student_id: anamta, subject: "Mathematics" });
+check("Another family's parent cannot draft Anamta's pathway (403)", r.status === 403, String(r.status));
+r = await plApi("/pathways", kidTok, { student_id: anamta, subject: "Mathematics" });
+check("A child cannot draft a pathway (403)", r.status === 403, String(r.status));
+await d1.evaluate(() => show("pathway"));
+await d1.waitForSelector('[data-draft-for="Anamta"] select', { timeout: 15000 });
+await d1.select('[data-draft-for="Anamta"] select', "Mathematics");
+await d1.type('[data-draft-for="Anamta"] textarea', "Confident with halves");
+await d1.click('[data-draft-for="Anamta"] button[type=submit]');
+await d1.waitForFunction(() => document.querySelector('[data-pathways-learner="Anamta"]')?.innerText.includes("Draft, waiting for review"), { timeout: 20000 });
+const pv1 = JSON.parse(await pg("select json_build_object('id',id,'v',version,'status',status,'goals',request->>'goals','used',evidence_used)::text from public.pathway_versions where student_id='" + anamta + "'"));
+const pwSeen = aiSeen.filter(x => x.name === "zivora_pathway").at(-1);
+check("Parent drafts a pathway; the AI gets the learner's evidence and the blueprint rules", pv1.v === 1 && pv1.status === "draft" && pv1.goals === "Confident with halves" && pv1.used.skills === 2 && pv1.used.tutor_sessions >= 1
+  && /Never invent evidence/.test(pwSeen.instructions) && /Halves/.test(pwSeen.input[0].content), JSON.stringify(pv1));
+r = await plApi("/lessons", tokenA, { pathway_id: pv1.id });
+check("No lessons from a pathway that is not approved yet (409)", r.status === 409, String(r.status));
+await d1.evaluate(id => [...document.querySelectorAll('[data-pathway="' + id + '"] button')].find(b => b.textContent.startsWith("Approve")).click(), pv1.id);
+await d1.waitForFunction(id => document.querySelector('[data-pathway="' + id + '"]')?.innerText.includes("Active programme"), { timeout: 15000 }, pv1.id);
+check("Parent approves it as the active programme", (await pg("select status || '|' || (reviewed_by='" + aId + "') from public.pathway_versions where id='" + pv1.id + "'")) === "approved|true");
+await d1.evaluate(id => [...document.querySelectorAll('[data-pathway="' + id + '"] button')].find(b => b.textContent.startsWith("Plan next lesson")).click(), pv1.id);
+await d1.waitForSelector('[data-pathway="' + pv1.id + '"] [data-lesson]', { timeout: 20000 });
+const lessonId = await pg("select id from public.lesson_plans where pathway_id='" + pv1.id + "'");
+check("A lesson is planned from the approved pathway's first unit, with three levels of task", (await pg("select unit || '|' || (plan->'independent_tasks'->>'extension') from public.lesson_plans where id='" + lessonId + "'")) === "Halves of small numbers|Half of 30");
+await d1.evaluate(id => { const d = document.querySelector('[data-lesson="' + id + '"]'); d.open = true; const f = d.querySelector("form"); f.querySelector("select").value = "partly_delivered"; const [t, u] = f.querySelectorAll("textarea"); t.value = "Half of 10"; u.value = "Half of 12"; f.querySelector("button").click(); }, lessonId);
+await d1.waitForFunction(id => document.querySelector('[data-lesson="' + id + '"]')?.innerText.includes("Partly taught"), { timeout: 15000 }, lessonId);
+check("Parent records what was actually taught and what is unfinished", (await pg("select status || '|' || (delivery->>'unfinished') from public.lesson_plans where id='" + lessonId + "'")) === "partly_delivered|Half of 12");
+await d1.screenshot({ path: "/tmp/e2e/14-parent-pathway.png", fullPage: true });
+r = await tApi("/start", kidTok, { subject: "maths" });
+const tutorOpen = aiSeen.filter(x => x.name === "zivora_tutor_open").at(-1).instructions;
+check("The tutor teaches toward the approved pathway and the unfinished lesson", /"approved_programme":\{"unit":"Halves of small numbers"/.test(tutorOpen) && /"unfinished":"Half of 12"/.test(tutorOpen));
+await tApi("/" + (await r.json()).id + "/finish", kidTok, {});
+r = await plApi("/pathways", tTok2, { student_id: anamta, subject: "Mathematics", change_reason: "More practice needed" });
+const pv2 = await r.json();
+r = await plApi("/pathways/" + pv2.id + "/review", tTok2, { action: "approve" });
+check("The teacher drafts and approves version 2; version 1 is kept as an earlier version",
+  r.status === 200 && (await pg("select string_agg(version || ':' || status, ',' order by version) from public.pathway_versions where student_id='" + anamta + "'")) === "1:superseded,2:approved"
+  && /previous_approved_pathway":\{.*Halves first/.test(aiSeen.filter(x => x.name === "zivora_pathway").at(-1).input[0].content));
+r = await plApi("/pathways/" + pv2.id + "/review", tTok2, { action: "reject" });
+check("An approved pathway cannot be reviewed again (409)", r.status === 409, String(r.status));
+await d1.evaluate(() => show("reports"));
+await d1.waitForSelector("#progressReportsCard form button", { timeout: 15000 });
+await d1.evaluate(id => { const f = document.querySelector("#progressReportsCard form"); f.querySelector("select").value = id; f.querySelector("button").click(); }, anamta);
+await d1.waitForSelector("#progressReportsCard [data-report]", { timeout: 20000 });
+await d1.screenshot({ path: "/tmp/e2e/15-parent-report.png", fullPage: true });
+const rep = JSON.parse(await pg("select json_build_object('s',facts->'tutor'->>'sessions','a',facts->'tutor'->>'attempts','w',facts->'wellbeing_flags','sum',content->>'summary')::text from public.progress_reports where student_id='" + anamta + "'"));
+const repText = await d1.evaluate(() => document.getElementById("progressReportsCard").innerText);
+check("Parent writes a weekly report: the server counts the evidence, the AI writes it up with unknowns", Number(rep.s) >= 4 && Number(rep.a) === 2 && rep.w.includes("Said they felt upset in the tutor.") && repText.includes("Unknown or missing: No retention check yet") && repText.includes("How you can help at home"), JSON.stringify(rep));
+r = await plApi("/reports", sB.access_token, { student_id: anamta });
+const revPB = await (await plApi("/review", sB.access_token)).json();
+check("Another family can neither write nor read Anamta's reports and plans", r.status === 403 && revPB.reports.length === 0 && revPB.pathways.length === 0, String(r.status));
+const { data: kPw } = await kid.from("pathway_versions").select("id");
+const { data: kRp } = await kid.from("progress_reports").select("id");
+check("The child reads no pathways or reports directly", kPw.length === 0 && kRp.length === 0);
 check("The assigned teacher sees the learner's tutor sessions", revT.sessions.length === 3 && revT.sessions.every(x => x.student_id === anamta));
 
 // Parent's other device picks up the child's reflection

@@ -42,7 +42,7 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
 
   // Everything the tutor is allowed to know, read from this learner's records.
   async function contextFor(student, subject) {
-    const [a, m, s, p] = await Promise.all([
+    const [a, m, s, p, pw, lp] = await Promise.all([
       adminClient.from("assessment_records").select("assessment_type,assessed_on,assessed_at,teacher_notes,extra")
         .eq("student_id", student.id).eq("subject", subject).order("assessed_at", { ascending: false }).limit(3),
       adminClient.from("mastery_records").select("skill,status,observed_on")
@@ -50,12 +50,15 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
       adminClient.from("tutor_sessions").select("started_at,goal,summary,continuation_point")
         .eq("student_id", student.id).eq("subject", subject).eq("status", "finished").order("started_at", { ascending: false }).limit(3),
       adminClient.from("skill_progress").select("skill,status,next_review")
-        .eq("student_id", student.id).eq("subject", subject).order("last_checked", { ascending: false }).limit(40)
+        .eq("student_id", student.id).eq("subject", subject).order("last_checked", { ascending: false }).limit(40),
+      adminClient.from("pathway_versions").select("content").eq("student_id", student.id).eq("subject", subject).eq("status", "approved").maybeSingle(),
+      adminClient.from("lesson_plans").select("unit,status,plan,delivery").eq("student_id", student.id).eq("subject", subject).order("created_at", { ascending: false }).limit(1)
     ]);
     return tutorContext({
       student, age: ageFrom(student.date_of_birth, now()), subject,
       assessments: a.data || [], mastery: m.data || [], sessions: s.data || [],
-      tracked: p.data?.length ? skillsForAi(p.data, localDay(now(), timeZone)) : null
+      tracked: p.data?.length ? skillsForAi(p.data, localDay(now(), timeZone)) : null,
+      pathway: pw.data?.content || null, lesson: (lp.data || [])[0] || null
     });
   }
 

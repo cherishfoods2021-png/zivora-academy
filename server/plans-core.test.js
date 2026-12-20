@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { PATHWAY_SCHEMA, LESSON_SCHEMA, REPORT_SCHEMA, cleanPathwayRequest, weekOf, nextUnit, reportFacts, cleanDelivery, pathwayInstructions, reportInstructions } from "./plans-core.js";
+
+function strictEverywhere(s) {
+  if (s.type === "object") {
+    assert.equal(s.additionalProperties, false);
+    assert.deepEqual([...s.required].sort(), Object.keys(s.properties).sort());
+    Object.values(s.properties).forEach(strictEverywhere);
+  }
+  if (s.type === "array") strictEverywhere(s.items);
+}
+test("AI schemas are strict at every level", () => { for (const s of [PATHWAY_SCHEMA, LESSON_SCHEMA, REPORT_SCHEMA]) strictEverywhere(s); });
+
+test("pathway requests: known subject, sensible time and length", () => {
+  assert.ok(cleanPathwayRequest({ subject: "Cooking" }).error);
+  const r = cleanPathwayRequest({ subject: "Mathematics", weekly_minutes: 5, weeks: 99, goals: " fractions " });
+  assert.equal(r.weekly_minutes, null);
+  assert.equal(r.weeks, 16);
+  assert.equal(r.goals, "fractions");
+});
+
+test("weeks run Monday to Sunday", () => {
+  assert.deepEqual(weekOf("2026-12-20"), { start: "2026-12-14", end: "2026-12-20" });
+  assert.deepEqual(weekOf("2026-12-21"), { start: "2026-12-21", end: "2026-12-27" });
+});
+
+test("the next unit is the first one not yet taught enough", () => {
+  const p = { content: { units: [{ title: "A", weeks: 1 }, { title: "B", weeks: 2 }] } };
+  assert.equal(nextUnit(p, []).title, "A");
+  assert.equal(nextUnit(p, [{ unit: "A", status: "delivered" }, { unit: "A", status: "planned" }]).title, "A");
+  assert.equal(nextUnit(p, [{ unit: "A", status: "delivered" }, { unit: "A", status: "delivered" }]).title, "B");
+  assert.equal(nextUnit({ content: { units: [] } }, []), null);
+});
+
+test("lesson delivery must say whether it was taught", () => {
+  assert.ok(cleanDelivery({ status: "maybe" }).error);
+  assert.equal(cleanDelivery({ status: "partly_delivered", unfinished: " halves " }).unfinished, "halves");
+});
+
+test("report facts count only the week, and flag thin evidence", () => {
+  const f = reportFacts({
+    start: "2026-12-14", end: "2026-12-20",
+    tutorSessions: [
+      { subject: "Mathematics", started_at: "2026-12-15T10:00:00Z", finished_at: "2026-12-15T10:20:00Z", evidence: [{ result: "correct", support: "independent" }, { result: "correct", support: "hint" }] },
+      { subject: "English", started_at: "2026-12-01T10:00:00Z", evidence: [{ result: "correct", support: "independent" }], wellbeing_flag: "old" }
+    ],
+    checkIns: [{ subject: "Mathematics", status: "awaiting_review", started_at: "2026-12-16T09:00:00Z", finished_at: "2026-12-16T09:10:00Z", wellbeing_flag: "tired" }],
+    skills: [{ status: "Practising", last_checked: "2026-12-15", next_review: "2026-12-16" }, { status: "Nearly secure", last_checked: "2026-12-01", next_review: "2027-01-01" }]
+  });
+  assert.equal(f.tutor.sessions, 1);
+  assert.equal(f.tutor.minutes, 20);
+  assert.equal(f.tutor.right_on_own, 1);
+  assert.equal(f.tutor.right_with_help, 1);
+  assert.equal(f.check_ins.awaiting_review, 1);
+  assert.deepEqual(f.wellbeing_flags, ["tired"]);
+  assert.equal(f.skills.checked_this_period, 1);
+  assert.equal(f.skills.due_for_recall, 1);
+  assert.equal(f.evidence_is_thin, false);
+});
+
+test("instructions carry the blueprint rules", () => {
+  assert.match(pathwayInstructions(), /Never invent evidence/);
+  assert.match(pathwayInstructions(), /changes_from_previous/);
+  assert.match(reportInstructions(), /no comparison with siblings/);
+  assert.match(reportInstructions(), /unknowns_and_missing_evidence/);
+});
