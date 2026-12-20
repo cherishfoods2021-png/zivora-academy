@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   startLevel, ageFrom, nextStep, outcomes, summarise, recordFor, cleanAnswer, localDay, LIMITS,
-  assessorInstructions, turnInput, TURN_SCHEMA, addUsage
+  assessorInstructions, turnInput, TURN_SCHEMA, addUsage, priorContext, firstInput
 } from "./assessment-core.js";
 
 const it = (level, mark, n = 0) => ({ n, level, question: "q" + n, answers: ["a"], mark });
@@ -103,4 +103,24 @@ test("addUsage adds up OpenAI token counts and ignores bad values", () => {
   addUsage(total, undefined);
   addUsage(total, { input_tokens: -5, output_tokens: "x" });
   assert.deepEqual(total, { input: 2200, cached: 400, output: 550, reasoning: 120 });
+});
+
+test("priorContext passes earlier findings and a resume plan until a check-in has used it", () => {
+  const recs = [
+    { assessment_type: "Baseline diagnostic", assessed_on: "2026-12-20", teacher_notes: "Stopped at 126 ÷ 6", extra: { resume_plan: "Ask 126 ÷ 6, then a similar division" } },
+    { assessment_type: "Practice", assessed_at: "2026-12-01T10:00:00Z", teacher_notes: "x".repeat(3000), extra: {} }
+  ];
+  const ctx = priorContext(recs);
+  assert.equal(ctx.resume, "Ask 126 ÷ 6, then a similar division");
+  assert.equal(ctx.history.length, 2);
+  assert.equal(ctx.history[1].date, "2026-12-01");
+  assert.equal(ctx.history[1].notes.length, 1500);
+  assert.equal(priorContext(recs, { checkinSinceResume: true }).resume, null);
+  assert.equal(priorContext([]), null);
+  // An older record's plan is not used once a newer record exists.
+  assert.equal(priorContext([recs[1], recs[0]]).resume, null);
+  const first = firstInput("G", ctx)[0].content;
+  assert.match(first, /resume_plan/);
+  assert.match(first, /first step of resume_plan/);
+  assert.doesNotMatch(firstInput("G")[0].content, /resume/);
 });

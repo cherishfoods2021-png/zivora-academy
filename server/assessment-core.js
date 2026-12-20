@@ -228,6 +228,14 @@ How you mark (for the parent, never shown to the child):
 - In note, write one short line for the parent: what the child did and how
   (for example "counted on from 8", "guessed, could not explain").
 
+What you already know (if given):
+- earlier_findings are this child's latest assessment notes in this subject. Do
+  not spend questions on skills already shown independently; recheck skills the
+  child only managed after an explanation, with a fresh question.
+- resume_plan says where an unfinished assessment stopped. Follow its steps in
+  order for the first questions, then carry on normally at the given levels.
+- Never tell the child what they answered before or what the old answer was.
+
 Next question:
 - After marking, write the next question in next_question at the level you are
   given for that mark. If the given level is null the check-in is over: leave
@@ -237,7 +245,24 @@ Next question:
 `.trim();
 }
 
-export function turnInput({ items, level, transcript }) {
+// What Zivora already knows about this learner in this subject: their latest
+// assessment records (for example a baseline done before Zivora went live),
+// and, if the newest one says where to carry on, that resume plan. The plan
+// is used only until a check-in in this subject has started after it.
+export function priorContext(records, { checkinSinceResume = false } = {}) {
+  const recent = (records || []).slice(0, 3);
+  const history = recent.map(r => ({
+    date: r.assessed_on || String(r.assessed_at || "").slice(0, 10),
+    type: String(r.assessment_type || "").slice(0, 80),
+    from_ai_checkin: Boolean(r.ai_assessment_id),
+    notes: String(r.teacher_notes || "").slice(0, 1500)
+  }));
+  const plan = recent[0]?.extra?.resume_plan;
+  const resume = !checkinSinceResume && typeof plan === "string" && plan.trim() ? plan.trim().slice(0, 1500) : null;
+  return history.length || resume ? { history, resume } : null;
+}
+
+export function turnInput({ items, level, transcript, context = null }) {
   const current = items[items.length - 1];
   const nextLevels = outcomes(items, level);
   return [
@@ -249,15 +274,21 @@ export function turnInput({ items, level, transcript }) {
         your_probe: current.probe || null,
         earlier_questions: items.slice(0, -1).slice(-12).map(i => ({ level: i.level, question: i.question.slice(0, 300), mark: i.mark })),
         next_level_if_marked: nextLevels,
+        ...(context?.resume ? { resume_plan: context.resume } : {}),
+        ...(context?.history?.length ? { earlier_findings: context.history } : {}),
         conversation_so_far: transcript.slice(-8)
       })
     }
   ];
 }
 
-export function firstInput(level) {
-  return [{ role: "user", content: JSON.stringify({ start: true, first_question_level: level }) +
-    "\nGreet the child in one short sentence (say some questions will be easy and some tricky, and tricky is fine), then give the first question." }];
+export function firstInput(level, context = null) {
+  const start = { start: true, first_question_level: level };
+  if (context?.resume) start.resume_plan = context.resume;
+  if (context?.history?.length) start.earlier_findings = context.history;
+  return [{ role: "user", content: JSON.stringify(start) +
+    "\nGreet the child in one short sentence (say some questions will be easy and some tricky, and tricky is fine), then give the first question." +
+    (context?.resume ? " The first question must be the first step of resume_plan, asked fresh, without saying what the answer was before." : "") }];
 }
 
 export function reportInstructions(subjectKey, age) {
