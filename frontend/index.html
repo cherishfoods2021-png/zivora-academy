@@ -93,7 +93,7 @@
 </section>
 \n<section class="view" id="tutor">
  <div class="card">
-  <div class="sectionhead"><h2>Zivora AI Tutor</h2><span class="tagline">Version 16.0 · Adaptive AI tutor</span></div>
+  <div class="sectionhead"><h2>Zivora AI Tutor</h2><span class="tagline">Version 17.0 · Adaptive curriculum & mastery</span></div>
   <p class="empty">A friendly learning companion with a secure-backend connection point. The browser sends learning context to your own server; provider credentials must stay on that server, never inside this HTML file.</p>
   <div class="note" id="aiConnectionStatus" role="status">AI connection: checking configuration…</div>
   <details style="margin-top:10px"><summary style="cursor:pointer;font-weight:700;font-size:12px">Connection settings</summary>
@@ -254,6 +254,26 @@
   <h2 style="font-size:17px">What the engine needs next</h2>
   <div id="engineDataQuality"></div>
   <p class="note">This is a transparent, rule-based planning prototype. It does not independently diagnose a child, infer a learning disability, or replace parent/educator judgement. No live AI model or cloud service is connected.</p>
+ </div>
+
+ <div class="card section">
+  <div class="sectionhead"><h2>Adaptive curriculum & mastery map</h2><span class="tagline">Skill-by-skill progress</span></div>
+  <p class="empty">Track what each learner can do independently, what they are practising and what needs another explanation. Use evidence—not lesson completion—to decide whether a skill is secure.</p>
+  <div class="formgrid">
+   <div><label class="formlabel" for="currStudent">Learner</label><select class="field" id="currStudent"></select></div>
+   <div><label class="formlabel" for="currSubject">Subject</label><select class="field" id="currSubject"><option>Mathematics</option><option>English</option><option>Science</option><option>Logical Reasoning</option><option>Technology & Coding</option><option>Life Skills</option></select></div>
+   <div><label class="formlabel" for="currSkill">Skill / learning objective</label><input class="field" id="currSkill" placeholder="e.g. Equivalent fractions"></div>
+   <div><label class="formlabel" for="currStage">Current stage</label><select class="field" id="currStage"><option value="Not started">Not started</option><option value="Introducing">Introducing</option><option value="Practising">Practising</option><option value="Developing">Developing</option><option value="Secure">Secure</option><option value="Needs review">Needs review</option></select></div>
+   <div><label class="formlabel" for="currEvidence">Evidence / observation</label><input class="field" id="currEvidence" placeholder="What did the learner do independently?"></div>
+   <div><label class="formlabel" for="currReview">Next review date</label><input class="field" id="currReview" type="date"></div>
+  </div>
+  <div class="formactions"><button class="btn" onclick="saveCurriculumSkill()">Save skill progress</button><button class="btn light" onclick="suggestCurriculumNextStep()">Suggest next step</button></div>
+  <div id="currNextStep" class="note" style="margin-top:12px">Select a learner and save evidence to build an individual mastery map.</div>
+ </div>
+ <div class="card section">
+  <div class="sectionhead"><h2>Mastery overview</h2><span class="sub">Saved learning evidence</span></div>
+  <div id="currSummary" class="grid"></div>
+  <div id="currTable" class="tablewrap"></div>
  </div>
 </section>
 
@@ -1542,4 +1562,66 @@ function generateAssessmentInsight(){
  document.getElementById('insightOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · age ${s.age} · ${escapeHtml(subject)} · ${escapeHtml(topic)}</strong><br>Observed challenge: ${escapeHtml(challengeLabel)}</div>${history}<h3 style="font-size:14px">Try these follow-up questions</h3><ol>${bank[challenge].map(q=>`<li style="margin:9px 0">${escapeHtml(q)}</li>`).join('')}</ol><h3 style="font-size:14px">Suggested teaching response</h3><p>${escapeHtml(strategies[challenge])}</p><p class="note">Ask one question at a time. Give thinking time. The goal is to understand the learner’s reasoning, not to test speed or label ability.</p>`;
 }
 
+
+const CURRICULUM_KEY='zivora-curriculum-v17';
+function getCurriculumRows(){try{return JSON.parse(localStorage.getItem(CURRICULUM_KEY)||'[]')}catch(e){return []}}
+function initCurriculum(){
+ const sel=document.getElementById('currStudent');if(!sel)return;
+ sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)}</option>`).join('');
+ const old=document.getElementById('engineStudent');if(old&&old.value)sel.value=old.value;
+ renderCurriculum();
+}
+function saveCurriculumSkill(){
+ const student=learners[+(document.getElementById('currStudent').value||0)].name;
+ const subject=document.getElementById('currSubject').value;
+ const skill=document.getElementById('currSkill').value.trim();
+ if(!skill){alert('Please enter a skill or learning objective.');return;}
+ const rows=getCurriculumRows();
+ rows.unshift({id:Date.now(),student,subject,skill,stage:document.getElementById('currStage').value,
+ evidence:document.getElementById('currEvidence').value.trim(),
+ reviewDate:document.getElementById('currReview').value,date:new Date().toISOString().slice(0,10)});
+ localStorage.setItem(CURRICULUM_KEY,JSON.stringify(rows.slice(0,500)));
+ document.getElementById('currSkill').value='';document.getElementById('currEvidence').value='';
+ renderCurriculum();
+}
+function renderCurriculum(){
+ const s=learners[+(document.getElementById('currStudent')?.value||0)];if(!s)return;
+ const rows=getCurriculumRows().filter(x=>x.student===s.name);
+ const secure=rows.filter(x=>x.stage==='Secure').length;
+ const active=rows.filter(x=>['Introducing','Practising','Developing'].includes(x.stage)).length;
+ const due=rows.filter(x=>x.reviewDate&&x.reviewDate<=new Date().toISOString().slice(0,10)&&x.stage!=='Secure').length;
+ const summary=document.getElementById('currSummary');
+ if(summary)summary.innerHTML=[
+  ['Skills recorded',rows.length],['Secure',secure],['In progress',active],['Reviews due',due]
+ ].map(([label,value])=>`<div class="mini"><strong>${value}</strong><span>${label}</span></div>`).join('');
+ const table=document.getElementById('currTable');
+ if(table)table.innerHTML=rows.length?`<table><thead><tr><th>Subject</th><th>Skill</th><th>Stage</th><th>Evidence</th><th>Review</th><th>Action</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${escapeHtml(x.subject)}</td><td>${escapeHtml(x.skill)}</td><td>${escapeHtml(x.stage)}</td><td>${escapeHtml(x.evidence||'—')}</td><td>${escapeHtml(x.reviewDate||'Not set')}</td><td><button class="btn light" onclick="reviewCurriculumSkill(${x.id})">Review</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No skill records yet. Add the first learning objective above.</p>';
+}
+function reviewCurriculumSkill(id){
+ const row=getCurriculumRows().find(x=>x.id===id);if(!row)return;
+ document.getElementById('currStudent').value=learners.findIndex(s=>s.name===row.student);
+ document.getElementById('currSubject').value=row.subject;
+ document.getElementById('currSkill').value=row.skill;
+ document.getElementById('currStage').value=row.stage;
+ document.getElementById('currEvidence').value=row.evidence||'';
+ document.getElementById('currReview').value=row.reviewDate||'';
+ document.getElementById('currSkill').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function suggestCurriculumNextStep(){
+ const s=learners[+(document.getElementById('currStudent').value||0)].name;
+ const rows=getCurriculumRows().filter(x=>x.student===s);
+ const due=rows.find(x=>x.reviewDate&&x.reviewDate<=new Date().toISOString().slice(0,10)&&x.stage!=='Secure');
+ const developing=rows.find(x=>['Introducing','Practising','Developing','Needs review'].includes(x.stage));
+ const target=due||developing;
+ const box=document.getElementById('currNextStep');
+ if(!target){box.textContent=rows.length?'No review is currently due. Introduce a new, slightly more challenging skill and check prerequisite understanding.':'Start with a short baseline task, record what the learner can do independently, then choose one small next skill.';return;}
+ const advice=target.stage==='Needs review'?'Revisit the prerequisite with a concrete example, then ask the learner to explain it in their own words.':
+ target.stage==='Introducing'?'Use a real-life example and check understanding with one simple question.':
+ target.stage==='Practising'?'Model one example together, then give two varied examples with gradually less help.':
+ 'Ask the learner to solve a fresh example independently and explain their reasoning before marking the skill Secure.';
+ box.innerHTML=`<strong>Suggested next step: ${escapeHtml(target.skill)}</strong><br>${escapeHtml(target.subject)} · ${escapeHtml(target.stage)}<br>${advice}<br><small>Educator judgement is still required; this suggestion is rule-based, not an AI diagnosis.</small>`;
+}
+
+
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',initCurriculum);}else{initCurriculum();}
 </script>
