@@ -1,0 +1,314 @@
+// AI-run assessments. A child starts a check-in from their learner space; the
+// server keeps the session, asks the AI for each question and mark, and writes
+// the result. Children only ever get back the questions and friendly replies:
+// marks, levels and reports go to parents and teachers.
+//
+// Only this server writes check-ins and AI results (with the service_role key),
+// so a child cannot change their own marks.
+import express from "express";
+import rateLimit from "express-rate-limit";
+import {
+  SUBJECTS, LIMITS, MARKS, LEVELS, isMark, ageFrom, startLevel, nextStep, outcomes, summarise, levelLabel,
+  TURN_SCHEMA, FIRST_SCHEMA, REPORT_SCHEMA, assessorInstructions, turnInput, firstInput,
+  reportInstructions, reportInput, recordFor, cleanAnswer, localDay
+} from "./assessment-core.js";
+
+const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+const keyOf = name => Object.keys(SUBJECTS).find(k => SUBJECTS[k].name === name);
+const clip = (v, n) => String(v ?? "").slice(0, n);
+
+// For the child: their conversation only.
+const forChild = row => ({
+  id: row.id,
+  subject: row.subject,
+  done: row.status !== "in_progress",
+  messages: row.transcript.map(m => ({ from: m.role === "assistant" ? "zivora" : "me", text: m.text }))
+});
+
+export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Karachi", autoApprove = false, now = () => new Date() }) {
+  const router = express.Router();
+  const limit = rateLimit({
+    windowMs: 60_000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false,
+    keyGenerator: req => req.user?.id || "anonymous"
+  });
+  const ready = (_req, res, next) => {
+    if (!adminClient) return res.status(503).json({ error: "Check-ins are not set up on this server yet." });
+    if (!ai) return res.status(503).json({ error: "The AI service is not set up on this server yet." });
+    next();
+  };
+
+  // The signed-in user must be a learner (a child signed in as themselves).
+  async function learner(req, res, next) {
+    const { data, error } = await req.userDb.from("students")
+      .select("id,display_name,date_of_birth").eq("profile_id", req.user.id).maybeSingle();
+    if (error || !data) return res.status(403).json({ error: "Only a learner can take a check-in." });
+    req.student = data;
+    next();
+  }
+  async function guardianOf(req, res, studentId) {
+    const { data, error } = await req.userDb.rpc("zivora_is_guardian_of", { target_student: studentId });
+    if (error || data !== true) { res.status(403).json({ error: "Only a parent in this learner's family can do that." }); return false; }
+    return true;
+  }
+
+  async function loadSession(id) {
+    const { data } = await adminClient.from("ai_assessments").select("*").eq("id", id).maybeSingle();
+    return data;
+  }
+  // Saves only if nobody else changed the session meanwhile (two taps at once).
+  async function saveSession(row, changes) {
+    const { data, error } = await adminClient.from("ai_assessments").update(changes)
+      .eq("id", row.id).eq("ai_calls", row.ai_calls).eq("status", "in_progress").select("*");
+    if (error) throw error;
+    return data && data[0];
+  }
+
+  async function writeRecord(row, summary, reviewer, reviewNote) {
+    const rec = recordFor({ ...row, subjectKey: keyOf(row.subject) }, summary, reviewNote);
+    const { data, error } = await adminClient.from("assessment_records").insert({
+      student_id: row.student_id, ...rec,
+      assessed_on: localDay(row.finished_at || now(), timeZone),
+      client_ref: String(Date.now()),   // so the dashboard lists it like its own records
+      assessed_by: reviewer, ai_assessment_id: row.id
+    }).select("id").single();
+    if (error) throw error;
+    return data.id;
+  }
+
+  // Ends a check-in: marks, levels, and (with enough answers) the AI's report.
+  async function finish(row, reason, extra = {}) {
+    const items = extra.items ?? row.items;
+    const summary = summarise(items);
+    let report = null, calls = (extra.ai_calls ?? row.ai_calls);
+    if (summary.questions >= 3 && calls < LIMITS.maxAiCalls) {
+      try {
+        report = await ai.generateJson({
+          instructions: reportInstructions(keyOf(row.subject), row.age_used),
+          input: reportInput(items, summary), schemaName: "zivora_report", schema: REPORT_SCHEMA, maxOutputTokens: 1200
+        });
+        calls++;
+      } catch (e) { console.error("Assessment report failed:", e?.message || e); }
+    }
+    const changes = {
+      ...extra, items, ai_calls: calls, status: "awaiting_review", end_reason: clip(reason, 200),
+      finished_at: now().toISOString(), result: { summary, report }
+    };
+    const saved = await saveSession(row, changes);
+    if (saved && autoApprove) {
+      const recId = await writeRecord(saved, summary, null, "");
+      await adminClient.from("ai_assessments").update({ status: "approved", assessment_record_id: recId, reviewed_at: now().toISOString() }).eq("id", saved.id);
+    }
+    return saved;
+  }
+
+  const expired = row => now() - new Date(row.started_at) > LIMITS.maxMinutes * 60_000;
+
+  // ---------- learner ----------
+
+  // Which check-ins the child can start today. No results here.
+  router.get("/mine", requireUser, ready, learner, async (req, res) => {
+    const { data } = await adminClient.from("ai_assessments").select("subject,status,started_at")
+      .eq("student_id", req.student.id).order("started_at", { ascending: false }).limit(50);
+    const today = localDay(now(), timeZone);
+    res.json({
+      subjects: Object.entries(SUBJECTS).map(([key, s]) => {
+        const todays = (data || []).filter(r => r.subject === s.name && localDay(r.started_at, timeZone) === today);
+        const open = todays.find(r => r.status === "in_progress");
+        return { key, name: s.name, topic: s.topic, inProgress: Boolean(open), available: Boolean(open) || todays.length < LIMITS.perSubjectPerDay };
+      })
+    });
+  });
+
+  router.post("/start", requireUser, ready, limit, learner, async (req, res) => {
+    const key = typeof req.body?.subject === "string" ? req.body.subject : "";
+    const subject = SUBJECTS[key];
+    if (!subject) return res.status(400).json({ error: "Choose a subject." });
+    const today = localDay(now(), timeZone);
+    try {
+      const { data: rows } = await adminClient.from("ai_assessments").select("*")
+        .eq("student_id", req.student.id).eq("subject", subject.name).order("started_at", { ascending: false }).limit(20);
+      for (const open of (rows || []).filter(r => r.status === "in_progress")) {
+        if (localDay(open.started_at, timeZone) === today && !expired(open)) return res.json(forChild(open));
+        await finish(open, "left unfinished");   // an old one is closed with what it has
+      }
+      const todays = (rows || []).filter(r => localDay(r.started_at, timeZone) === today);
+      if (todays.length >= LIMITS.perSubjectPerDay) {
+        return res.status(429).json({ error: "You've done this check-in today. Come back tomorrow!" });
+      }
+      const age = ageFrom(req.student.date_of_birth, now());
+      const level = startLevel(age);
+      const first = await ai.generateJson({
+        instructions: assessorInstructions(key, age), input: firstInput(level),
+        schemaName: "zivora_first_question", schema: FIRST_SCHEMA, maxOutputTokens: 600
+      });
+      const question = clip(first.question, 2000).trim();
+      if (!question) throw new Error("No question came back.");
+      const transcript = [
+        ...(first.greeting ? [{ role: "assistant", text: clip(first.greeting, 600) }] : []),
+        { role: "assistant", text: question }
+      ];
+      const { data: created, error } = await adminClient.from("ai_assessments").insert({
+        student_id: req.student.id, subject: subject.name, age_used: age, start_level: level, current_level: level,
+        items: [{ n: 1, level, question, answers: [], mark: null }], transcript, ai_calls: 1, ai_model: clip(ai.model || ai.name, 100)
+      }).select("*").single();
+      if (error) {
+        if (error.code === "23505") return res.status(409).json({ error: "This check-in has already started. Please try again." });
+        throw error;
+      }
+      res.status(201).json(forChild(created));
+    } catch (e) {
+      console.error("Starting a check-in failed:", e?.message || e);
+      res.status(500).json({ error: "Zivora couldn't start the check-in. Please try again." });
+    }
+  });
+
+  router.post("/:id/answer", requireUser, ready, limit, learner, async (req, res) => {
+    if (!isUuid(req.params.id)) return res.status(404).json({ error: "Check-in not found." });
+    const a = cleanAnswer(req.body?.answer);
+    if (a.error) return res.status(400).json({ error: a.error });
+    const row = await loadSession(req.params.id);
+    if (!row || row.student_id !== req.student.id) return res.status(404).json({ error: "Check-in not found." });
+    if (row.status !== "in_progress") return res.status(409).json({ error: "This check-in is finished.", ...forChild(row) });
+
+    const items = row.items.map(i => ({ ...i, answers: [...(i.answers || [])] }));
+    const current = items[items.length - 1];
+    current.answers.push(a.answer);
+    const transcript = [...row.transcript, { role: "user", text: a.answer }];
+    try {
+      if (expired(row) || row.ai_calls >= LIMITS.maxAiCalls) {
+        const goodbye = "Thank you! That's all for today. You worked really hard.";
+        const saved = await finish(row, expired(row) ? "time limit reached" : "AI call limit reached",
+          { transcript: [...transcript, { role: "assistant", text: goodbye }] });
+        if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
+        return res.json({ reply: goodbye, question: "", done: true });
+      }
+      const turn = await ai.generateJson({
+        instructions: assessorInstructions(keyOf(row.subject), row.age_used),
+        input: turnInput({ items, level: row.current_level, transcript }),
+        schemaName: "zivora_turn", schema: TURN_SCHEMA
+      });
+      const calls = row.ai_calls + 1;
+      const reply = clip(turn.reply_to_child, 800).trim();
+
+      if (turn.action === "stop_wellbeing") {
+        const text = reply || "Let's stop here for today. Please talk to your parent about how you're feeling.";
+        const saved = await finish(row, "stopped for wellbeing", {
+          items, ai_calls: calls, wellbeing_flag: clip(turn.wellbeing_note || "The child seemed upset.", 2000),
+          transcript: [...transcript, { role: "assistant", text }]
+        });
+        if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
+        return res.json({ reply: text, question: "", done: true });
+      }
+
+      // One probe per question; after that the AI must mark it.
+      if (turn.action === "probe" && !current.probe && reply) {
+        current.probe = reply;
+        const saved = await saveSession(row, { items, ai_calls: calls, transcript: [...transcript, { role: "assistant", text: reply }] });
+        if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
+        return res.json({ reply: "", question: reply, done: false });
+      }
+
+      current.mark = isMark(turn.mark) ? turn.mark : "not_yet";
+      current.note = clip(turn.note, 500);
+      const step = nextStep(items, row.current_level);
+      const question = clip(turn.next_question, 2000).trim();
+      const said = [];
+      if (reply) said.push({ role: "assistant", text: reply });
+
+      if (step.done || !question) {
+        const saved = await finish(row, step.done ? step.reason : "no next question", { items, ai_calls: calls, transcript: [...transcript, ...said], current_level: row.current_level });
+        if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
+        return res.json({ reply: reply || "Thank you! That's all for today.", question: "", done: true });
+      }
+      items.push({ n: items.length + 1, level: step.level, question, answers: [], mark: null });
+      said.push({ role: "assistant", text: question });
+      const saved = await saveSession(row, { items, ai_calls: calls, current_level: step.level, transcript: [...transcript, ...said] });
+      if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
+      res.json({ reply, question, done: false });
+    } catch (e) {
+      console.error("Check-in answer failed:", e?.message || e);
+      res.status(500).json({ error: "Zivora had a problem. Please send your answer again." });
+    }
+  });
+
+  // ---------- parents and teachers ----------
+
+  // Check-ins of the learners this user may see (Row Level Security decides).
+  router.get("/review", requireUser, async (req, res) => {
+    const { data, error } = await req.userDb.from("ai_assessments")
+      .select("id,student_id,subject,status,age_used,start_level,items,ai_calls,end_reason,wellbeing_flag,result,started_at,finished_at,reviewed_at,review_note,assessment_record_id")
+      .order("started_at", { ascending: false }).limit(100);
+    if (error) return res.status(400).json({ error: "Could not load check-ins." });
+    const { data: students } = await req.userDb.from("students").select("id,display_name,date_of_birth,profile_id").order("created_at");
+    res.json({
+      ready: Boolean(adminClient && ai), autoApprove,
+      learners: (students || []).map(s => ({ id: s.id, name: s.display_name, date_of_birth: s.date_of_birth, hasLogin: Boolean(s.profile_id) })),
+      checkIns: data.map(r => ({ ...r, items: r.items.filter(i => isMark(i.mark)) }))
+    });
+  });
+
+  // Approve (optionally changing marks) or discard a finished check-in.
+  router.post("/:id/review", requireUser, limit, async (req, res) => {
+    if (!adminClient) return res.status(503).json({ error: "Check-ins are not set up on this server yet." });
+    if (!isUuid(req.params.id)) return res.status(404).json({ error: "Check-in not found." });
+    const row = await loadSession(req.params.id);
+    if (!row) return res.status(404).json({ error: "Check-in not found." });
+    if (!(await guardianOf(req, res, row.student_id))) return;
+    if (row.status !== "awaiting_review") return res.status(409).json({ error: "This check-in has already been reviewed or is not finished." });
+    const action = req.body?.action;
+    const note = clip(req.body?.note, 2000).trim();
+    if (action === "discard") {
+      await adminClient.from("ai_assessments").update({ status: "discarded", reviewed_by: req.user.id, reviewed_at: now().toISOString(), review_note: note || null })
+        .eq("id", row.id).eq("status", "awaiting_review");
+      return res.json({ status: "discarded" });
+    }
+    if (action !== "approve") return res.status(400).json({ error: "Choose approve or discard." });
+
+    const changed = req.body?.marks && typeof req.body.marks === "object" ? req.body.marks : {};
+    let edits = 0;
+    const items = row.items.map(i => {
+      const m = changed[String(i.n)];
+      if (isMark(i.mark) && isMark(m) && m !== i.mark) { edits++; return { ...i, mark: m, ai_mark: i.mark }; }
+      return i;
+    });
+    const summary = summarise(items);
+    if (!summary.questions) return res.status(400).json({ error: "No questions were answered, so there is nothing to approve. Mark it as seen instead." });
+    let report = row.result?.report || null;
+    if (edits && ai) {
+      try {
+        report = await ai.generateJson({
+          instructions: reportInstructions(keyOf(row.subject), row.age_used),
+          input: reportInput(items, summary), schemaName: "zivora_report", schema: REPORT_SCHEMA, maxOutputTokens: 1200
+        });
+      } catch (e) { console.error("Report rewrite failed:", e?.message || e); }
+    }
+    const { data: claimed } = await adminClient.from("ai_assessments")
+      .update({ status: "approved", items, result: { summary, report, marksChangedByParent: edits }, reviewed_by: req.user.id, reviewed_at: now().toISOString(), review_note: note || null })
+      .eq("id", row.id).eq("status", "awaiting_review").select("*");
+    if (!claimed?.length) return res.status(409).json({ error: "This check-in has already been reviewed." });
+    try {
+      const recId = await writeRecord(claimed[0], summary, req.user.id, note);
+      await adminClient.from("ai_assessments").update({ assessment_record_id: recId }).eq("id", row.id);
+      res.json({ status: "approved", assessment_record_id: recId, summary });
+    } catch (e) {
+      console.error("Saving the approved result failed:", e?.message || e);
+      await adminClient.from("ai_assessments").update({ status: "awaiting_review" }).eq("id", row.id);
+      res.status(500).json({ error: "Could not save the result. Please try again." });
+    }
+  });
+
+  // A parent sets a learner's birth date, which sets the starting level.
+  router.post("/learners/:studentId/birth-date", requireUser, limit, async (req, res) => {
+    if (!isUuid(req.params.studentId)) return res.status(400).json({ error: "Choose a learner." });
+    if (!(await guardianOf(req, res, req.params.studentId))) return;
+    const d = String(req.body?.date_of_birth || "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || ageFrom(d, now()) == null) return res.status(400).json({ error: "Enter a birth date for a child aged 3 to 19." });
+    const { error } = await req.userDb.from("students").update({ date_of_birth: d }).eq("id", req.params.studentId);
+    if (error) return res.status(400).json({ error: "Could not save the birth date." });
+    res.json({ date_of_birth: d, start_level: levelLabel(startLevel(ageFrom(d, now()))) });
+  });
+
+  return router;
+}
+
+export { LEVELS, MARKS };

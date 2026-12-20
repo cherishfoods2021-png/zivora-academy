@@ -10,6 +10,39 @@ const results = [];
 const check = (name, ok, extra = "") => { results.push([ok, name]); console.log((ok ? "PASS " : "FAIL ") + name + (extra ? "  " + extra : "")); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+// A stand-in for the OpenAI Responses API (start the server with
+// OPENAI_API_KEY=test OPENAI_BASE_URL=http://127.0.0.1:3998/v1). It marks
+// "15" as right, "hint" as right with a hint, anything else as not yet;
+// "probe-me" makes it ask "How did you work that out?", "upset" stops.
+const http = await import("node:http");
+const aiSeen = [];
+http.createServer((req, res) => {
+  let body = "";
+  req.on("data", c => body += c);
+  req.on("end", () => {
+    const q = JSON.parse(body || "{}");
+    const name = q.text?.format?.name;
+    aiSeen.push({ name, instructions: q.instructions, input: q.input });
+    let out;
+    if (name === "zivora_first_question") out = { greeting: "Hi! Some questions are easy and some are tricky.", question: "What is 8 + 7?" };
+    else if (name === "zivora_report") out = { current_level: "Secure at Level B", strengths: "Quick number facts", weaknesses: "Two-step problems", knowledge_gaps: "Place value to 100", independent_learning: "Mostly independent", recommended_start: "Level B", targets: "Number bonds to 20; tens and ones" };
+    else if (name === "zivora_turn") {
+      const t = JSON.parse(q.input[0].content);
+      const a = t.child_answers[t.child_answers.length - 1];
+      if (/upset/.test(a)) out = { action: "stop_wellbeing", mark: "none", note: "", reply_to_child: "Let's stop. Please talk to your parent.", next_question: "", wellbeing_note: "Said they felt upset." };
+      else if (a === "probe-me" && !t.current_question.already_probed) out = { action: "probe", mark: "none", note: "", reply_to_child: "How did you work that out?", next_question: "", wellbeing_note: "" };
+      else {
+        const mark = a === "15" ? "correct" : a === "hint" ? "supported" : "not_yet";
+        const lvl = t.next_level_if_marked[mark];
+        out = { action: "mark", mark, note: "answered " + a, reply_to_child: "Thanks for trying!", next_question: lvl ? `A level ${lvl} question` : "", wellbeing_note: "" };
+      }
+    } else out = null;
+    const text = out ? JSON.stringify(out) : "Let's think about it together.";
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ id: "resp_1", object: "response", created_at: 1, status: "completed", model: "fake", output: [{ type: "message", id: "m1", status: "completed", role: "assistant", content: [{ type: "output_text", text, annotations: [] }] }] }));
+  });
+}).listen(3998);
+
 async function mkUser(email) {
   const { data, error } = await admin.auth.admin.createUser({ email, password: "Test-pass-123", email_confirm: true });
   if (error) throw error;
@@ -159,7 +192,7 @@ check("Uninvited account cannot create a family", (await pg("select count(*) fro
 // --- Tutor with a family account
 const { data: sa2 } = await userA.auth.signInWithPassword({ email: "parent.a@example.com", password: "Test-pass-123" });
 r = await fetch(APP + "/api/tutor", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + sa2.session.access_token }, body: JSON.stringify({ message: "hi" }) });
-check("Tutor accepts a family account (503 here only because no OpenAI key is set)", r.status === 503, String(r.status));
+check("Tutor answers a family account (stand-in AI)", r.status === 200, String(r.status));
 
 // --- Learner logins: Parent A makes a login for Anamta in the dashboard
 const tokenA = sa2.session.access_token;
@@ -195,7 +228,7 @@ await d5.waitForFunction(() => document.getElementById("hello")?.textContent ===
 await d5.waitForFunction(() => !document.getElementById("reflectionList").textContent.includes("load"), { timeout: 15000 }).catch(() => {});
 await sleep(1000);
 const kidText = await d5.evaluate(() => document.getElementById("spaceView").innerText);
-check("Learner sees her own reflection and check-in", kidText.includes("Plants need light") && kidText.includes("English"));
+check("Learner sees her own reflection, and no assessment records", kidText.includes("Plants need light") && !kidText.includes("added after sign-in") && !(await d5.$("#assessmentList")));
 check("Learner sees nothing of her siblings' records", !kidText.includes("Long division") && !kidText.includes("from V24") && !kidText.includes("Mayeda") && !kidText.includes("Hoorab"));
 await d5.type("#refLearned", "Fractions are parts of a whole");
 await d5.type("#refChallenge", "Adding them");
@@ -212,7 +245,7 @@ const { data: kApp } = await kid.from("family_app_state").select("key");
 const { data: kKids } = await kid.from("students").select("display_name");
 const { data: kA } = await kid.from("assessment_records").select("student_id");
 const { data: kM } = await kid.from("mastery_records").select("id");
-check("Through the database the learner reads only her own rows", kApp.length === 0 && kKids.map(k => k.display_name).join() === "Anamta" && kM.length === 0 && kA.length === 1 && kA[0].student_id === anamta);
+check("Through the database the learner reads only her own rows, and no assessments", kApp.length === 0 && kKids.map(k => k.display_name).join() === "Anamta" && kM.length === 0 && kA.length === 0);
 r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + kidToken }, body: JSON.stringify({ student_id: mayeda, username: "sneaky", password: "Kid-pass-7" }) });
 const r2 = await fetch(APP + "/api/learner-logins", { headers: { Authorization: "Bearer " + kidToken } });
 check("A learner cannot make or list logins (403)", r.status === 403 && r2.status === 403, r.status + "," + r2.status);
@@ -220,6 +253,82 @@ const { data: { session: sB } } = await userB.auth.getSession();
 const hoorab = await pg("select id from public.students where display_name='Hoorab'");
 r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + sB.access_token }, body: JSON.stringify({ student_id: hoorab, username: "hoorab-b", password: "Kid-pass-7" }) });
 check("Another family's parent cannot make a login for Family A's child (403)", r.status === 403 && (await pg("select count(*) from public.learner_logins")) === "1", String(r.status));
+
+// --- AI check-ins
+const api = (path, token, body) => fetch(APP + "/api/assessments" + path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: body ? JSON.stringify(body) : undefined });
+r = await api("/learners/" + anamta + "/birth-date", sB.access_token, { date_of_birth: "2019-06-01" });
+check("Another family's parent cannot set Anamta's birth date (403)", r.status === 403, String(r.status));
+r = await api("/learners/" + anamta + "/birth-date", tokenA, { date_of_birth: "2019-06-01" });
+check("Parent sets Anamta's birth date, which sets her starting level", r.status === 200 && (await pg("select date_of_birth from public.students where id='" + anamta + "'")) === "2019-06-01", String(r.status));
+r = await api("/start", tokenA, { subject: "maths" });
+check("A parent cannot take a check-in as a learner (403)", r.status === 403, String(r.status));
+
+await d5.reload();
+await d5.waitForSelector('#checkInSubjects button[data-subject="maths"]:not([disabled])', { timeout: 15000 });
+await d5.click('#checkInSubjects button[data-subject="maths"]');
+await d5.waitForFunction(() => document.querySelectorAll("#checkInMessages .bubble").length >= 2, { timeout: 15000 });
+async function answer(text) {
+  const n = await d5.evaluate(() => document.querySelectorAll("#checkInMessages .bubble").length);
+  await d5.type("#checkInAnswer", text);
+  await d5.click("#checkInSend");
+  await d5.waitForFunction(k => document.querySelectorAll("#checkInMessages .bubble").length > k + 1 || !document.getElementById("checkInDone").hidden, { timeout: 15000 }, n);
+  await sleep(150);
+}
+for (const a of ["15", "15", "15", "probe-me", "hint", "nope", "nope"]) await answer(a);
+await d5.waitForFunction(() => !document.getElementById("checkInDone").hidden, { timeout: 15000 });
+await d5.screenshot({ path: "/tmp/e2e/8-learner-check-in.png", fullPage: true });
+const chatText = await d5.evaluate(() => document.getElementById("checkInCard").innerText);
+check("Child takes a maths check-in that adapts (Level B, then C) and ends by itself", chatText.includes("A level C question") && chatText.includes("How did you work that out?") && chatText.includes("All done"));
+check("Child sees no marks, levels or scores in the check-in", !/✓|✗|correct|not_yet|supported|score|%|Level [A-H]\b/.test(chatText.replace("A level C question", "")));
+const ai1 = JSON.parse(await pg("select json_build_object('status',status,'level',start_level,'marks',(select json_agg(i->>'mark') from jsonb_array_elements(items) i),'calls',ai_calls,'report',result->'report'->>'strengths','secure',result->'summary'->>'secureLevel')::text from public.ai_assessments where student_id='" + anamta + "' and subject='Mathematics'"));
+check("The check-in is saved with every mark, waiting for the parent", ai1.status === "awaiting_review" && ai1.level === "B" && ai1.marks.join() === "correct,correct,correct,supported,not_yet,not_yet" && ai1.secure === "B" && ai1.report === "Quick number facts", JSON.stringify(ai1));
+check("Nothing is counted as an assessment before the parent approves", (await pg("select count(*) from public.assessment_records where ai_assessment_id is not null")) === "0");
+check("The AI is told the child's age and never to reveal marks", aiSeen.some(x => x.name === "zivora_turn" && /Child's age: 7/.test(x.instructions) && /NEVER say or hint/.test(x.instructions)));
+
+const kidTok = (await kid.auth.signInWithPassword({ email: "anamta-a@learners.zivora.invalid", password: "Kid-pass-7" })).data.session.access_token;
+const mine = await (await api("/mine", kidTok)).json();
+check("Child's check-in list says what she can do today, with no results", mine.subjects.find(x => x.key === "maths").available === false && !JSON.stringify(mine).match(/mark|level|score|report/i), JSON.stringify(mine));
+r = await api("/start", kidTok, { subject: "maths" });
+check("One maths check-in per day (429 the second time)", r.status === 429, String(r.status));
+const checkInId = await pg("select id from public.ai_assessments where student_id='" + anamta + "' and subject='Mathematics'");
+r = await api("/" + checkInId + "/answer", kidTok, { answer: "15" });
+check("A finished check-in takes no more answers (409)", r.status === 409, String(r.status));
+const { data: kAi } = await kid.from("ai_assessments").select("id");
+const { error: kAiW } = await kid.from("ai_assessments").update({ status: "approved" }).eq("id", checkInId);
+check("Through the database the child can neither read nor change her check-ins", kAi.length === 0 && (await pg("select status from public.ai_assessments where id='" + checkInId + "'")) === "awaiting_review", String(kAiW?.message));
+r = await api("/" + checkInId + "/review", kidTok, { action: "approve" });
+const rB = await api("/" + checkInId + "/review", sB.access_token, { action: "approve" });
+check("Neither the child nor another family can approve it (403)", r.status === 403 && rB.status === 403, r.status + "," + rB.status);
+
+// Wellbeing stop
+r = await api("/start", kidTok, { subject: "reading" });
+const rd = await r.json();
+r = await api("/" + rd.id + "/answer", kidTok, { answer: "I feel upset" });
+const rdEnd = await r.json();
+check("If the child seems upset the check-in stops and the parent is told", rdEnd.done === true && (await pg("select status || '|' || wellbeing_flag from public.ai_assessments where id='" + rd.id + "'")) === "awaiting_review|Said they felt upset.");
+
+r = await api("/" + rd.id + "/review", tokenA, { action: "approve" });
+check("A check-in with no answers cannot be approved as an assessment (400)", r.status === 400, String(r.status));
+
+// Parent reviews on the dashboard: changes one mark, approves
+await d1.evaluate(() => show("assessments"));
+await d1.waitForSelector('[data-checkin="' + checkInId + '"] select[data-n="4"]', { timeout: 15000 });
+await d1.screenshot({ path: "/tmp/e2e/9-parent-review.png", fullPage: true });
+const parentText = await d1.evaluate(() => document.getElementById("aiCheckIns").innerText);
+check("Parent sees the result, report, each question and the wellbeing note", parentText.includes("Level B (about age 6-7)") && parentText.includes("Quick number facts") && parentText.includes("answered hint") && parentText.includes("Said they felt upset"));
+check("The old manual assessment form is gone from view", await d1.evaluate(() => document.getElementById("manualAssessmentCard").offsetParent === null && document.getElementById("selfAssessmentCard").offsetParent === null));
+await d1.select('[data-checkin="' + checkInId + '"] select[data-n="4"]', "correct");
+await d1.evaluate(id => [...document.querySelectorAll('[data-checkin="' + id + '"] button')].find(b => b.textContent === "Approve result").click(), checkInId);
+await sleep(3000);
+const rec = JSON.parse(await pg("select json_build_object('by',assessed_by,'score',score,'type',assessment_type,'ref',client_ref,'conf',confidence,'notes',teacher_notes)::text from public.assessment_records where ai_assessment_id='" + checkInId + "'"));
+check("Approving saves it as an assessment record, with the parent's changed mark", rec.by === aId && rec.type === "AI baseline check-in" && Number(rec.score) === 67 && /4 ✓, 0 S, 2 ✗/.test(rec.notes) && Boolean(rec.ref), JSON.stringify(rec));
+check("The check-in remembers the AI's own mark and that the parent changed it", (await pg("select (items->3->>'ai_mark') || '|' || (result->>'marksChangedByParent') || '|' || status from public.ai_assessments where id='" + checkInId + "'")) === "supported|1|approved");
+r = await api("/" + checkInId + "/review", tokenA, { action: "approve" });
+check("A result can be approved only once (409)", r.status === 409, String(r.status));
+await sleep(4000);
+check("The approved result appears in the dashboard's assessment list", ((await local(d1))["zivora-assessments"] || "").includes("AI baseline check-in"));
+const { data: kA2 } = await kid.from("assessment_records").select("id");
+check("The child still reads no assessment records", kA2.length === 0);
 
 // Parent's other device picks up the child's reflection
 await d2.reload();

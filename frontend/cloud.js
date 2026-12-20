@@ -479,6 +479,9 @@
     return plainFetch(input, init);
   };
 
+  // For ai-review.js: fetch the family's records again after a result is approved.
+  window.ZivoraCloud = { refresh: checkOtherDevices };
+
   function boot() {
     if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase || !core || !records) {
       setBadge("Local mode: records stay in this browser", "warn");

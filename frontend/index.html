@@ -91,7 +91,7 @@
  </div>
  <div class="note"><strong>Our principle:</strong> all children receive the same warm, friendly, encouraging tutor experience. Preferences help vary examples, activities and interaction. They are not permanent personality categories; children can change their answers whenever they like.</div>
 </section>
-\n<section class="view" id="tutor">
+<section class="view" id="tutor">
  <div class="card">
   <div class="sectionhead"><h2>Zivora AI Tutor</h2><span class="tagline">Version 19.0 · Integrated release candidate</span></div>
   <p class="empty">A friendly learning companion with a secure-backend connection point. The browser sends learning context to your own server; provider credentials must stay on that server, never inside this HTML file.</p>
@@ -160,7 +160,7 @@
  </div>
  <div class="note">Prototype limitation: this version can capture speech where supported and read text aloud. It does not yet send questions to an AI model, and it does not save voice recordings. Do not enter sensitive personal information.</div>
 </section>
-\n<section class="view" id="pathway">
+<section class="view" id="pathway">
  <div class="card">
   <div class="sectionhead"><h2>Personal learning pathway</h2><span class="tagline">Version 7.0 · Evidence-led next steps</span></div>
   <p class="empty">A simple planning assistant that uses practice results and recorded mastery evidence to suggest what to do next. It does not diagnose ability or replace educator judgement.</p>
@@ -180,8 +180,9 @@
  </div>
  <div class="note">Important: recommendations are rule-based. They are generated from records saved in this browser; learning recommendations remain rule-based; live AI requires a separately hosted secure backend. If there is no evidence for a subject, the dashboard will suggest a short baseline check rather than assuming a weakness.</div>
 </section>
-\n<section class="view" id="assessments">
-<section class="card" id="selfAssessmentCard" style="margin-bottom:14px">
+<section class="view" id="assessments">
+<!-- Replaced by AI check-ins (ai-review.js): every assessment is now run by the AI. Kept hidden so older records and code still work. -->
+<section class="card hidden" id="selfAssessmentCard" style="margin-bottom:14px">
   <div class="sectionhead"><h2>Student Assessment Room</h2><span class="tagline">Short, self-paced sessions</span></div>
   <p class="empty">A child can complete a short check independently. Progress is saved in this browser, so they can pause and resume. The parent assessment records below remain available for educator observations.</p>
   <div class="formgrid">
@@ -193,7 +194,7 @@
   <div id="selfAssessmentHistory" class="section hidden"></div>
   <div class="note">Prototype limitation: this is a shared-browser student mode, not a secure personal login. Separate accounts and cloud-saved progress will be added with the live backend.</div>
 </section>
-<div class="lower"><div class="card"><div class="sectionhead"><h2>Record an assessment</h2><span class="tagline">Parent / educator entry</span></div><p class="empty">Save a diagnostic result, practice check or mastery assessment. Use notes to capture what the child could do independently and where support was needed.</p><form id="assessmentForm"><div class="formgrid"><div><label class="formlabel">Student</label><select class="field" id="aStudent" required></select></div><div><label class="formlabel">Subject</label><select class="field" id="aSubject"><option>Mathematics</option><option>English</option><option>Science</option><option>Logical reasoning</option><option>Coding</option><option>Practical life skills</option></select></div><div><label class="formlabel">Assessment date</label><input class="field" id="aDate" type="date" required></div><div><label class="formlabel">Score (%) — optional</label><input class="field" id="aScore" type="number" min="0" max="100" placeholder="Leave blank if not scored"></div><div><label class="formlabel">Assessment type</label><select class="field" id="aType"><option>Baseline diagnostic</option><option>Practice check</option><option>Mastery check</option><option>Project / practical</option></select></div><div><label class="formlabel">Confidence</label><select class="field" id="aConfidence"><option>Not recorded</option><option>Independent</option><option>Mostly independent</option><option>Needed some support</option><option>Needed significant support</option></select></div></div><label class="formlabel">Skills tested / topic</label><input class="field" id="aTopic" placeholder="e.g. Fractions, reading inference, plant life cycles"><label class="formlabel">Observations and next steps</label><textarea class="field" id="aNotes" rows="3" placeholder="What went well? What needs more practice?"></textarea><div class="formactions"><button class="btn" type="submit">Save assessment</button><button class="btn ghost" type="reset">Clear form</button></div></form></div>
+<div class="lower"><div class="card hidden" id="manualAssessmentCard"><div class="sectionhead"><h2>Record an assessment</h2><span class="tagline">Parent / educator entry</span></div><p class="empty">Save a diagnostic result, practice check or mastery assessment. Use notes to capture what the child could do independently and where support was needed.</p><form id="assessmentForm"><div class="formgrid"><div><label class="formlabel">Student</label><select class="field" id="aStudent" required></select></div><div><label class="formlabel">Subject</label><select class="field" id="aSubject"><option>Mathematics</option><option>English</option><option>Science</option><option>Logical reasoning</option><option>Coding</option><option>Practical life skills</option></select></div><div><label class="formlabel">Assessment date</label><input class="field" id="aDate" type="date" required></div><div><label class="formlabel">Score (%) — optional</label><input class="field" id="aScore" type="number" min="0" max="100" placeholder="Leave blank if not scored"></div><div><label class="formlabel">Assessment type</label><select class="field" id="aType"><option>Baseline diagnostic</option><option>Practice check</option><option>Mastery check</option><option>Project / practical</option></select></div><div><label class="formlabel">Confidence</label><select class="field" id="aConfidence"><option>Not recorded</option><option>Independent</option><option>Mostly independent</option><option>Needed some support</option><option>Needed significant support</option></select></div></div><label class="formlabel">Skills tested / topic</label><input class="field" id="aTopic" placeholder="e.g. Fractions, reading inference, plant life cycles"><label class="formlabel">Observations and next steps</label><textarea class="field" id="aNotes" rows="3" placeholder="What went well? What needs more practice?"></textarea><div class="formactions"><button class="btn" type="submit">Save assessment</button><button class="btn ghost" type="reset">Clear form</button></div></form></div>
 <div class="card">
  <div class="sectionhead"><h2>Assessment Insight Lab</h2><span class="tagline">Turn observations into next questions</span></div>
  <p class="empty">Use this after a short assessment. Select the kind of difficulty you observed to prepare a focused follow-up, rather than relying on the total score alone.</p>
@@ -2172,3 +2173,4 @@ function showSelfAssessmentHistory(){
 <script src="sync-core.js"></script>
 <script src="records-core.js"></script>
 <script src="cloud.js"></script>
+<script src="ai-review.js"></script>

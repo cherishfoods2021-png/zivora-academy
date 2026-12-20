@@ -1,5 +1,6 @@
 // Zivora learner space: a child signs in with the username and password their
-// parent made, and sees only their own reflections, skills and check-ins.
+// parent made, sees their own reflections and skills, and takes check-ins
+// with the AI. Assessment results are for parents and are never shown here.
 // The database (Row Level Security) is what keeps siblings' and other families'
 // records out; this page only shows what the database returns.
 (function () {
@@ -47,7 +48,8 @@
 
   async function signOut() {
     await sb.auth.signOut();
-    student = null;
+    student = null; checkIn = null;
+    $("checkInChat").hidden = true; $("checkInPick").hidden = false;
     $("learnerUsername").value = "";
     show("signInView");
   }
@@ -131,21 +133,92 @@
     }));
   }
 
-  // Subject, what it was and when. Scores and parents' notes stay in the parent dashboard.
-  async function loadAssessments() {
-    const list = $("assessmentList");
-    const { data, error } = await sb.from("assessment_records")
-      .select("subject,topic,assessment_type,assessed_on,assessed_at").eq("student_id", student.id)
-      .order("assessed_at", { ascending: false }).limit(50);
-    if (error) return emptyLine(list, "Couldn't load your check-ins.");
-    if (!data.length) return emptyLine(list, "No check-ins yet.");
-    list.replaceChildren(...data.map(a => {
-      const item = el("div", "item");
-      item.append(el("div", null, [a.subject, a.topic].filter(Boolean).join(": ") || "Check-in"),
-        el("div", "when", [a.assessment_type, niceDate(a.assessed_on || (a.assessed_at || "").slice(0, 10))].filter(Boolean).join(" · ")));
-      return item;
-    }));
+  // ---------- check-ins with the AI ----------
+  // The server keeps the check-in and its marks; this page only ever gets the
+  // questions and friendly replies. Results go to parents, not here.
+  let checkIn = null;
+  async function api(method, path, body) {
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch("/api/assessments" + path, {
+      method,
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + (session ? session.access_token : "") },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(data.error || "Something went wrong. Please try again."); e.status = r.status; throw e; }
+    return data;
   }
+  function addBubble(from, text) {
+    if (!text) return;
+    $("checkInMessages").append(el("div", "bubble " + from, text));
+    $("checkInMessages").scrollTop = $("checkInMessages").scrollHeight;
+  }
+  function showPick() {
+    checkIn = null;
+    $("checkInChat").hidden = true;
+    $("checkInPick").hidden = false;
+    loadCheckIns();
+  }
+  function showChat(data) {
+    checkIn = data;
+    $("checkInPick").hidden = true;
+    $("checkInChat").hidden = false;
+    $("checkInMessages").replaceChildren();
+    for (const m of data.messages) addBubble(m.from, m.text);
+    setDone(data.done);
+  }
+  function setDone(done) {
+    $("checkInForm").hidden = done;
+    $("checkInDone").hidden = !done;
+    if (!done) $("checkInAnswer").focus();
+  }
+  async function loadCheckIns() {
+    const box = $("checkInSubjects"), msg = $("checkInMsg");
+    msg.textContent = "";
+    try {
+      const { subjects } = await api("GET", "/mine");
+      box.replaceChildren(...subjects.map(s => {
+        const b = el("button", null, s.name);
+        b.type = "button";
+        b.dataset.subject = s.key;
+        b.append(el("small", null, s.inProgress ? "Carry on where you stopped" : s.available ? s.topic : "Done for today. Come back tomorrow!"));
+        b.disabled = !s.available;
+        b.addEventListener("click", () => startCheckIn(s.key, b));
+        return b;
+      }));
+    } catch (e) {
+      box.replaceChildren(el("p", "muted", e.status === 503 ? "Check-ins aren't switched on yet." : "Check-ins couldn't load. Try again later."));
+    }
+  }
+  async function startCheckIn(key, button) {
+    const msg = $("checkInMsg");
+    msg.textContent = "";
+    button.disabled = true;
+    try { showChat(await api("POST", "/start", { subject: key })); }
+    catch (e) { msg.textContent = e.message; button.disabled = false; }
+  }
+  $("checkInForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const msg = $("checkInMsg"), btn = $("checkInSend"), box = $("checkInAnswer");
+    const answer = box.value.trim();
+    msg.textContent = "";
+    if (!answer || !checkIn) return;
+    btn.disabled = true;
+    addBubble("me", answer);
+    box.value = "";
+    try {
+      const r = await api("POST", "/" + checkIn.id + "/answer", { answer });
+      addBubble("zivora", r.reply);
+      addBubble("zivora", r.question);
+      setDone(r.done);
+    } catch (err) {
+      $("checkInMessages").lastChild?.remove();
+      box.value = answer;
+      msg.textContent = err.message;
+    } finally { btn.disabled = false; }
+  });
+  $("checkInPause").addEventListener("click", showPick);
+  $("checkInBack").addEventListener("click", showPick);
 
   // ---------- main flow ----------
   async function start() {
@@ -162,7 +235,7 @@
     student = mine[0];
     $("hello").textContent = `Hello, ${student.display_name}!`;
     show("spaceView");
-    await Promise.all([loadReflections(), loadMastery(), loadAssessments()]);
+    await Promise.all([loadReflections(), loadMastery(), loadCheckIns()]);
   }
 
   function boot() {

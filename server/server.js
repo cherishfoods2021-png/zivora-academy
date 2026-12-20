@@ -11,6 +11,8 @@ import OpenAI from "openai";
 import { createClient } from "@supabase/supabase-js";
 import { buildTutorInstructions, cleanTutorRequest } from "./tutor.js";
 import { learnerLoginRoutes } from "./learner-logins.js";
+import { assessmentRoutes } from "./assessments.js";
+import { providerFromEnv } from "./ai-provider.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -19,7 +21,9 @@ export function createApp(env = process.env, deps = {}) {
   const supabaseUrl = env.SUPABASE_URL || "";
   const anonKey = env.SUPABASE_ANON_KEY || "";
   const cloudConfigured = Boolean(supabaseUrl && anonKey);
-  const openai = deps.openai ?? (env.OPENAI_API_KEY ? new OpenAI({ apiKey: env.OPENAI_API_KEY }) : null);
+  const openai = deps.openai ?? (env.OPENAI_API_KEY ? new OpenAI({ apiKey: env.OPENAI_API_KEY, ...(env.OPENAI_BASE_URL ? { baseURL: env.OPENAI_BASE_URL } : {}) }) : null);
+  // The AI that runs check-ins. Swappable: see ai-provider.js.
+  const assessor = providerFromEnv(env, { aiProvider: deps.aiProvider, openai: deps.openai });
   const makeClient = deps.createClient ?? createClient;
   const authClient = cloudConfigured
     ? makeClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })
@@ -49,7 +53,8 @@ export function createApp(env = process.env, deps = {}) {
   app.use(express.json({ limit: "64kb" }));
 
   app.get("/health", (_req, res) => res.json({
-    status: "ok", service: "zivora", cloud: cloudConfigured, learnerLogins: Boolean(adminClient), ai: Boolean(openai)
+    status: "ok", service: "zivora", cloud: cloudConfigured, learnerLogins: Boolean(adminClient), ai: Boolean(openai),
+    checkIns: Boolean(adminClient && assessor)
   }));
 
   // Public browser settings. The anon key is designed to be public; Row Level
@@ -106,6 +111,12 @@ export function createApp(env = process.env, deps = {}) {
   });
 
   app.use("/api/learner-logins", learnerLoginRoutes({ requireUser, adminClient }));
+  app.use("/api/assessments", assessmentRoutes({
+    requireUser, adminClient, ai: assessor,
+    timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi",
+    autoApprove: env.ZIVORA_AI_AUTO_APPROVE === "true",
+    now: deps.now
+  }));
 
   // Structured records API from V23 (used as modules move off browser storage).
   app.get("/v1/me", requireUser, async (req, res) => {
