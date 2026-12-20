@@ -50,6 +50,8 @@ The check-in levels A-H are the ones the AI check-ins already use, so a check-in
 
 The ages are a starting guide only (blueprint 2 and Guidelines 6). A learner's stage in a strand comes from their evidence, never from their age, and a learner can be at Stage 1 in one strand and Stage 3 in another. Stages are not school grades and reports must not present them as grade levels (blueprint 12).
 
+A fifth stage, Secondary (about 13-15), is planned (section 10, question 1).
+
 # 4. Mastery of one objective
 
 Each objective has one of the five blueprint labels, worked out from recorded attempts by the rules already live in `server/mastery-core.js`:
@@ -121,7 +123,7 @@ Until the planned steps are live, the framework is the reference the AI instruct
 
 # 10. Open questions for Razwan
 
-1. **Beyond Stage 4.** Stage 4 reaches about age 13. Mayeda is 12, so a Stage 5 (about 13-15) will be needed within a year or so, sooner in any strand where she is ahead.
+1. **Beyond Stage 4.** *Decided (Razwan, 21 December 2026): add Stage 5, Secondary (about age 13-15, new check-in levels I-J), within the next few months, before Mayeda is secure at Stage 4 in any strand.* It will cover work such as algebra with equations, ratio and proportion, essay writing and planned scientific investigations. It is added by appending a fifth stage to every strand (existing ids do not change) and raising the framework to version 1.1.
 2. **Parent observations.** Accept the proposed rule in section 6, or let parent observations count fully toward *Mastered independently*?
 3. **Further subjects.** Urdu and Islamic studies are not among the seven. Should either become a framework subject, or stay outside it as separately identified learning?
 4. **Stage secure rule.** Is "all objectives at least Nearly secure and half Mastered independently" the right bar, or should every objective be Mastered independently before the next stage?
