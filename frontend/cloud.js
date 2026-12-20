@@ -62,7 +62,9 @@
     if (sb && familyId) {
       const out = el("button", { style: "border:0;background:none;color:#245b4b;text-decoration:underline;cursor:pointer;font:inherit;padding:0", text: "Sign out" });
       out.addEventListener("click", signOut);
-      badge.append(out);
+      const logins = el("button", { id: "zivoraLearnerLogins", style: "border:0;background:none;color:#245b4b;text-decoration:underline;cursor:pointer;font:inherit;padding:0", text: "Learner logins" });
+      logins.addEventListener("click", showLearnerLogins);
+      badge.append(logins, out);
     }
   }
 
@@ -87,7 +89,10 @@
       if (error) { msg.textContent = "Sign-in failed: " + error.message; return; }
       start();
     });
-    showOverlay("Parent sign-in", "Sign in to open your family's learning records.", [form]);
+    const learnerLink = el("p", { style: "color:#73817b;font-size:14px;margin:14px 0 0" }, [
+      "Learner? ", el("a", { href: "/learner.html", id: "zivoraLearnerLink", style: "color:#245b4b", text: "Go to your learning space" })
+    ]);
+    showOverlay("Parent sign-in", "Sign in to open your family's learning records.", [form, learnerLink]);
   }
 
   // ---------- family setup (first sign-in) ----------
@@ -128,6 +133,92 @@
       start();
     });
     showOverlay("Set up your family", "Add your children. Each one gets their own learning record. You can change this later.", [form]);
+  }
+
+  // ---------- learner logins (parents) ----------
+  // Parents make a username and password for each child. The server creates
+  // the sign-in account; children then sign in at /learner.html.
+  const WORDS = ["sunny", "tiger", "maple", "rocket", "panda", "river", "comet", "lemon", "otter", "cloud", "mango", "star", "zebra", "pebble", "falcon", "berry"];
+  function suggestPassword() {
+    const n = new Uint32Array(3);
+    crypto.getRandomValues(n);
+    return WORDS[n[0] % WORDS.length] + "-" + WORDS[n[1] % WORDS.length] + "-" + String(10 + (n[2] % 90));
+  }
+  async function api(method, path, body) {
+    const r = await fetch("/api/learner-logins" + path, {
+      method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+    return data;
+  }
+
+  async function showLearnerLogins(note) {
+    const list = el("div", { id: "zivoraLoginList" });
+    const msg = messageLine();
+    if (typeof note === "string") { msg.style.color = "#245b4b"; msg.textContent = note; }
+    const close = el("button", { type: "button", id: "zivoraLoginsClose", style: lightButtonStyle + ";margin-top:8px", text: "Close" });
+    close.addEventListener("click", hideOverlay);
+    showOverlay("Learner logins",
+      "Each child can sign in at " + location.origin + "/learner.html and see only their own records and reflections.",
+      [list, msg, close]);
+    let data;
+    try { data = await api("GET", ""); } catch (e) { msg.style.color = "#a33"; msg.textContent = e.message; return; }
+    if (!data.ready) { msg.style.color = "#a33"; msg.textContent = "Learner logins are not set up on this server yet (see docs/SETUP.md)."; }
+    for (const learner of data.learners) list.append(loginRow(learner, msg, data.ready));
+  }
+
+  function loginRow(learner, msg, ready) {
+    const row = el("div", { style: "border-top:1px solid #e5e9e2;padding:10px 0", "data-learner": learner.name });
+    const head = el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:8px" }, [
+      el("strong", { text: learner.name }),
+      el("span", { style: "color:#73817b;font-size:14px", text: learner.username ? "Username: " + learner.username : "No login yet" })
+    ]);
+    const actions = el("div", { style: "margin-top:6px;display:flex;gap:6px;flex-wrap:wrap" });
+    const form = el("form", { style: "display:none;margin-top:8px" });
+    row.append(head, actions, form);
+    const small = s => s + ";padding:7px 12px;font-size:14px";
+    const fail = e => { msg.style.color = "#a33"; msg.textContent = e.message; };
+
+    function openForm(withUsername, submitText, onSubmit) {
+      const user = el("input", { type: "text", "aria-label": "Username", placeholder: "Username", autocomplete: "off", style: inputStyle, value: learner.name.toLowerCase().replace(/[^a-z0-9.-]/g, "") });
+      const pass = el("input", { type: "text", "aria-label": "Password", placeholder: "Password (6+ characters)", autocomplete: "off", style: inputStyle, value: suggestPassword() });
+      const again = el("button", { type: "button", style: small(lightButtonStyle) + ";margin-right:6px", text: "Suggest another" });
+      again.addEventListener("click", () => { pass.value = suggestPassword(); });
+      const go = el("button", { type: "submit", style: small(buttonStyle), text: submitText });
+      form.replaceChildren(...(withUsername ? [user] : []), pass, again, go);
+      form.style.display = "block";
+      form.onsubmit = async e => {
+        e.preventDefault();
+        go.disabled = true;
+        try { await onSubmit(user.value.trim().toLowerCase(), pass.value); }
+        catch (err) { fail(err); go.disabled = false; }
+      };
+    }
+
+    if (!ready) return row;
+    if (!learner.username) {
+      const make = el("button", { type: "button", style: small(buttonStyle), text: "Create login" });
+      make.addEventListener("click", () => openForm(true, "Save login", async (username, password) => {
+        await api("POST", "", { student_id: learner.id, username, password });
+        showLearnerLogins(`${learner.name} can now sign in with username "${username}" and password "${password}". Write these down for them.`);
+      }));
+      actions.append(make);
+    } else {
+      const reset = el("button", { type: "button", style: small(lightButtonStyle), text: "New password" });
+      reset.addEventListener("click", () => openForm(false, "Save password", async (_u, password) => {
+        await api("POST", "/" + learner.id + "/password", { password });
+        showLearnerLogins(`${learner.name}'s new password is "${password}".`);
+      }));
+      const remove = el("button", { type: "button", style: small(lightButtonStyle) + ";color:#a33", text: "Remove login" });
+      remove.addEventListener("click", async () => {
+        if (!confirm(`Remove ${learner.name}'s login? Their records stay; they just can't sign in until you make a new login.`)) return;
+        try { await api("DELETE", "/" + learner.id); showLearnerLogins(`${learner.name}'s login was removed.`); }
+        catch (e) { fail(e); }
+      });
+      actions.append(reset, remove);
+    }
+    return row;
   }
 
   // ---------- data ----------
@@ -311,7 +402,13 @@
     const { data: membership, error } = await sb.from("family_members")
       .select("family_id").eq("profile_id", session.user.id).eq("member_role", "guardian").limit(1);
     if (error) return showSignIn("Could not load your account: " + error.message);
-    if (!membership.length) return showOnboarding();
+    if (!membership.length) {
+      // A child signed in here: their space is the learner page. Nothing from
+      // this device is uploaded or loaded for them.
+      const { data: self } = await sb.from("students").select("id").eq("profile_id", session.user.id).limit(1);
+      if (self && self.length) { location.replace("/learner.html"); return; }
+      return showOnboarding();
+    }
     familyId = membership[0].family_id;
 
     let cloud;

@@ -6,10 +6,10 @@ A personalised learning platform: a parent dashboard, learner spaces, assessment
 
 | Folder | What it is |
 |---|---|
-| `frontend/` | The dashboard (V22, built in ChatGPT) plus `cloud.js` for sign-in, family setup and cloud saving |
+| `frontend/` | The dashboard (V22, built in ChatGPT) plus `cloud.js` for sign-in, family setup, cloud saving and learner logins, and `learner.html` / `learner.js`, the children's own learning space |
 | `server/` | One Node.js service. It serves the dashboard, checks sign-ins and runs the AI tutor |
-| `database/migrations/` | Supabase database: `001` schema (V23), `002` security fixes, `003` invites, family setup and cloud records, `004` tables for assessments, mastery and reflections |
-| `database/tests/` | Row Level Security tests (17 checks for the V24 fixes, 42 with every migration) |
+| `database/migrations/` | Supabase database: `001` schema (V23), `002` security fixes, `003` invites, family setup and cloud records, `004` tables for assessments, mastery and reflections, `005` learner logins |
+| `database/tests/` | Row Level Security tests (17 checks for the V24 fixes, 65 with every migration) |
 | `tests/e2e/` | Browser test of the whole flow against a local Supabase |
 | `docs/` | Setup guide, development notes, guides and READMEs from earlier versions |
 
@@ -30,5 +30,7 @@ Go-live steps: [docs/SETUP.md](docs/SETUP.md). Running and testing locally: [doc
 - **Assessments, mastery observations and learner reflections** (V25) are saved one row per record in `assessment_records`, `mastery_records` and `learner_reflections`, each linked to one learner. Parents manage their children's records; an assigned teacher can read and add; a learner signed in as themselves can read their own and add their own reflections. Two devices adding records at the same time no longer overwrite each other.
 - The dashboard links a record to a learner by name. A record whose learner name is not in the family account stays in the family's shared records (not lost) until the names match.
 - Every other module is still stored as the dashboard's own record groups (one row per group). If two devices change the same group at the same moment, the later save wins. These move into tables one at a time.
-- There are no learner logins yet. The database rules for them are in place for the three tables above; the next step is the learner sign-in and a learner-only view.
+- **Learner logins** (V26): in the dashboard a parent opens **Learner logins** and makes a username and password for each child. The child signs in at `/learner.html` and sees only their own reflections and skills, and can add reflections, which appear in the parent dashboard. Children have no email address; their sign-in account is created by the server, and only a parent can change its password or remove it. Removing a login keeps the child's records.
+- **Assessments are hidden from children.** A learner's sign-in cannot read any assessment record, their own included (005 removes the read rule 002 gave them). Assessments are for parents, teachers and, later, the AI assessment agent.
+- A learner cannot edit or delete a reflection after saving it (a parent can, in the dashboard).
 - Some dashboard labels still say "saved in this browser" or "Local demo".

@@ -161,6 +161,91 @@ const { data: sa2 } = await userA.auth.signInWithPassword({ email: "parent.a@exa
 r = await fetch(APP + "/api/tutor", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + sa2.session.access_token }, body: JSON.stringify({ message: "hi" }) });
 check("Tutor accepts a family account (503 here only because no OpenAI key is set)", r.status === 503, String(r.status));
 
+// --- Learner logins: Parent A makes a login for Anamta in the dashboard
+const tokenA = sa2.session.access_token;
+await d1.click("#zivoraLearnerLogins");
+await d1.waitForSelector('[data-learner="Anamta"] button', { timeout: 15000 });
+await d1.evaluate(() => [...document.querySelectorAll('[data-learner="Anamta"] button')].find(b => b.textContent === "Create login").click());
+await d1.evaluate(() => {
+  const f = document.querySelector('[data-learner="Anamta"] form');
+  const [u, p] = f.querySelectorAll("input");
+  u.value = "anamta-a"; p.value = "Kid-pass-7";
+  f.querySelector("button[type=submit]").click();
+});
+await d1.waitForFunction(() => document.body.innerText.includes("can now sign in"), { timeout: 15000 });
+await d1.screenshot({ path: "/tmp/e2e/5-learner-logins.png" });
+const anamta = await pg("select id from public.students where display_name='Anamta'");
+const kidId = await pg("select profile_id from public.students where display_name='Anamta'");
+check("Parent creates a login for Anamta from the dashboard", (await pg("select username from public.learner_logins l join public.students s on s.id=l.student_id where s.display_name='Anamta'")) === "anamta-a"
+  && (await pg("select member_role from public.family_members where profile_id='" + kidId + "'")) === "student"
+  && (await pg("select role from public.profiles where id='" + kidId + "'")) === "student");
+await d1.click("#zivoraLoginsClose");
+r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokenA }, body: JSON.stringify({ student_id: await pg("select id from public.students where display_name='Hoorab'"), username: "anamta-a", password: "Kid-pass-7" }) });
+check("A username already in use is refused (409)", r.status === 409, String(r.status));
+
+// --- Anamta signs in on her own device
+const d5 = await newDevice();
+await d5.goto(APP + "/learner.html");
+await d5.waitForSelector("#learnerUsername", { visible: true, timeout: 15000 });
+await d5.screenshot({ path: "/tmp/e2e/6-learner-signin.png" });
+await d5.type("#learnerUsername", "Anamta-A");
+await d5.type("#learnerPassword", "Kid-pass-7");
+await d5.click("#learnerSignIn");
+await d5.waitForFunction(() => document.getElementById("hello")?.textContent === "Hello, Anamta!", { timeout: 15000 });
+await d5.waitForFunction(() => !document.getElementById("reflectionList").textContent.includes("load"), { timeout: 15000 }).catch(() => {});
+await sleep(1000);
+const kidText = await d5.evaluate(() => document.getElementById("spaceView").innerText);
+check("Learner sees her own reflection and no assessments", kidText.includes("Plants need light") && !kidText.includes("English") && !kidText.includes("added after sign-in"));
+check("Learner sees nothing of her siblings' records", !kidText.includes("Long division") && !kidText.includes("from V24") && !kidText.includes("Mayeda") && !kidText.includes("Hoorab"));
+await d5.type("#refLearned", "Fractions are parts of a whole");
+await d5.type("#refChallenge", "Adding them");
+await d5.evaluate(() => [...document.querySelectorAll("#feelings button")].find(b => b.textContent.includes("Getting there")).click());
+await d5.click("#saveReflection");
+await d5.waitForFunction(() => document.getElementById("reflectionList").innerText.includes("Fractions are parts"), { timeout: 15000 });
+await d5.screenshot({ path: "/tmp/e2e/7-learner-space.png", fullPage: true });
+check("Learner's reflection is saved as hers, written by her", (await pg("select s.display_name || '|' || (r.recorded_by='" + kidId + "') || '|' || r.feeling from public.learner_reflections r join public.students s on s.id=r.student_id where r.learned='Fractions are parts of a whole' and r.client_ref is not null")) === "Anamta|true|🙂 Getting there");
+
+const kid = createClient(URL_SB, ANON, { auth: { persistSession: false } });
+const { data: ks } = await kid.auth.signInWithPassword({ email: "anamta-a@learners.zivora.invalid", password: "Kid-pass-7" });
+const kidToken = ks.session.access_token;
+const { data: kApp } = await kid.from("family_app_state").select("key");
+const { data: kKids } = await kid.from("students").select("display_name");
+const { data: kA } = await kid.from("assessment_records").select("student_id");
+const { data: kM } = await kid.from("mastery_records").select("id");
+check("Through the database the learner reads only her own rows, and no assessments, not even her own", kApp.length === 0 && kKids.map(k => k.display_name).join() === "Anamta" && kM.length === 0 && kA.length === 0);
+r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + kidToken }, body: JSON.stringify({ student_id: mayeda, username: "sneaky", password: "Kid-pass-7" }) });
+const r2 = await fetch(APP + "/api/learner-logins", { headers: { Authorization: "Bearer " + kidToken } });
+check("A learner cannot make or list logins (403)", r.status === 403 && r2.status === 403, r.status + "," + r2.status);
+const { data: { session: sB } } = await userB.auth.getSession();
+const hoorab = await pg("select id from public.students where display_name='Hoorab'");
+r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + sB.access_token }, body: JSON.stringify({ student_id: hoorab, username: "hoorab-b", password: "Kid-pass-7" }) });
+check("Another family's parent cannot make a login for Family A's child (403)", r.status === 403 && (await pg("select count(*) from public.learner_logins")) === "1", String(r.status));
+
+// Parent's other device picks up the child's reflection
+await d2.reload();
+await sleep(7000);
+check("Parent dashboard shows the reflection the learner wrote", ((await local(d2))["zivora-reflections"] || "").includes("Fractions are parts"));
+
+// The learner opening the parent dashboard address is sent to her own space
+const before = await pg("select count(*) from public.family_app_state");
+await d5.goto(APP);
+await d5.waitForFunction(() => location.pathname === "/learner.html" && document.getElementById("hello")?.textContent === "Hello, Anamta!", { timeout: 15000 });
+check("A learner opening the parent dashboard is sent to her own space, nothing uploaded", (await pg("select count(*) from public.family_app_state")) === before);
+
+// Sign out, new password, remove login
+await d5.click("#learnerSignOut");
+await d5.waitForSelector("#learnerUsername", { visible: true, timeout: 15000 });
+check("Learner can sign out", (await d5.evaluate(() => document.getElementById("spaceView").hidden)) === true);
+r = await fetch(APP + "/api/learner-logins/" + anamta + "/password", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokenA }, body: JSON.stringify({ password: "New-pass-8" }) });
+const oldPw = await kid.auth.signInWithPassword({ email: "anamta-a@learners.zivora.invalid", password: "Kid-pass-7" });
+const newPw = await kid.auth.signInWithPassword({ email: "anamta-a@learners.zivora.invalid", password: "New-pass-8" });
+check("Parent can set a new password; the old one stops working", r.status === 200 && Boolean(oldPw.error) && !newPw.error, String(r.status));
+r = await fetch(APP + "/api/learner-logins/" + anamta, { method: "DELETE", headers: { Authorization: "Bearer " + tokenA } });
+const gone = await kid.auth.signInWithPassword({ email: "anamta-a@learners.zivora.invalid", password: "New-pass-8" });
+check("Removing a login stops sign-in and keeps her records", r.status === 200 && Boolean(gone.error)
+  && (await pg("select count(*) from public.students where display_name='Anamta' and profile_id is null")) === "1"
+  && (await pg("select count(*) from public.learner_reflections where learned='Fractions are parts of a whole'")) === "1", String(r.status));
+
 // --- Sign out clears the shared device
 await d1.evaluate(() => [...document.querySelectorAll("#zivoraCloudBadge button")].find(b => b.textContent === "Sign out").click());
 await d1.waitForSelector("#zivoraEmail", { timeout: 15000 });
