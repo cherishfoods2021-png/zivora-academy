@@ -17,7 +17,7 @@ PORT=3999 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<anon key> SUPAB
 ```sh
 database/tests/run_tests.sh -h <host> -p <port> -U postgres
 ```
-Builds throwaway databases and prints PASS/FAIL for 001 alone (shows the V23 holes), 001 + 002 (17 checks), and every migration together (78 checks, including the assessment, mastery and reflection tables from 004 the learner logins from 005 and the AI check-ins from 006).
+Builds throwaway databases and prints PASS/FAIL for 001 alone (shows the V23 holes), 001 + 002 (17 checks), and every migration together (79 checks, including the assessment, mastery and reflection tables from 004, the learner logins from 005 and the AI check-ins from 006).
 
 ## Browser test
 With the local Supabase on a fresh database and the server on port 3999:

@@ -7,7 +7,7 @@
 
 begin;
 
--- 1. Children no longer read any assessment record (002 let them read their own).
+-- 1. Children read no assessment record (already so after 005; kept here so 006 is safe on its own).
 drop policy if exists "student self assessment read" on public.assessment_records;
 
 -- 2. One row per AI check-in. Only the server writes these (service_role key);

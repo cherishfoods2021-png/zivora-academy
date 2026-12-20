@@ -1,7 +1,8 @@
 -- Zivora Academy: learner logins. A parent creates a simple username and
 -- password for each child. The child signs in with those and sees only their
--- own records (the Row Level Security from 002 and 004 already limits a
--- signed-in learner to their own rows).
+-- own reflections and skills (the Row Level Security from 002 and 004 already
+-- limits a signed-in learner to their own rows). Assessments are hidden from
+-- learners altogether (section 3).
 -- Apply after 001-004. Nothing is deleted.
 --
 -- The sign-in account itself is created by the Zivora server with the
@@ -62,5 +63,10 @@ end;
 $$;
 revoke execute on function public.zivora_link_learner_login(uuid, uuid, text, uuid) from public, anon, authenticated;
 grant execute on function public.zivora_link_learner_login(uuid, uuid, text, uuid) to service_role;
+
+-- 3. Assessments are for parents, teachers and (later) the AI assessment
+--    agent, not for children: a learner signed in as themselves no longer
+--    reads any assessment record, their own included (002 allowed it).
+drop policy if exists "student self assessment read" on public.assessment_records;
 
 commit;

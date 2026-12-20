@@ -39,9 +39,9 @@ select zt('A failed link leaves nothing half-made', not exists(select 1 from pro
 -- The new learner, signed in
 begin; select set_config('request.jwt.claim.sub','a3000000-0000-0000-0000-000000000003',true); set local role authenticated;
 select zt('New learner sees only themselves among the learners', (select count(*) from students)=1 and (select id from students)='5a200000-0000-0000-0000-000000000002');
-select zt('New learner reads only their own assessments, mastery and reflections',
-  (select count(*) from assessment_records where student_id<>'5a200000-0000-0000-0000-000000000002')=0
-  and (select count(*) from mastery_records where student_id<>'5a200000-0000-0000-0000-000000000002')=0
+select zt('New learner reads no assessments at all, not even their own', (select count(*) from assessment_records)=0);
+select zt('New learner reads only their own mastery and reflections',
+  (select count(*) from mastery_records where student_id<>'5a200000-0000-0000-0000-000000000002')=0
   and (select count(*) from learner_reflections where student_id<>'5a200000-0000-0000-0000-000000000002')=0
   and (select count(*) from learner_reflections)=1);
 select zt('New learner cannot read the family''s shared dashboard records', (select count(*) from family_app_state)=0);

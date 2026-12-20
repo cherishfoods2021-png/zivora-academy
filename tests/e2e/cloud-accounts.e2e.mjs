@@ -245,7 +245,7 @@ const { data: kApp } = await kid.from("family_app_state").select("key");
 const { data: kKids } = await kid.from("students").select("display_name");
 const { data: kA } = await kid.from("assessment_records").select("student_id");
 const { data: kM } = await kid.from("mastery_records").select("id");
-check("Through the database the learner reads only her own rows, and no assessments", kApp.length === 0 && kKids.map(k => k.display_name).join() === "Anamta" && kM.length === 0 && kA.length === 0);
+check("Through the database the learner reads only her own rows, and no assessments, not even her own", kApp.length === 0 && kKids.map(k => k.display_name).join() === "Anamta" && kM.length === 0 && kA.length === 0);
 r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + kidToken }, body: JSON.stringify({ student_id: mayeda, username: "sneaky", password: "Kid-pass-7" }) });
 const r2 = await fetch(APP + "/api/learner-logins", { headers: { Authorization: "Bearer " + kidToken } });
 check("A learner cannot make or list logins (403)", r.status === 403 && r2.status === 403, r.status + "," + r2.status);
