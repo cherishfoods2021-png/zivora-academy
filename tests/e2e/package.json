@@ -1,0 +1,7 @@
+{
+  "name": "zivora-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser test against a local Supabase (supabase start) and the Zivora server on port 3999. See docs/DEVELOPMENT.md.",
+  "dependencies": { "puppeteer-core": "^23.0.0", "@supabase/supabase-js": "^2.57.0" }
+}
