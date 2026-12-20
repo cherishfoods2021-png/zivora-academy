@@ -4,6 +4,7 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
 import { checkInAttempts, tutorAttempts, progressRows, STATUSES, STATUS_MEANING } from "./mastery-core.js";
+import { strandsFromProgress, STAGES } from "./mastery-framework.js";
 
 const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
@@ -36,11 +37,14 @@ export function masteryRoutes({ requireUser, adminClient }) {
   // Skills of the learners this user may see (Row Level Security decides).
   router.get("/review", requireUser, async (req, res) => {
     const { data, error } = await req.userDb.from("skill_progress")
-      .select("id,student_id,subject,skill,status,independent_count,supported_count,not_yet_count,first_seen,last_checked,next_review,reason,evidence")
+      .select("id,student_id,subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,first_seen,last_checked,next_review,reason,evidence")
       .order("subject").order("skill").limit(1000);
     if (error) return res.status(400).json({ error: "Could not load skills." });
     const { data: students } = await req.userDb.from("students").select("id,display_name").order("created_at");
-    res.json({ statuses: STATUSES, meaning: STATUS_MEANING, learners: (students || []).map(s => ({ id: s.id, name: s.display_name })), skills: data });
+    // Mastery Framework strands, per learner, from the skills tagged with an objective id.
+    const strands = (students || []).map(s => ({ student_id: s.id, subjects: strandsFromProgress(data.filter(r => r.student_id === s.id)) }))
+      .filter(x => x.subjects.length);
+    res.json({ statuses: STATUSES, meaning: STATUS_MEANING, stages: STAGES, learners: (students || []).map(s => ({ id: s.id, name: s.display_name })), skills: data, strands });
   });
 
   // A parent or the learner's teacher asks for a recalculation.

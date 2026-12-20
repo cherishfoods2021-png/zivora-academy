@@ -85,6 +85,15 @@ to review and approve. Follow these rules (Zivora AI agent blueprint):
   Otherwise write "First version." there.
 - Plain, warm, professional language for parents and teachers. No comparisons
   with siblings or other children. No diagnostic labels.
+- Zivora's Mastery Framework (evidence.framework, evidence.framework_strands):
+  sequence units by strand from each strand's working stage (the first stage not
+  yet secure; when framework_strands is null or a strand's evidence is "none",
+  the stage is unknown, so plan a short check first and say so in unknowns).
+  Every unit outcome starts with the framework objective id it serves in square
+  brackets, for example "[maths.fractions.3.1] Finds equivalent fractions...".
+  Use only ids given in framework. Follow the subject's evidence_rules in
+  mastery_criteria and assessment_evidence. Strands marked as needing
+  observation (reading aloud, speaking, making) need an adult-observed task.
 `.trim();
 }
 
@@ -124,7 +133,9 @@ export function lessonInstructions() {
 You are Zivora Academy's lesson planner. Turn the next outcome of the learner's
 approved pathway into one lesson for a parent or teacher (with Zivora's AI tutor
 helping). Rules (Zivora AI agent blueprint 3.4):
-- One clear objective taken from the pathway unit. Starter question, then a
+- One clear objective taken from the pathway unit; if the unit outcome starts
+  with a Mastery Framework id in square brackets, start the objective with the
+  same id. Starter question, then a
   short retrieval practice on earlier learning (use skills due for recall if
   given), then teaching steps in small parts, guided practice, independent
   tasks at three levels (support, core, extension) and an exit check that shows
@@ -242,17 +253,23 @@ from Zivora's recorded evidence only. Rules (Zivora AI agent blueprint 3.5, 12):
 - flags_for_attention: persistent difficulties, disengagement, wellbeing notes,
   check-ins waiting for review, or missing evidence. Empty if none.
 - for_child: one or two warm sentences for the child, no marks or labels.
+- strands (Zivora's Mastery Framework), when given: report progress per strand,
+  with its working stage (Stage 1 Foundation, 2 Building, 3 Extending, 4
+  Advanced) and how much evidence there is ("none" or "partial" stated plainly).
+  Never give one grade for a subject, and never present a stage as a school
+  grade or an age level.
 `.trim();
 }
 
-export function reportInput({ learner, facts, tutorSessions, checkIns, skills, reflections, lessons }) {
+export function reportInput({ learner, facts, tutorSessions, checkIns, skills, reflections, lessons, strands = [] }) {
   return [{ role: "user", content: JSON.stringify({
     learner, facts,
     tutor_sessions: tutorSessions.slice(0, 12).map(s => ({ date: clip(s.started_at, 10), subject: s.subject, goal: clip(s.goal, 200), summary: s.summary ? Object.fromEntries(Object.entries(s.summary).filter(([k]) => k !== "for_child" && k !== "counts").map(([k, v]) => [k, clip(v, 400)])) : null, sample_attempts: (s.evidence || []).slice(0, 4).map(e => ({ task: clip(e.task, 150), response: clip(e.response, 150), result: e.result, support: e.support })) })),
     check_ins: checkIns.slice(0, 8).map(c => ({ date: clip(c.finished_at || c.started_at, 10), subject: c.subject, status: c.status, summary: c.result?.summary ? { questions: c.result.summary.questions, counts: c.result.summary.counts, secure_level: c.result.summary.secureLevel } : null, report: c.result?.report ? { strengths: clip(c.result.report.strengths, 300), knowledge_gaps: clip(c.result.report.knowledge_gaps, 300), evidence: clip(c.result.report.evidence, 300) } : null })),
     skills: skills.slice(0, 40).map(s => ({ subject: s.subject, skill: s.skill, status: s.status, on_own: s.independent_count, with_help: s.supported_count, not_yet: s.not_yet_count, last_checked: s.last_checked })),
     reflections: reflections.slice(0, 7).map(r => ({ date: r.reflected_on, learned: clip(r.learned, 200), tricky: clip(r.challenge, 200), feeling: r.feeling })),
-    lessons: lessons.slice(0, 8).map(l => ({ subject: l.subject, unit: l.unit, status: l.status, objective: clip(l.plan?.objective, 200), taught: clip(l.delivery?.taught, 300), unfinished: clip(l.delivery?.unfinished, 300) }))
+    lessons: lessons.slice(0, 8).map(l => ({ subject: l.subject, unit: l.unit, status: l.status, objective: clip(l.plan?.objective, 200), taught: clip(l.delivery?.taught, 300), unfinished: clip(l.delivery?.unfinished, 300) })),
+    ...(strands.length ? { strands: strands.map(x => ({ subject: x.subject, strands: x.strands.filter(st => st.evidence !== "none").map(st => ({ strand: st.strand, working_stage: st.working_stage, secure_stages: st.secure_stages, evidence: st.evidence })) })) } : {})
   }) }];
 }
 

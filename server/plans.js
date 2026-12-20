@@ -10,8 +10,9 @@ import {
   LESSON_SCHEMA, lessonInstructions, lessonInput, nextUnit, cleanDelivery,
   REPORT_SCHEMA, weekOf, reportFacts, reportInstructions, reportInput, learnerFacts
 } from "./plans-core.js";
-import { ageFrom, localDay } from "./assessment-core.js";
+import { ageFrom, localDay, startLevel } from "./assessment-core.js";
 import { skillsForAi } from "./mastery-core.js";
+import { frameworkForAi, strandsFromProgress, subjectKeyByName } from "./mastery-framework.js";
 
 const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const clip = (v, n) => String(v ?? "").slice(0, n);
@@ -73,7 +74,7 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
       const s = await student(studentId);
       const [a, sp, ts, mr, prev, last] = await Promise.all([
         adminClient.from("assessment_records").select("assessment_type,assessed_on,assessed_at,teacher_notes,confidence,extra").eq("student_id", studentId).eq("subject", request.subject).order("assessed_at", { ascending: false }).limit(5),
-        adminClient.from("skill_progress").select("skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review").eq("student_id", studentId).eq("subject", request.subject).limit(60),
+        adminClient.from("skill_progress").select("subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review").eq("student_id", studentId).eq("subject", request.subject).limit(60),
         adminClient.from("tutor_sessions").select("started_at,goal,summary").eq("student_id", studentId).eq("subject", request.subject).eq("status", "finished").order("started_at", { ascending: false }).limit(5),
         adminClient.from("mastery_records").select("skill,status,evidence,observed_on").eq("student_id", studentId).eq("subject", request.subject).limit(20),
         adminClient.from("pathway_versions").select("id,version,content").eq("student_id", studentId).eq("subject", request.subject).eq("status", "approved").maybeSingle(),
@@ -83,7 +84,10 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
         assessments: (a.data || []).map(r => ({ date: r.assessed_on || clip(r.assessed_at, 10), type: clip(r.assessment_type, 80), support: r.confidence, notes: clip(r.teacher_notes, 1500), carry_on_from: r.extra?.resume_plan ? clip(r.extra.resume_plan, 500) : undefined })),
         skills: (sp.data || []).map(x => ({ skill: x.skill, status: x.status, on_own: x.independent_count, with_help: x.supported_count, not_yet: x.not_yet_count, last_checked: x.last_checked })),
         tutor_sessions: (ts.data || []).map(x => ({ date: clip(x.started_at, 10), goal: clip(x.goal, 200), worked_on: clip(x.summary?.worked_on, 300), independent: clip(x.summary?.independent, 300), with_help: clip(x.summary?.with_help, 300), misconceptions: clip(x.summary?.misconceptions, 300), next_step: clip(x.summary?.next_step, 300) })),
-        parent_skill_notes: (mr.data || []).map(x => ({ skill: clip(x.skill, 150), status: clip(x.status, 60), evidence: clip(x.evidence, 300), date: x.observed_on }))
+        parent_skill_notes: (mr.data || []).map(x => ({ skill: clip(x.skill, 150), status: clip(x.status, 60), evidence: clip(x.evidence, 300), date: x.observed_on })),
+        // Mastery Framework: where the learner is in each strand, and the objectives to plan from.
+        framework_strands: strandsFromProgress(sp.data || [])[0]?.strands.map(x => ({ strand: x.strand, working_stage: x.working_stage, secure_stages: x.secure_stages, evidence: x.evidence })) || null,
+        framework: frameworkForAi(subjectKeyByName(request.subject), startLevel(ageFrom(s?.date_of_birth, now())), { all: true, below: 2, above: 1 })
       };
       const usage = {};
       const content = await ai.generateJson({
@@ -139,7 +143,7 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
       const s = await student(pathway.student_id);
       const [lp, sp] = await Promise.all([
         adminClient.from("lesson_plans").select("unit,status,plan,delivery,created_at").eq("pathway_id", pathway.id).order("created_at", { ascending: false }).limit(20),
-        adminClient.from("skill_progress").select("skill,status,next_review").eq("student_id", pathway.student_id).eq("subject", pathway.subject).limit(40)
+        adminClient.from("skill_progress").select("subject,skill_key,skill,status,next_review").eq("student_id", pathway.student_id).eq("subject", pathway.subject).limit(40)
       ]);
       const unit = nextUnit(pathway, lp.data || []);
       if (!unit) return res.status(409).json({ error: "This pathway has no units to plan from." });
@@ -194,17 +198,18 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
       const [ts, ci, sp, rf, lp] = await Promise.all([
         adminClient.from("tutor_sessions").select("subject,status,goal,summary,evidence,wellbeing_flag,started_at,finished_at,last_activity_at").eq("student_id", studentId).gte("started_at", from).lte("started_at", to).order("started_at").limit(100),
         adminClient.from("ai_assessments").select("subject,status,result,wellbeing_flag,started_at,finished_at").eq("student_id", studentId).gte("started_at", from).lte("started_at", to).limit(50),
-        adminClient.from("skill_progress").select("subject,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review").eq("student_id", studentId).limit(200),
+        adminClient.from("skill_progress").select("subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review").eq("student_id", studentId).limit(200),
         adminClient.from("learner_reflections").select("reflected_on,learned,challenge,feeling,created_at").eq("student_id", studentId).gte("reflected_on", start).lte("reflected_on", end).limit(30),
         adminClient.from("lesson_plans").select("subject,unit,status,plan,delivery,created_at,updated_at").eq("student_id", studentId).gte("updated_at", from).limit(30)
       ]);
+      const strands = strandsFromProgress(sp.data || []);
       const inWeek = t => { const d = localDay(t, timeZone); return d >= start && d <= end; };
       const data = { tutorSessions: (ts.data || []).filter(x => inWeek(x.started_at)), checkIns: (ci.data || []).filter(x => inWeek(x.started_at)), skills: sp.data || [], reflections: rf.data || [], lessons: lp.data || [] };
       const facts = reportFacts({ start, end, ...data, dayOf: t => localDay(t, timeZone) });
       const usage = {};
       const content = await ai.generateJson({
         instructions: reportInstructions(),
-        input: reportInput({ learner: learnerFacts(s, ageFrom(s?.date_of_birth, now())), facts, ...data }),
+        input: reportInput({ learner: learnerFacts(s, ageFrom(s?.date_of_birth, now())), facts, ...data, strands }),
         schemaName: "zivora_progress_report", schema: REPORT_SCHEMA, maxOutputTokens: 4000, usage
       });
       const { data: saved, error } = await adminClient.from("progress_reports").insert({

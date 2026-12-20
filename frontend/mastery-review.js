@@ -55,7 +55,35 @@
     return d;
   }
 
-  function learnerBlock(learner, skills) {
+  // Mastery Framework: where the learner is in each strand (docs/MASTERY_FRAMEWORK.md).
+  const EVIDENCE = { none: "no evidence yet", partial: "partial evidence", full: "evidence for every objective at this stage" };
+  function strandBlock(subjects, stages) {
+    const wrap = el("div", null, null, { "data-mastery-strands": "1", style: "margin:8px 0 12px" });
+    wrap.append(el("p", "sub", "Mastery Framework: the stage each strand is working at. A stage is secure when every objective in it is at least nearly secure and half are mastered independently. Stages are not school grades."));
+    const stageName = n => { const st = (stages || []).find(x => x.n === n); return st ? `Stage ${n} ${st.name}` : `Stage ${n}`; };
+    for (const sub of subjects) {
+      const seen = sub.strands.filter(x => x.evidence !== "none");
+      const tw = el("div", "tablewrap");
+      const table = el("table");
+      const hr = el("tr");
+      for (const h of [sub.subject + ": strand", "Working at", "Secure", "Evidence"]) hr.append(el("th", null, h));
+      table.append(el("thead"), el("tbody"));
+      table.tHead.append(hr);
+      for (const x of seen) {
+        const tr = el("tr", null, null, { "data-strand": x.strand });
+        tr.append(el("td", null, x.strand), el("td", null, x.working_stage ? stageName(x.working_stage) : "All four stages secure"),
+          el("td", null, x.secure_stages.length ? x.secure_stages.map(stageName).join(", ") : "None yet"), el("td", null, EVIDENCE[x.evidence] || x.evidence));
+        table.tBodies[0].append(tr);
+      }
+      tw.append(table);
+      wrap.append(tw);
+      const missing = sub.strands.length - seen.length;
+      if (missing) wrap.append(el("p", "sub", `${missing} other ${sub.subject} strand(s) not assessed yet.`));
+    }
+    return wrap;
+  }
+
+  function learnerBlock(learner, skills, strands, stages) {
     const wrap = el("div", null, null, { "data-mastery-learner": learner.name, style: "margin:14px 0" });
     const head = el("div", "sectionhead");
     head.append(el("h3", null, learner.name, { style: "margin:0;font-size:16px" }));
@@ -72,6 +100,7 @@
     const due = skills.filter(s => s.next_review && s.next_review <= today()).length;
     const counts = {};
     for (const s of skills) counts[s.status] = (counts[s.status] || 0) + 1;
+    if (strands && strands.length) wrap.append(strandBlock(strands, stages));
     wrap.append(el("p", "sub", Object.entries(counts).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(", ") + (due ? `. ${due} due for a recall check.` : ".")));
     const tw = el("div", "tablewrap");
     const table = el("table");
@@ -92,7 +121,9 @@
         why.append(d);
       }
       const isDue = s.next_review && s.next_review <= today();
-      tr.append(el("td", null, s.subject), el("td", null, s.skill), status,
+      const skillCell = el("td", null, s.skill);
+      if (/^[a-z_]+\.[a-z_]+\.\d+\.\d+$/.test(s.skill_key || "")) skillCell.append(el("div", "sub", s.skill_key));
+      tr.append(el("td", null, s.subject), skillCell, status,
         el("td", null, `${s.independent_count} / ${s.supported_count} / ${s.not_yet_count}`),
         el("td", null, day(s.last_checked)), el("td", null, isDue ? "Due now" : day(s.next_review), isDue ? { style: "font-weight:650" } : {}), why);
       table.tBodies[0].append(tr);
@@ -113,7 +144,7 @@
       const data = await api("GET", "/review");
       const parts = [legend(data.statuses, data.meaning)];
       if (!data.learners.length) parts.push(el("p", "empty", "No learners yet."));
-      for (const l of data.learners) parts.push(learnerBlock(l, data.skills.filter(s => s.student_id === l.id)));
+      for (const l of data.learners) parts.push(learnerBlock(l, data.skills.filter(s => s.student_id === l.id), ((data.strands || []).find(x => x.student_id === l.id) || {}).subjects, data.stages));
       t.replaceChildren(...parts);
     } catch (e) {
       t.replaceChildren(el("p", "empty", e.message));

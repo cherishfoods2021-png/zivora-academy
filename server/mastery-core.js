@@ -11,6 +11,14 @@
 // A right answer after a hint or explanation is supported learning, never
 // independent. Spaced recall: each independent success on a new day pushes the
 // next check further away (2, 7, 21, then 60 days); a miss brings it to tomorrow.
+// Mastery Framework (docs/MASTERY_FRAMEWORK.md): an attempt tagged with a
+// framework objective id is grouped under that id (skill_key = the id), so the
+// evidence rolls up to strands. Untagged attempts are grouped by name as before.
+// Observations (source "observation", by a parent or teacher) count like any
+// attempt, but Mastered independently also needs at least one independent
+// success from an AI check (check-in or tutor).
+
+import { objectiveFor } from "./mastery-framework.js";
 
 export const STATUSES = ["Not assessed", "Introduced", "Practising", "Nearly secure", "Mastered independently"];
 export const STATUS_MEANING = {
@@ -49,9 +57,9 @@ export function checkInAttempts(rows) {
     if (r.status !== "approved") continue;
     const date = clip(r.finished_at || r.started_at, 10);
     for (const i of r.items || []) {
-      if (!["correct", "supported", "not_yet"].includes(i.mark) || !i.objective) continue;
+      if (!["correct", "supported", "not_yet"].includes(i.mark) || (!i.objective && !i.objective_id)) continue;
       out.push({
-        subject: r.subject, objective: i.objective, source: "check-in", id: r.id, n: i.n, date,
+        subject: r.subject, objective: i.objective, ...(i.objective_id ? { objective_id: i.objective_id } : {}), source: "check-in", id: r.id, n: i.n, date,
         result: i.mark === "not_yet" ? "incorrect" : "correct",
         support: i.mark === "correct" ? "independent" : i.mark === "supported" ? (i.support && i.support !== "independent" ? i.support : "hint") : (i.support || "independent")
       });
@@ -65,8 +73,8 @@ export function tutorAttempts(rows) {
   const out = [];
   for (const r of rows || []) {
     for (const e of r.evidence || []) {
-      if (!e.objective) continue;
-      out.push({ subject: r.subject, objective: e.objective, source: "tutor", id: r.id, date: clip(e.at || r.started_at, 10), result: e.result, support: e.support });
+      if (!e.objective && !e.objective_id) continue;
+      out.push({ subject: r.subject, objective: e.objective, ...(e.objective_id ? { objective_id: e.objective_id } : {}), source: "tutor", id: r.id, date: clip(e.at || r.started_at, 10), result: e.result, support: e.support });
     }
   }
   return out;
@@ -88,12 +96,13 @@ export function statusFor(attempts) {
   const last = list.at(-1);
 
   let status, reason;
-  if (ind.length >= 3 && indDays.length >= 2 && spread >= 7 && !recentMiss && isIndependent(last)) {
+  const aiIndependent = ind.some(a => a.source !== "observation");
+  if (ind.length >= 3 && indDays.length >= 2 && spread >= 7 && !recentMiss && isIndependent(last) && aiIndependent) {
     status = "Mastered independently";
     reason = `${ind.length} right on their own over ${indDays.length} days, ${Math.round(spread)} days apart, and right on their own most recently.`;
   } else if (ind.length >= 2 && !recentMiss) {
     status = "Nearly secure";
-    reason = `${ind.length} right on their own` + (spread >= 7 ? "; latest attempts still mixed." : "; not yet rechecked a week or more later.");
+    reason = `${ind.length} right on their own` + (!aiIndependent && ind.length >= 3 && spread >= 7 ? "; seen by an adult only, not yet in an AI check." : spread >= 7 ? "; latest attempts still mixed." : "; not yet rechecked a week or more later.");
   } else if (ind.length + sup.length > 0) {
     status = "Practising";
     reason = `${ind.length} right on their own, ${sup.length} right with help, ${notYet} not yet` + (recentMiss ? "; missed recently." : ".");
@@ -122,10 +131,11 @@ export function statusFor(attempts) {
 export function progressRows(studentId, attempts) {
   const groups = new Map();
   for (const a of attempts) {
-    const key = skillKey(a.objective, a.subject);
+    const fw = a.objective_id ? objectiveFor(a.subject, a.objective_id) : null;
+    const key = fw ? fw.id : skillKey(a.objective, a.subject);
     if (!key) continue;
     const g = `${a.subject}\u0000${key}`;
-    if (!groups.has(g)) groups.set(g, { subject: a.subject, key, name: skillName(a.objective, a.subject), list: [] });
+    if (!groups.has(g)) groups.set(g, { subject: a.subject, key, name: fw ? clip(fw.text.replace(/[.]$/, ""), 200) : skillName(a.objective, a.subject), list: [] });
     groups.get(g).list.push(a);
   }
   return [...groups.values()].map(g => {
@@ -143,7 +153,7 @@ export function progressRows(studentId, attempts) {
 export function skillsForAi(rows, today) {
   const list = (rows || []).slice(0, 40);
   return {
-    known_skills: list.map(r => ({ skill: r.skill, status: r.status })),
-    due_for_recall: list.filter(r => r.next_review && r.next_review <= today).slice(0, 5).map(r => r.skill)
+    known_skills: list.map(r => ({ ...(objectiveFor(r.subject, r.skill_key) ? { id: r.skill_key } : {}), skill: r.skill, status: r.status })),
+    due_for_recall: list.filter(r => r.next_review && r.next_review <= today).slice(0, 5).map(r => objectiveFor(r.subject, r.skill_key) ? `${r.skill_key}: ${r.skill}` : r.skill)
   };
 }
