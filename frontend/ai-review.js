@@ -108,7 +108,8 @@
         tr.append(el("td", null, String(i.n)), el("td", null, i.level), el("td", null, i.question, { style: "white-space:pre-wrap" }),
           el("td", null, (i.answers || []).join(" / ")),
           el("td", null, [RESULT_TEXT[i.result], SUPPORT_TEXT[i.support]].filter(Boolean).join(", ")),
-          el("td", null, (i.objective ? i.objective + ". " : "") + (i.note || "")));
+          el("td", null, (i.recheck_of ? "Recheck of question " + i.recheck_of + ". " : "") + (i.objective ? i.objective + ". " : "") + (i.note || "")
+            + (i.explanation ? " Zivora then explained: \u201c" + i.explanation + "\u201d" : "")));
         const td = el("td");
         if (editable) {
           const sel = el("select", "field", null, { "aria-label": "Mark for question " + i.n, "data-n": String(i.n) });

@@ -91,7 +91,7 @@ test("days are counted in the family's time zone", () => {
 
 test("instructions keep results from the child and name the subject", () => {
   const text = assessorInstructions("maths", 7);
-  assert.match(text, /NEVER say or hint whether an answer was right or wrong/);
+  assert.match(text, /Never mention marks, scores, levels or results/);
   assert.match(text, /Mathematics/);
   assert.deepEqual(TURN_SCHEMA.required.sort(), Object.keys(TURN_SCHEMA.properties).sort());
 });
@@ -143,4 +143,19 @@ test("an approved check-in's continuation point becomes the next resume plan", (
   assert.deepEqual(without.extra, {});
   // The new record (no older plan) is what priorContext reads next time.
   assert.equal(priorContext([{ ...withPlan, assessed_on: "2026-12-21" }]).resume, "Start with quarters of 12.");
+});
+
+test("explain-then-recheck is described and limited", () => {
+  const text = assessorInstructions("maths", 9);
+  assert.match(text, /Explain then recheck/);
+  assert.match(text, /A recheck is never\s+"correct"/);
+  const items = [
+    { n: 1, level: "C", question: "q1", answers: ["x"], mark: "not_yet", explanation: "e1" },
+    { n: 2, level: "C", question: "q2", answers: ["y"], mark: "supported", recheck_of: 1, explanation: undefined },
+    { n: 3, level: "C", question: "q3", answers: [], mark: null, recheck_of: 2 }
+  ];
+  const sent = JSON.parse(turnInput({ items, level: "C", transcript: [] })[0].content);
+  assert.equal(sent.explanations_left, LIMITS.maxExplanations - 1);
+  assert.equal(sent.current_question.is_recheck_after_explanation, true);
+  assert.ok(TURN_SCHEMA.properties.action.enum.includes("explain"));
 });

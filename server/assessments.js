@@ -249,9 +249,17 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       }
 
       current.mark = isMark(turn.mark) ? turn.mark : "not_yet";
+      // Explain then recheck (assessment guidelines): a short explanation after a
+      // wrong answer, then a fresh similar question. A right recheck counts as
+      // "after an explanation", never as independent.
+      const explained = turn.action === "explain" && reply && !current.recheck_of && current.mark === "not_yet"
+        && items.filter(i => i.explanation).length < LIMITS.maxExplanations;
+      if (explained) current.explanation = clip(reply, 800);
+      if (current.recheck_of && current.mark === "correct") { current.ai_said = "correct"; current.mark = "supported"; }
       current.note = clip(turn.note, 500);
       if (RESULTS.includes(turn.result)) current.result = turn.result;
       if (SUPPORT_LEVELS.includes(turn.support)) current.support = turn.support;
+      if (current.recheck_of && current.mark === "supported") current.support = "explanation";
       const step = nextStep(items, row.current_level);
       const question = clip(turn.next_question, 2000).trim();
       const said = [];
@@ -262,7 +270,10 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
         if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
         return res.json({ reply: reply || "Thank you! That's all for today.", question: "", done: true });
       }
-      items.push({ n: items.length + 1, level: step.level, objective: clip(turn.next_objective, 200), question, answers: [], mark: null });
+      // The next question rechecks the explained idea only if the level stays the same.
+      const recheck = explained && step.level === current.level;
+      items.push({ n: items.length + 1, level: step.level, objective: clip(turn.next_objective, 200), question, answers: [], mark: null,
+        ...(recheck ? { recheck_of: current.n } : {}) });
       said.push({ role: "assistant", text: question });
       const saved = await saveSession(row, { items, ai_calls: calls, usage, current_level: step.level, transcript: [...transcript, ...said] });
       if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });

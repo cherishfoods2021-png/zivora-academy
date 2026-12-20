@@ -27,7 +27,7 @@ In the dashboard, click **Learner logins** (bottom right), then **Create login**
 Before going live, also download a backup from **Reports & Backup** in the old version as an extra copy.
 
 ## 5. AI check-ins (assessments)
-Every assessment is run by the AI. A child signs in at `/learner.html`, opens **Check-in with Zivora** and picks Mathematics, English (reading) or Logical reasoning. The AI asks one question at a time, adapts the level (A to H, by age band) and marks each answer, but never tells the child whether it was right. Parents see results in **Assessments > AI check-ins**, and add each child's birth date there so check-ins start at the right level.
+Every assessment is run by the AI. A child signs in at `/learner.html`, opens **Check-in with Zivora** and picks Mathematics, English (reading) or Logical reasoning. The AI asks one question at a time, adapts the level (A to H, by age band) and marks each answer. It never shows the child marks or results; after a wrong answer it may give a short explanation and then ask a similar question, which is marked "after an explanation" (at most 3 per check-in). Parents see results in **Assessments > AI check-ins**, and add each child's birth date there so check-ins start at the right level.
 
 **The learner's teacher approves each result** (changes any mark, then approves it into an assessment record, or discards it). Parents can read results but not approve them. Until results have a teacher they wait as "Waiting for the teacher's review".
 
