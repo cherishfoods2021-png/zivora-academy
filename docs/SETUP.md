@@ -4,7 +4,7 @@ You need: a Supabase account, a Railway account, and (optional) an OpenAI API ke
 
 ## 1. Supabase (database and sign-in)
 1. Create a **new** Supabase project for Zivora only. Keep it separate from business systems.
-2. Open **SQL Editor** and run, in order: `database/migrations/001_initial_schema.sql`, `002_security_fixes.sql`, `003_family_onboarding_and_app_state.sql`.
+2. Open **SQL Editor** and run, in order: `database/migrations/001_initial_schema.sql`, `002_security_fixes.sql`, `003_family_onboarding_and_app_state.sql`, `004_structured_learning_records.sql`.
 3. **Authentication > Sign In / Providers:** turn off "Allow new users to sign up". You add parents yourself.
 4. **Authentication > Users > Add user:** add your own email with a strong password, and tick "Auto confirm".
 5. Back in **SQL Editor**, invite that email:

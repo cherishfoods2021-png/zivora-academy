@@ -8,8 +8,8 @@ A personalised learning platform: a parent dashboard, learner spaces, assessment
 |---|---|
 | `frontend/` | The dashboard (V22, built in ChatGPT) plus `cloud.js` for sign-in, family setup and cloud saving |
 | `server/` | One Node.js service. It serves the dashboard, checks sign-ins and runs the AI tutor |
-| `database/migrations/` | Supabase database: `001` schema (V23), `002` security fixes, `003` invites, family setup and cloud records |
-| `database/tests/` | Row Level Security tests (17 checks) |
+| `database/migrations/` | Supabase database: `001` schema (V23), `002` security fixes, `003` invites, family setup and cloud records, `004` tables for assessments, mastery and reflections |
+| `database/tests/` | Row Level Security tests (17 checks for the V24 fixes, 42 with every migration) |
 | `tests/e2e/` | Browser test of the whole flow against a local Supabase |
 | `docs/` | Setup guide, development notes, guides and READMEs from earlier versions |
 
@@ -27,6 +27,8 @@ Go-live steps: [docs/SETUP.md](docs/SETUP.md). Running and testing locally: [doc
 
 ## Known limits
 
-- Records are stored per family as the dashboard's own record groups (one row per group). If two devices change the same group at the same moment, the later save wins. Modules move into the structured tables (`assessment_records`, `learning_sessions`, ...) one at a time, starting with assessments.
-- There are no learner logins yet. That comes after assessments move into structured tables, because the current record groups mix all siblings together.
+- **Assessments, mastery observations and learner reflections** (V25) are saved one row per record in `assessment_records`, `mastery_records` and `learner_reflections`, each linked to one learner. Parents manage their children's records; an assigned teacher can read and add; a learner signed in as themselves can read their own and add their own reflections. Two devices adding records at the same time no longer overwrite each other.
+- The dashboard links a record to a learner by name. A record whose learner name is not in the family account stays in the family's shared records (not lost) until the names match.
+- Every other module is still stored as the dashboard's own record groups (one row per group). If two devices change the same group at the same moment, the later save wins. These move into tables one at a time.
+- There are no learner logins yet. The database rules for them are in place for the three tables above; the next step is the learner sign-in and a learner-only view.
 - Some dashboard labels still say "saved in this browser" or "Local demo".
