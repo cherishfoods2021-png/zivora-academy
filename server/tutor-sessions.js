@@ -15,6 +15,8 @@ import {
   evidenceFrom, evidenceCounts, forChild
 } from "./tutor-core.js";
 import { ageFrom, localDay } from "./assessment-core.js";
+import { refreshQuietly } from "./mastery.js";
+import { skillsForAi } from "./mastery-core.js";
 
 const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const clip = (v, n) => String(v ?? "").slice(0, n);
@@ -40,17 +42,20 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
 
   // Everything the tutor is allowed to know, read from this learner's records.
   async function contextFor(student, subject) {
-    const [a, m, s] = await Promise.all([
+    const [a, m, s, p] = await Promise.all([
       adminClient.from("assessment_records").select("assessment_type,assessed_on,assessed_at,teacher_notes,extra")
         .eq("student_id", student.id).eq("subject", subject).order("assessed_at", { ascending: false }).limit(3),
       adminClient.from("mastery_records").select("skill,status,observed_on")
         .eq("student_id", student.id).eq("subject", subject).order("observed_on", { ascending: false, nullsFirst: false }).limit(12),
       adminClient.from("tutor_sessions").select("started_at,goal,summary,continuation_point")
-        .eq("student_id", student.id).eq("subject", subject).eq("status", "finished").order("started_at", { ascending: false }).limit(3)
+        .eq("student_id", student.id).eq("subject", subject).eq("status", "finished").order("started_at", { ascending: false }).limit(3),
+      adminClient.from("skill_progress").select("skill,status,next_review")
+        .eq("student_id", student.id).eq("subject", subject).order("last_checked", { ascending: false }).limit(40)
     ]);
     return tutorContext({
       student, age: ageFrom(student.date_of_birth, now()), subject,
-      assessments: a.data || [], mastery: m.data || [], sessions: s.data || []
+      assessments: a.data || [], mastery: m.data || [], sessions: s.data || [],
+      tracked: p.data?.length ? skillsForAi(p.data, localDay(now(), timeZone)) : null
     });
   }
 
@@ -78,11 +83,13 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
       } catch (e) { console.error("Tutor summary failed:", e?.message || e); summary = {}; }
     }
     const counts = evidenceCounts(merged.evidence);
-    return save(row, {
+    const saved = await save(row, {
       ...extra, status: "finished", end_reason: clip(reason, 200), finished_at: now().toISOString(),
       ai_calls: calls, usage, summary: { ...summary, counts },
       continuation_point: summary.continuation_point ? clip(summary.continuation_point, 1500) : (row.continuation_point || null)
     });
+    if (saved && (merged.evidence || []).length) await refreshQuietly(adminClient, row.student_id);
+    return saved;
   }
 
   // Closes any open session that has gone stale. Returns the open one still in use, if any.

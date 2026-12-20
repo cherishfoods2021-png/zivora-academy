@@ -1,0 +1,132 @@
+// Skills and mastery, for the parent dashboard and the teacher page. Zivora
+// works out each skill's status from the evidence (approved check-ins and tutor
+// attempts) and says when to check it again. Read-only, with the evidence shown.
+// All text from the AI or a child is set with textContent.
+(function () {
+  const SUPPORT = { independent: "on their own", prompt: "after a prompt", hint: "with a hint", explanation: "after an explanation", worked_example: "after a worked example" };
+  const RESULT = { correct: "right", partially_correct: "partly right", incorrect: "not yet", not_attempted: "not attempted", unclear: "unclear" };
+  const COLOURS = { "Not assessed": "#eee", "Introduced": "#fde8e8", "Practising": "#fff4d6", "Nearly secure": "#e3f0fb", "Mastered independently": "#dff3e4" };
+
+  function el(tag, cls, text, attrs) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+    return n;
+  }
+  const day = d => (d ? new Date(d + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "");
+  const today = () => new Date().toISOString().slice(0, 10);
+  let getToken = null, box = null, target = null;
+  async function api(method, path) {
+    const headers = { "Content-Type": "application/json" };
+    if (getToken) { const t = await getToken(); if (t) headers.Authorization = "Bearer " + t; }
+    const r = await fetch("/api/mastery" + path, { method, headers });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+    return data;
+  }
+
+  function container() {
+    if (box) return box;
+    const host = target || document.getElementById("assessments");
+    if (!host) return null;
+    const card = el("section", "card", null, { id: "masteryCard", style: "margin-bottom:14px" });
+    const head = el("div", "sectionhead");
+    head.append(el("h2", null, "Skills and mastery"), el("span", "tagline", "Worked out from the evidence, never from one answer"));
+    const refresh = el("button", "btn light", "Refresh", { type: "button" });
+    refresh.addEventListener("click", load);
+    head.append(refresh);
+    box = el("div", null, null, { id: "masterySkills" });
+    card.append(head, box);
+    const after = host.querySelector("#tutorSessionsCard") || host.querySelector("#aiCheckInsCard");
+    if (after) after.after(card); else host.prepend(card);
+    return box;
+  }
+
+  function legend(statuses, meaning) {
+    const d = el("details");
+    d.append(el("summary", null, "What the labels mean"));
+    for (const s of statuses) {
+      const p = el("p", null, null, { style: "margin:4px 0" });
+      p.append(el("span", "pill", s, { style: `background:${COLOURS[s]};padding:2px 8px;border-radius:12px;margin-right:6px` }), document.createTextNode(meaning[s]));
+      d.append(p);
+    }
+    d.append(el("p", "sub", "A right answer after a hint or explanation counts as learning with help, not independent mastery. Mastery needs several independent answers, on different days at least a week apart. Each skill gets a recall check: 2, 7, 21 and then 60 days after it was last shown on their own, or the next day after a miss."));
+    return d;
+  }
+
+  function learnerBlock(learner, skills) {
+    const wrap = el("div", null, null, { "data-mastery-learner": learner.name, style: "margin:14px 0" });
+    const head = el("div", "sectionhead");
+    head.append(el("h3", null, learner.name, { style: "margin:0;font-size:16px" }));
+    const recalc = el("button", "btn ghost", "Recalculate", { type: "button" });
+    const msg = el("span", "sub");
+    recalc.addEventListener("click", async () => {
+      recalc.disabled = true;
+      try { await api("POST", "/" + learner.id + "/refresh"); load(); }
+      catch (e) { msg.textContent = e.message; recalc.disabled = false; }
+    });
+    head.append(recalc, msg);
+    wrap.append(head);
+    if (!skills.length) { wrap.append(el("p", "empty", "No evidence yet. Skills appear here after an approved check-in or a tutor session.")); return wrap; }
+    const due = skills.filter(s => s.next_review && s.next_review <= today()).length;
+    const counts = {};
+    for (const s of skills) counts[s.status] = (counts[s.status] || 0) + 1;
+    wrap.append(el("p", "sub", Object.entries(counts).map(([k, v]) => `${v} ${k.toLowerCase()}`).join(", ") + (due ? `. ${due} due for a recall check.` : ".")));
+    const tw = el("div", "tablewrap");
+    const table = el("table");
+    const hr = el("tr");
+    for (const h of ["Subject", "Skill", "Status", "On own / with help / not yet", "Last checked", "Recall check", "Why"]) hr.append(el("th", null, h));
+    table.append(el("thead"), el("tbody"));
+    table.tHead.append(hr);
+    for (const s of skills) {
+      const tr = el("tr", null, null, { "data-skill": s.skill });
+      const status = el("td");
+      status.append(el("span", null, s.status, { style: `background:${COLOURS[s.status] || "#eee"};padding:2px 8px;border-radius:12px;white-space:nowrap` }));
+      const why = el("td");
+      why.append(document.createTextNode(s.reason || ""));
+      if ((s.evidence || []).length) {
+        const d = el("details");
+        d.append(el("summary", null, `${s.evidence.length} attempt(s)`));
+        for (const e of s.evidence) d.append(el("div", "sub", `${day(e.date)} · ${e.source === "tutor" ? "tutor session" : "approved check-in"} · ${RESULT[e.result] || e.result} ${SUPPORT[e.support] || e.support || ""}`));
+        why.append(d);
+      }
+      const isDue = s.next_review && s.next_review <= today();
+      tr.append(el("td", null, s.subject), el("td", null, s.skill), status,
+        el("td", null, `${s.independent_count} / ${s.supported_count} / ${s.not_yet_count}`),
+        el("td", null, day(s.last_checked)), el("td", null, isDue ? "Due now" : day(s.next_review), isDue ? { style: "font-weight:650" } : {}), why);
+      table.tBodies[0].append(tr);
+    }
+    tw.append(table);
+    wrap.append(tw);
+    return wrap;
+  }
+
+  async function load() {
+    const t = container();
+    if (!t) return;
+    if (!(window.ZIVORA_CONFIG && window.ZIVORA_CONFIG.supabaseUrl)) {
+      t.replaceChildren(el("p", "empty", "Skills and mastery need the family account (open Zivora from its web address)."));
+      return;
+    }
+    try {
+      const data = await api("GET", "/review");
+      const parts = [legend(data.statuses, data.meaning)];
+      if (!data.learners.length) parts.push(el("p", "empty", "No learners yet."));
+      for (const l of data.learners) parts.push(learnerBlock(l, data.skills.filter(s => s.student_id === l.id)));
+      t.replaceChildren(...parts);
+    } catch (e) {
+      t.replaceChildren(el("p", "empty", e.message));
+    }
+  }
+
+  function mount(element, tokenGetter) {
+    target = element; getToken = tokenGetter; box = null;
+    return load();
+  }
+  const original = window.show;
+  if (typeof original === "function") {
+    window.show = function (id) { const r = original.apply(this, arguments); if (id === "assessments") load(); return r; };
+  }
+  window.ZivoraMasteryReview = { load, mount };
+})();

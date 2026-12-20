@@ -267,6 +267,11 @@ What you already know (if given):
 - resume_plan says where an unfinished assessment stopped. Follow its steps in
   order for the first questions, then carry on normally at the given levels.
 - Never tell the child what they answered before or what the old answer was.
+- known_skills are the skill names Zivora already tracks for this child. When a
+  question checks one of them, use that exact name (after the subject) in the
+  objective, so the evidence adds up. due_for_recall are skills last shown some
+  days ago: if there is no resume_plan, include one fresh question on one of them
+  early on, to see whether the child still remembers it.
 
 Next question:
 - After marking, write the next question in next_question at the level you are
@@ -314,6 +319,7 @@ export function turnInput({ items, level, transcript, context = null }) {
         next_level_if_marked: nextLevels,
         ...(context?.resume ? { resume_plan: context.resume } : {}),
         ...(context?.history?.length ? { earlier_findings: context.history } : {}),
+        ...(context?.skills ? { known_skills: context.skills.known_skills, due_for_recall: context.skills.due_for_recall } : {}),
         conversation_so_far: transcript.slice(-8)
       })
     }
@@ -324,6 +330,7 @@ export function firstInput(level, context = null) {
   const start = { start: true, first_question_level: level };
   if (context?.resume) start.resume_plan = context.resume;
   if (context?.history?.length) start.earlier_findings = context.history;
+  if (context?.skills) { start.known_skills = context.skills.known_skills; start.due_for_recall = context.skills.due_for_recall; }
   return [{ role: "user", content: JSON.stringify(start) +
     "\nGreet the child in one short sentence (say some questions will be easy and some tricky, and tricky is fine), then give the first question." +
     (context?.resume ? " The first question must be the first step of resume_plan, asked fresh, without saying what the answer was before." : "") }];
