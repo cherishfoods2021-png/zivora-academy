@@ -7,7 +7,7 @@
 .tutorTranscript{min-height:180px;max-height:360px;overflow:auto;background:#f7f8f5;border:1px solid var(--line);border-radius:12px;padding:12px}.bubble{padding:10px 12px;border-radius:12px;margin:7px 0;max-width:88%;font-size:12px;white-space:pre-wrap}.tutorbubble{background:white;border:1px solid var(--line)}.childbubble{background:var(--mint);margin-left:auto}.tutorTranscript strong{font-size:10px;color:var(--green)}@media(max-width:700px){.tutorTranscript .bubble{max-width:100%}}
 
 .prefgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.prefoption{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12px;cursor:pointer}.prefoption:has(input:checked){background:var(--mint);border-color:#9bb9a8}.prefoption input{accent-color:var(--green);width:16px;height:16px}@media(max-width:650px){.prefgrid{grid-template-columns:1fr}}
-</style></head><body><div class="shell"><aside class="side"><div class="brand">ZIVORA</div><div class="tag">ACADEMY · Learn with purpose</div><nav class="nav"><button class="active" data-view="overview">Overview</button><button data-view="students">Students</button><button data-view="parentportal">Parent Dashboard</button><button data-view="learnerportal">Student Portal</button><button data-view="studentspace">Student Space</button><button data-view="tutor">AI Tutor</button><button data-view="personality">Learning Preferences</button><button data-view="discovery">Discovery Centre</button><button data-view="engine">Learning Engine</button><button data-view="practice">Practice & Check</button><button data-view="pathway">Learning Path</button><button data-view="assessments">Assessments</button><button data-view="planner">Planner</button><button data-view="studio">AI Learning Studio</button><button data-view="resources">Resources</button><button data-view="reports">Reports & Backup</button><button data-view="academyhub">Academy Hub</button><button data-view="pilot">Pilot & Feedback</button></nav><div class="sidefoot">Academic Foundation<br>Mastery · AI · Life Skills<br><br>Family learning workspace</div></aside>
+</style></head><body><div class="shell"><aside class="side"><div class="brand">ZIVORA</div><div class="tag">ACADEMY · Learn with purpose</div><nav class="nav"><button class="active" data-view="overview">Overview</button><button data-view="students">Students</button><button data-view="parentportal">Parent Dashboard</button><button data-view="learnerportal">Student Portal</button><button data-view="studentspace">Student Space</button><button data-view="tutor">AI Tutor</button><button data-view="personality">Learning Preferences</button><button data-view="discovery">Discovery Centre</button><button data-view="engine">Learning Engine</button><button data-view="practice">Practice & Check</button><button data-view="pathway">Learning Path</button><button data-view="assessments">Assessments</button><button data-view="planner">Planner</button><button data-view="studio">AI Learning Studio</button><button data-view="resources">Resources</button><button data-view="reports">Reports & Backup</button><button data-view="academyhub">Academy Hub</button><button data-view="pilot">Pilot & Feedback</button><button data-view="growthcenter">Growth Centre</button></nav><div class="sidefoot">Academic Foundation<br>Mastery · AI · Life Skills<br><br>Family learning workspace</div></aside>
 <main class="main"><div class="top"><div><div class="eyebrow">Parent workspace</div><h1 class="h1" id="pageTitle">Learning overview</h1><div class="date" id="todayDate">A calm, clear view of learning at Zivora.</div></div><div class="pill">● Family dashboard · Local demo</div></div>
 <section class="view active" id="overview"><div class="grid"><div class="card"><div class="statlabel">Students</div><div class="stat">3</div><div class="sub">Individual learning pathways</div></div><div class="card"><div class="statlabel">Learning areas</div><div class="stat">6</div><div class="sub">Across each pathway</div></div><div class="card"><div class="statlabel">Today's plan</div><div class="stat" id="doneCount">0 / 6</div><div class="sub">Activities completed</div></div><div class="card"><div class="statlabel">Assessment records</div><div class="stat" id="assessmentCount">0</div><div class="sub">Saved in this browser</div></div></div>
 <div class="section"><div class="sectionhead"><h2>Our learners</h2><button class="btn light" onclick="show('students')">View all students</button></div><div class="students" id="studentCards"></div></div>
@@ -395,6 +395,54 @@
  </div>
 </section>
 
+
+<section class="view" id="growthcenter">
+ <div class="card">
+  <div class="sectionhead"><h2>Zivora Growth Centre</h2><span class="tagline">V21 · Progress, purpose & character</span></div>
+  <p class="empty">A positive space to celebrate learning effort and build thoughtful, caring, responsible human beings. Each learner has an individual journey. There are no sibling leaderboards and no scores for moral character.</p>
+  <div class="grid" id="growthSummary"></div>
+ </div>
+ <div class="card section">
+  <div class="sectionhead"><h2>Points & achievements</h2><span class="sub">Recognise learning habits, effort and growth</span></div>
+  <div class="formgrid">
+   <label>Choose learner<select id="growthLearner"></select></label>
+   <label>Achievement<select id="growthActivity"><option value="10">Completed a learning mission · 10 points</option><option value="5">Made a genuine effort on a challenge · 5 points</option><option value="5">Completed independent practice · 5 points</option><option value="5">Read for 15 minutes · 5 points</option><option value="10">Completed a creative or coding challenge · 10 points</option><option value="10">Completed a practical life-skill task · 10 points</option><option value="15">Completed a personal weekly goal · 15 points</option><option value="10">Showed consistency this week · 10 points</option></select></label>
+  </div>
+  <label style="display:block;margin-top:12px">What did they do? (optional)<input id="growthAchievementNote" placeholder="e.g. Kept trying different ways to solve the problem"></label>
+  <div class="formactions"><button class="btn" onclick="awardGrowthPoints()">Award points</button></div>
+  <div id="growthBalances" style="margin-top:16px"></div>
+  <h3 style="margin-top:22px">Achievement badges</h3><div id="growthBadges" class="grid"></div>
+  <h3 style="margin-top:22px">Recent point history</h3><div id="growthPointHistory"></div>
+  <p class="note">Points are for learning effort, participation, practice and practical contributions. They are not a measure of a child's worth, intelligence or goodness. Avoid removing points as punishment.</p>
+ </div>
+ <div class="card section">
+  <div class="sectionhead"><h2>Family rewards</h2><span class="sub">Small, meaningful experiences—not a purchase race</span></div>
+  <p class="empty">A learner may choose a reward when they have enough points. Parent approval is required. Keep rewards affordable and include free experiences.</p>
+  <div id="growthRewards"></div>
+  <div id="growthRedemptions" style="margin-top:12px"></div>
+ </div>
+ <div class="card section">
+  <div class="sectionhead"><h2>Character & Values Programme</h2><span class="tagline">Growing good humans, together</span></div>
+  <p>We explore shared human values through stories, discussion, practical actions and reflection. Islamic teachings are included as a source of wisdom, while children of every faith or no religious background participate equally. Religious participation is never a condition for belonging, progress or recognition.</p>
+  <div class="formgrid">
+   <label>Choose learner<select id="characterLearner"></select></label>
+   <label>This week's value<select id="characterTheme"></select></label>
+  </div>
+  <div id="characterLesson" class="note" style="margin-top:14px"></div>
+  <div class="sectionhead" style="margin-top:18px"><h3>Daily character missions</h3><span class="sub">Choose one small action; no moral points</span></div>
+  <div id="characterMissions"></div>
+  <div class="sectionhead" style="margin-top:18px"><h3>Weekly reflection</h3></div>
+  <form id="characterReflectionForm">
+   <label>Something good I did this week<textarea id="characterGood" rows="2" placeholder="A kind or responsible action..."></textarea></label>
+   <label style="display:block;margin-top:9px">Something I could do better<textarea id="characterImprove" rows="2" placeholder="A habit or situation I want to work on..."></textarea></label>
+   <label style="display:block;margin-top:9px">One thing I will try next week<textarea id="characterNext" rows="2" placeholder="A small, realistic intention..."></textarea></label>
+   <div class="formactions"><button class="btn" type="submit">Save reflection</button></div>
+  </form>
+  <div id="characterHistory" style="margin-top:15px"></div>
+  <p class="note">Parents should respond with curiosity, encouragement and conversation—not judgement. Children may pass on a question or choose a different example. Never rank children by kindness, honesty or religious practice.</p>
+ </div>
+</section>
+
 </main></div>
 <script>
 const learners=[{name:'Mayeda',age:12,initial:'M',status:'Mathematics assessment paused',focus:'Resume mathematics baseline assessment',subjects:['Mathematics','English','Science','Logical reasoning','Coding','Life skills']},{name:'Hoorab',age:9,initial:'H',status:'Mathematics assessment in progress',focus:'Continue mathematics baseline assessment',subjects:['Mathematics','English','Science','Logical reasoning','Coding','Life skills']},{name:'Anamta',age:7,initial:'A',status:'Baseline assessment pending',focus:'Begin age-appropriate baseline assessment',subjects:['Mathematics','English','Science','Logical reasoning','Coding','Life skills']}];
@@ -408,7 +456,7 @@ document.getElementById('plannerRows').innerHTML=['Monday','Tuesday','Wednesday'
 document.getElementById('resourceGrid').innerHTML=resources.map(r=>`<div class="card subjectbox"><h3>${r[0]}</h3><p>${r[1]}</p><p style="margin-top:11px"><a href="${r[2]}" target="_blank" rel="noopener" style="color:var(--green);font-weight:650">Open resource ↗</a></p></div>`).join('');
 document.getElementById('aStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('studioStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('masterStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('spaceStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('quizStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} (age ${s.age})</option>`).join('');document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();renderMastery();}
 function updateTasks(){let n=0;activities.forEach((a,i)=>{let el=document.querySelectorAll('#tasks input')[i];if(el){localStorage['zivora-task-'+i]=el.checked?'1':'0';if(el.checked)n++;}});document.getElementById('doneCount').textContent=n+' / 6';}
-function show(id){if(id==='pilot')renderPilot();if(id==='studentspace')renderStudentSpace();if(id==='parentportal')renderParentPortal();if(id==='learnerportal')renderLearnerPortal();if(id==='academyhub')refreshAcademyHub();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('pageTitle').textContent={overview:'Learning overview',students:'Student profiles',assessments:'Assessment centre',planner:'Learning planner',resources:'Learning resources',reports:'Reports & backup',studentspace:'Student learning space',practice:'Practice & Check',pathway:'Personal learning pathway',tutor:'Zivora AI Tutor',personality:'Learning Preferences',discovery:'Discovery Centre',engine:'Individual Learning Engine',parentportal:'Parent Dashboard',learnerportal:'Student Portal',academyhub:'Academy Hub',pilot:'Family Pilot & Feedback'}[id];if(id==='assessments'){renderHistory();initAssessmentInsight();}if(id==='studio')renderMastery();if(id==='practice'){initQuiz();renderQuizHistory();}if(id==='pathway'){initPathway();renderPathway();}if(id==='tutor'){initTutor();}if(id==='personality'){initPreferences();}if(id==='discovery'){initDiscovery();}if(id==='engine'){initLearningEngine();}if(id==='reports')renderReports();}
+function show(id){if(id==='pilot')renderPilot();if(id==='growthcenter')renderGrowthCentre();if(id==='studentspace')renderStudentSpace();if(id==='parentportal')renderParentPortal();if(id==='learnerportal')renderLearnerPortal();if(id==='academyhub')refreshAcademyHub();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('pageTitle').textContent={overview:'Learning overview',students:'Student profiles',assessments:'Assessment centre',planner:'Learning planner',resources:'Learning resources',reports:'Reports & backup',studentspace:'Student learning space',practice:'Practice & Check',pathway:'Personal learning pathway',tutor:'Zivora AI Tutor',personality:'Learning Preferences',discovery:'Discovery Centre',engine:'Individual Learning Engine',parentportal:'Parent Dashboard',learnerportal:'Student Portal',academyhub:'Academy Hub',pilot:'Family Pilot & Feedback',growthcenter:'Growth Centre'}[id];if(id==='assessments'){renderHistory();initAssessmentInsight();}if(id==='studio')renderMastery();if(id==='practice'){initQuiz();renderQuizHistory();}if(id==='pathway'){initPathway();renderPathway();}if(id==='tutor'){initTutor();}if(id==='personality'){initPreferences();}if(id==='discovery'){initDiscovery();}if(id==='engine'){initLearningEngine();}if(id==='reports')renderReports();}
 function openProfile(i){let s=learners[i],records=getRecords().filter(r=>r.student===s.name);let p=document.getElementById('profilePanel');p.classList.remove('hidden');p.innerHTML=`<div class="profilehead"><div class="avatar">${s.initial}</div><div><h2 style="margin:0">${s.name}</h2><span class="sub">Age ${s.age} · Learning profile</span></div></div><p class="empty">${s.focus}. Use assessment records to build this learner's pathway over time.</p><hr class="mutedline"><h3 style="font-size:14px">Recorded assessments (${records.length})</h3>${records.length?records.map(r=>`<div class="task"><span class="tasktext"><strong>${r.subject} · ${r.topic||r.type}</strong><small>${r.date} · ${r.type} · ${r.confidence}</small></span><b>${r.score===''?'—':r.score+'%'}</b></div>`).join(''):'<p class="empty">No assessment records yet.</p>'}<div class="formactions"><button class="btn" onclick="show('assessments');document.getElementById('aStudent').value='${i}'">Add assessment</button><button class="btn ghost" onclick="document.getElementById('profilePanel').classList.add('hidden')">Close profile</button></div>`;p.scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('assessmentForm').addEventListener('submit',e=>{e.preventDefault();let records=getRecords();records.unshift({id:Date.now(),student:learners[+document.getElementById('aStudent').value].name,subject:document.getElementById('aSubject').value,date:document.getElementById('aDate').value,score:document.getElementById('aScore').value,type:document.getElementById('aType').value,confidence:document.getElementById('aConfidence').value,topic:document.getElementById('aTopic').value.trim(),notes:document.getElementById('aNotes').value.trim()});localStorage.setItem('zivora-assessments',JSON.stringify(records));e.target.reset();document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();document.getElementById('assessmentCount').textContent=records.length;alert('Assessment saved in this browser.');});
 function renderHistory(){let r=getRecords();document.getElementById('assessmentCount').textContent=r.length;document.getElementById('assessmentHistory').innerHTML=r.length?`<table><thead><tr><th>Date</th><th>Student</th><th>Subject</th><th>Topic</th><th>Type</th><th>Score</th><th>Support</th><th></th></tr></thead><tbody>${r.map(x=>`<tr><td>${x.date}</td><td>${x.student}</td><td>${x.subject}</td><td>${escapeHtml(x.topic||'—')}</td><td>${x.type}</td><td>${x.score===''?'—':x.score+'%'}</td><td>${x.confidence}</td><td><button class="btn danger" onclick="deleteRecord(${x.id})">Delete</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No assessments recorded yet. Add the first assessment using the form above.</p>';}
@@ -872,6 +920,80 @@ function exportPilotData(){
  const data={academy:'Zivora Academy',version:20,exportedAt:new Date().toISOString(),sessions:pilotRead(PILOT_SESSION_KEY),issues:pilotRead(PILOT_ISSUE_KEY),checklist:pilotRead(PILOT_CHECK_KEY)};
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));a.download='zivora-v20-pilot-records.json';a.click();URL.revokeObjectURL(a.href);
 }
+</script>
+
+
+<script>
+const GROWTH_POINTS_KEY='zivora-growth-points-v21';
+const GROWTH_REDEEM_KEY='zivora-growth-rewards-v21';
+const CHARACTER_REFLECT_KEY='zivora-character-reflections-v21';
+const CHARACTER_MISSION_KEY='zivora-character-missions-v21';
+const growthRewardOptions=[
+ {name:'Choose a family game or activity',cost:50,kind:'experience'},
+ {name:'Choose a family movie night',cost:100,kind:'experience'},
+ {name:'Choose a creative project or baking activity',cost:150,kind:'experience'},
+ {name:'Choose a special family outing',cost:200,kind:'experience'},
+ {name:'Choose a small gift or book',cost:300,kind:'gift'}
+];
+const characterThemes=[
+ {name:'Honesty & Trust',universal:'Tell the truth, admit mistakes and keep promises. Discuss why trust matters, even when honesty feels difficult.',islamic:'Islamic perspective: Sidq (truthfulness) and Amanah (trustworthiness) are highly valued. Explore a short story about keeping a trust.',missions:['Return something that is not yours.','Admit a small mistake and help make it right.','Keep a promise you have made.'],question:'Why can telling the truth feel difficult sometimes?'},
+ {name:'Kindness & Empathy',universal:'Notice how others may feel. Listen, include someone and offer help without expecting a reward.',islamic:'Islamic perspective: Rahmah (mercy and compassion) encourages care for people and other living things.',missions:['Notice whether someone could use help.','Invite someone to join an activity.','Listen without interrupting.'],question:'How might the other person have felt?'},
+ {name:'Respect & Fairness',universal:'Treat people with dignity, listen to different views and be fair even when you disagree.',islamic:'Islamic perspective: Adl (justice) teaches fairness; good manners include respectful speech and conduct.',missions:['Listen carefully to a different opinion.','Take turns fairly.','Use respectful words during a disagreement.'],question:'Can we disagree with someone and still respect them?'},
+ {name:'Responsibility & Amanah',universal:'Take care of your commitments, belongings, shared spaces and the effects of your choices.',islamic:'Islamic perspective: Amanah includes being trustworthy with responsibilities and what has been entrusted to us.',missions:['Complete one agreed task without reminders.','Put shared materials back where they belong.','Take responsibility for fixing a mistake.'],question:'What is one responsibility that helps other people?'},
+ {name:'Gratitude & Shukr',universal:'Notice people, opportunities and ordinary things that make life better. Express appreciation sincerely.',islamic:'Islamic perspective: Shukr (gratitude) includes appreciating blessings and expressing thanks through words and actions.',missions:['Thank someone specifically for their help.','Write down three things you appreciate.','Take care of something you are grateful to have.'],question:'How can gratitude change the way we treat others?'},
+ {name:'Patience & Perseverance',universal:'Pause, try again, ask for help when needed and accept that growth takes time.',islamic:'Islamic perspective: Sabr (patience and perseverance) can help us respond thoughtfully during difficulty.',missions:['Try a challenging task for a little longer.','Take a calm pause before reacting.','Encourage someone who is learning.'],question:'What can you do when frustration starts to build?'},
+ {name:'Courage & Integrity',universal:'Make thoughtful choices, speak up safely when something is wrong and stay true to good principles.',islamic:'Islamic perspective: Integrity and doing what is right are reflected in truthfulness, justice and Ihsan (excellence in conduct).',missions:['Speak up kindly when someone is excluded.','Choose the honest option when nobody is watching.','Ask a trusted adult for help with a difficult situation.'],question:'What is the difference between courage and showing off?'},
+ {name:'Generosity & Service',universal:'Share time, attention or skills and look for ways to improve your community.',islamic:'Islamic perspective: Khidmah (service) and generosity encourage helping others without expecting something in return.',missions:['Share a skill or help someone learn.','Do a useful task for your household.','Care for a plant, animal or shared space.'],question:'What kind of help can make a big difference to someone?'},
+ {name:'Humility & Learning from Mistakes',universal:'Recognise that everyone has more to learn, accept feedback and celebrate others without putting yourself down.',islamic:'Islamic perspective: Tawadhu (humility) means avoiding arrogance while recognising the dignity of others.',missions:['Ask someone to teach you something.','Give someone else credit for their contribution.','Accept helpful feedback without arguing.'],question:'How can we feel proud of progress without thinking we are better than others?'}
+];
+function growthRead(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return []}}
+function growthWrite(key,val){localStorage.setItem(key,JSON.stringify(val))}
+function renderGrowthCentre(){
+ const selects=['growthLearner','characterLearner'];
+ selects.forEach(id=>{const el=document.getElementById(id);if(el&&!el.options.length)el.innerHTML=learners.map((l,i)=>`<option value="${i}">${escapeHtml(l.name)}</option>`).join('')});
+ const theme=document.getElementById('characterTheme');
+ if(theme&&!theme.options.length)theme.innerHTML=characterThemes.map((t,i)=>`<option value="${i}">${escapeHtml(t.name)}</option>`).join('');
+ const points=growthRead(GROWTH_POINTS_KEY),red=growthRead(GROWTH_REDEEM_KEY),ref=growthRead(CHARACTER_REFLECT_KEY);
+ const balances=learners.map(l=>({name:l.name,total:points.filter(p=>p.student===l.name).reduce((s,p)=>s+p.points,0)-red.filter(r=>r.student===l.name&&r.status==='Approved').reduce((s,r)=>s+r.cost,0)}));
+ document.getElementById('growthSummary').innerHTML=balances.map(b=>`<div class="stat"><span>${escapeHtml(b.name)} · available points</span><strong>${b.total}</strong></div>`).join('');
+ document.getElementById('growthBalances').innerHTML=balances.map(b=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(b.name)}</strong><small>Individual progress · no sibling leaderboard</small></span><strong>${b.total} pts</strong></div>`).join('');
+ const badges=[['Curious Learner',50],['Practice Builder',100],['Creative Explorer',150],['Consistent Effort',200],['Growing Independent',300]];
+ document.getElementById('growthBadges').innerHTML=balances.map(b=>`<div class="note"><strong>${escapeHtml(b.name)}</strong><p>${badges.filter(x=>b.total>=x[1]).map(x=>'🏅 '+x[0]).join(' · ')||'Your first badge is waiting for you.'}</p></div>`).join('');
+ document.getElementById('growthPointHistory').innerHTML=points.length?`<div class="tablewrap"><table><thead><tr><th>Date</th><th>Learner</th><th>Achievement</th><th>Points</th></tr></thead><tbody>${points.slice(0,12).map(p=>`<tr><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.student)}</td><td>${escapeHtml(p.label)}${p.note?' — '+escapeHtml(p.note):''}</td><td>+${p.points}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No points awarded yet.</p>';
+ document.getElementById('growthRewards').innerHTML=growthRewardOptions.map((r,i)=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(r.name)}</strong><small>${r.cost} points · parent approval required</small></span><button class="btn" onclick="requestGrowthReward(${i})">Request reward</button></div>`).join('');
+ document.getElementById('growthRedemptions').innerHTML=red.length?'<h3>Reward requests</h3>'+red.map(r=>`<div class="task"><span class="tasktext"><strong>${escapeHtml(r.student)} · ${escapeHtml(r.name)}</strong><small>${r.cost} points · ${escapeHtml(r.status)}</small></span>${r.status==='Pending'?`<button class="btn" onclick="decideGrowthReward(${r.id},'Approved')">Approve</button><button class="btn ghost" onclick="decideGrowthReward(${r.id},'Declined')">Decline</button>`:''}</div>`).join(''):'';
+ renderCharacterLesson();
+ document.getElementById('characterHistory').innerHTML=ref.length?'<h3>Recent reflections</h3>'+ref.slice(0,4).map(r=>`<div class="note"><strong>${escapeHtml(r.student)} · ${escapeHtml(r.theme)} · ${escapeHtml(r.date)}</strong><p><b>Good:</b> ${escapeHtml(r.good||'—')}</p><p><b>Improve:</b> ${escapeHtml(r.improve||'—')}</p><p><b>Next:</b> ${escapeHtml(r.next||'—')}</p></div>`).join(''):'<p class="empty">Reflections will appear here after a child saves one.</p>';
+}
+function awardGrowthPoints(){
+ const i=+document.getElementById('growthLearner').value,student=learners[i].name,sel=document.getElementById('growthActivity'),pts=+sel.value;
+ const a=growthRead(GROWTH_POINTS_KEY);a.unshift({id:Date.now(),student,points:pts,label:sel.options[sel.selectedIndex].text.split(' · ')[0],note:document.getElementById('growthAchievementNote').value.trim(),date:new Date().toISOString().slice(0,10)});
+ growthWrite(GROWTH_POINTS_KEY,a);document.getElementById('growthAchievementNote').value='';renderGrowthCentre();
+}
+function requestGrowthReward(i){
+ const r=growthRewardOptions[i],student=learners[+document.getElementById('growthLearner').value].name,points=growthRead(GROWTH_POINTS_KEY),red=growthRead(GROWTH_REDEEM_KEY);
+ const balance=points.filter(p=>p.student===student).reduce((s,p)=>s+p.points,0)-red.filter(x=>x.student===student&&x.status==='Approved').reduce((s,x)=>s+x.cost,0);
+ if(balance<r.cost){alert(`${student} needs ${r.cost-balance} more points for this reward.`);return;}
+ red.unshift({id:Date.now(),student,name:r.name,cost:r.cost,status:'Pending',date:new Date().toISOString().slice(0,10)});growthWrite(GROWTH_REDEEM_KEY,red);renderGrowthCentre();alert('Reward request sent for parent approval.');
+}
+function decideGrowthReward(id,status){const a=growthRead(GROWTH_REDEEM_KEY),x=a.find(z=>z.id===id);if(x){x.status=status;growthWrite(GROWTH_REDEEM_KEY,a);renderGrowthCentre();}}
+function renderCharacterLesson(){
+ const t=characterThemes[+document.getElementById('characterTheme').value||0],age=learners[+document.getElementById('characterLearner').value||0].age;
+ const ageTip=age<=7?'Use a short story, pictures and one simple action.':age<=9?'Use a story, a few guided questions and a practical challenge.':'Explore a more complex dilemma, different viewpoints and possible consequences.';
+ document.getElementById('characterLesson').innerHTML=`<h3>${escapeHtml(t.name)}</h3><p><strong>Shared human value:</strong> ${escapeHtml(t.universal)}</p><p><strong>Islamic wisdom (optional perspective):</strong> ${escapeHtml(t.islamic)}</p><p><strong>Age-appropriate approach:</strong> ${escapeHtml(ageTip)}</p><p><strong>Discuss:</strong> ${escapeHtml(t.question)}</p><p class="sub">A child may explore the universal lesson through another ethical, cultural or personal perspective. No belief or religious practice is required.</p>`;
+ document.getElementById('characterMissions').innerHTML=t.missions.map((m,i)=>`<label class="task"><input type="checkbox" ${growthRead(CHARACTER_MISSION_KEY).some(x=>x.student===learners[+document.getElementById('characterLearner').value].name&&x.theme===t.name&&x.mission===m)?'checked':''} onchange="saveCharacterMission('${t.name.replace(/'/g,"\\'")}','${m.replace(/'/g,"\\'")}',this.checked)"><span class="tasktext"><strong>${escapeHtml(m)}</strong><small>Optional daily action · recognition is through reflection, not points</small></span></label>`).join('');
+}
+function saveCharacterMission(theme,mission,checked){
+ const student=learners[+document.getElementById('characterLearner').value].name,a=growthRead(CHARACTER_MISSION_KEY).filter(x=>!(x.student===student&&x.theme===theme&&x.mission===mission));
+ if(checked)a.unshift({student,theme,mission,date:new Date().toISOString().slice(0,10)});growthWrite(CHARACTER_MISSION_KEY,a);
+}
+document.getElementById('characterTheme').addEventListener('change',renderCharacterLesson);
+document.getElementById('characterLearner').addEventListener('change',renderCharacterLesson);
+document.getElementById('characterReflectionForm').addEventListener('submit',e=>{
+ e.preventDefault();const student=learners[+document.getElementById('characterLearner').value].name,theme=characterThemes[+document.getElementById('characterTheme').value].name;
+ const a=growthRead(CHARACTER_REFLECT_KEY);a.unshift({student,theme,date:new Date().toISOString().slice(0,10),good:document.getElementById('characterGood').value.trim(),improve:document.getElementById('characterImprove').value.trim(),next:document.getElementById('characterNext').value.trim()});
+ growthWrite(CHARACTER_REFLECT_KEY,a);['characterGood','characterImprove','characterNext'].forEach(id=>document.getElementById(id).value='');renderGrowthCentre();alert('Reflection saved. Thank you for taking time to think about your growth.');
+});
 </script>
 
 </body></html>
