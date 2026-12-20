@@ -105,15 +105,19 @@ Some strands cannot be assessed through typed answers: reading aloud and fluency
 
 | Connection | State |
 |---|---|
-| Framework data with stable objective ids (`server/mastery-framework.js`) | Added in this version, with tests. |
-| Urdu and Islamic studies in check-ins and the tutor | Planned (they are framework subjects only for now). An Urdu check-in needs Urdu-script input and output tested with the real model first. |
-| This document generated from the same data (`scripts/framework-doc.mjs`) | Added in this version; `npm test` fails if they differ. |
-| Strand roll-up rules (`strandSummary()`) | Added in this version, with tests. |
-| Check-ins and tutor choose objectives from the framework and tag answers with ids | Planned next. Today they write their own objective wording, which mastery tracking groups by name. |
-| Mastery records store the objective id, and existing records are matched to ids | Planned next (needs a database migration). |
-| Pathways, lesson plans and reports organised by strand and working stage | Planned next. |
-
-Until the planned steps are live, the framework is the reference the AI instructions will be built from, and existing records keep working as they do now.
+| Framework data with stable objective ids (`server/mastery-framework.js`) | Built and tested. |
+| This document generated from the same data (`scripts/framework-doc.mjs`) | Built; `npm test` fails if they differ. |
+| Strand roll-up rules (`strandSummary()`, `strandsFromProgress()`) | Built and tested. |
+| Check-ins: the AI gets the subject's objectives for the stage of the question level and one stage either side, with the evidence rules, and tags each question with an objective id (`objective_id` on each item) | Built and tested with a stand-in AI; not yet tried with the real model. An id from another subject or one that does not exist is dropped. |
+| Tutor: the AI gets the subject's objectives around the learner's age band, chooses the session goal from them and tags each attempt with an objective id | Built and tested with a stand-in AI; not yet tried with the real model. |
+| Mastery labels: tagged attempts are grouped under the objective id (`skill_progress.skill_key` holds the id, `skill` the objective's words), so they roll up to strands. Mastered independently needs at least one independent success from an AI check, so a future observation record cannot make mastery on its own | Built and tested. No database change was needed. |
+| Parent and teacher skills view: each learner's strands with working stage, secure stages and evidence; the objective id under each tagged skill | Built and tested. Children never see it. |
+| Pathways: the AI gets the strand stages and the framework, starts from each strand's working stage and starts every unit outcome with its objective id; lesson plans keep the id | Built; real-model output not yet reviewed. |
+| Weekly reports: progress per strand with working stage and amount of evidence, never one grade per subject | Built; real-model output not yet reviewed. |
+| Skills recorded before this connection (named in the AI's own words) | Kept as they are and still shown. They are not matched to objective ids automatically; matching them would change learner records and needs a reviewed plan and a fresh backup first. |
+| Recording observations by a parent or teacher | Not built yet. The mastery rule for observations (section 6) is already in place for when it is. |
+| Urdu and Islamic studies in check-ins and the tutor | Not built yet. An Urdu check-in needs Urdu-script input and output tested with the real model first. |
+| Stage 5 Secondary | Planned (section 10). |
 
 # 9. Changing the framework
 

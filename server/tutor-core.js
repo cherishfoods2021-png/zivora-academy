@@ -4,6 +4,8 @@
 // question at a time, capture the first attempt before teaching, label help
 // honestly, end with a next step.
 
+import { objectiveFor } from "./mastery-framework.js";
+
 export const TUTOR_SUBJECTS = {
   maths: { name: "Mathematics", hint: "Numbers, shapes, problems" },
   english: { name: "English", hint: "Reading, words, writing" },
@@ -70,7 +72,7 @@ function programmeFrom(pathway, lesson) {
   };
 }
 
-export function tutorContext({ student, age, subject, assessments = [], mastery = [], sessions = [], tracked = null, pathway = null, lesson = null }) {
+export function tutorContext({ student, age, subject, assessments = [], mastery = [], sessions = [], tracked = null, pathway = null, lesson = null, framework = null }) {
   const programme = programmeFrom(pathway, lesson);
   const last = sessions[0];
   return {
@@ -85,6 +87,7 @@ export function tutorContext({ student, age, subject, assessments = [], mastery 
     })),
     ...(programme ? { approved_programme: programme } : {}),
     ...(tracked ? { tracked_skills: tracked.known_skills, due_for_recall: tracked.due_for_recall } : {}),
+    ...(framework ? { framework } : {}),
     skills: mastery.slice(0, 12).map(m => ({ skill: clip(m.skill, 120), status: clip(m.status, 40), date: m.observed_on || null })),
     earlier_sessions: sessions.slice(0, 3).map(s => ({
       date: clip(s.started_at, 10),
@@ -157,6 +160,13 @@ Starting point:
 - tracked_skills are the skill names Zivora tracks for this child. In
   evidence.objective, use the exact tracked name when the task checks one of
   them, so the evidence adds up over time.
+- framework is Zivora's Mastery Framework for this subject: objectives by strand
+  and stage, with ids, and the subject's evidence_rules. Choose the session goal
+  from these objectives (the next one after what the child has secured, or a
+  prerequisite when a gap shows). In evidence.objective_id give the exact id of
+  the objective the task checks, and its words in evidence.objective; leave the
+  id empty only if no objective fits. Follow the evidence_rules. Never mention
+  strands, stages or ids to the child.
 - Use latest_assessments, skills and earlier_sessions as tentative evidence,
   not a diagnosis. Never tell the child marks, scores, levels or results, and
   never compare them with siblings or anyone else.
@@ -182,10 +192,11 @@ ${JSON.stringify(ctx)}
 const EVIDENCE = {
   type: "object",
   additionalProperties: false,
-  required: ["recorded", "objective", "task", "response", "result", "support", "note"],
+  required: ["recorded", "objective", "objective_id", "task", "response", "result", "support", "note"],
   properties: {
     recorded: { type: "boolean" },
     objective: { type: "string" },
+    objective_id: { type: "string" },
     task: { type: "string" },
     response: { type: "string" },
     result: { type: "string", enum: [...RESULTS, "none"] },
@@ -270,12 +281,14 @@ export function summaryInput(row) {
 }
 
 // One evidence entry from the AI's turn, or null.
-export function evidenceFrom(turn, at) {
+export function evidenceFrom(turn, at, subject = null) {
   const e = turn?.evidence;
   if (!e || e.recorded !== true) return null;
   if (!RESULTS.includes(e.result) || !SUPPORT.includes(e.support)) return null;
   return {
-    objective: clip(e.objective, 200), task: clip(e.task, 600), response: clip(e.response, 600),
+    objective: clip(e.objective, 200),
+    ...(subject && objectiveFor(subject, e.objective_id) ? { objective_id: e.objective_id.trim() } : {}),
+    task: clip(e.task, 600), response: clip(e.response, 600),
     result: e.result, support: e.support, note: clip(e.note, 400), at
   };
 }

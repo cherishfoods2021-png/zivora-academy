@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { SUBJECTS, STAGES, validate, objectives, findObjective, frameworkForAi, strandSummary, stageForLevel } from "./mastery-framework.js";
+import { SUBJECTS, STAGES, validate, objectives, findObjective, frameworkForAi, strandSummary, stageForLevel, objectiveFor, subjectKeyByName, strandsFromProgress } from "./mastery-framework.js";
 import { SUBJECTS as CHECKIN_SUBJECTS } from "./assessment-core.js";
 import { render } from "../scripts/framework-doc.mjs";
 
@@ -31,13 +31,42 @@ test("levels map to stages", () => {
   assert.equal(stageForLevel("Z"), null);
 });
 
-test("AI context: level's stage and the one below, typed strands only", () => {
+test("AI context: the level's stage with one either side, typed strands only", () => {
   const f = frameworkForAi("reading", "E");
-  assert.ok(f.strands.every(s => s.objectives.every(o => o.stage === 2 || o.stage === 3)));
+  const stagesSeen = new Set(f.strands.flatMap(s => s.objectives.map(o => Number(o.id.split(".")[2]))));
+  assert.deepEqual([...stagesSeen].sort(), [2, 3, 4]);
   assert.ok(!f.strands.some(s => s.strand === "Speaking and listening"));
   assert.ok(frameworkForAi("reading", "E", { all: true }).strands.some(s => s.strand === "Speaking and listening"));
-  assert.ok(frameworkForAi("logic", "A").strands.every(s => s.objectives.every(o => o.stage === 1)));
+  const a = frameworkForAi("logic", "A", { above: 0 });
+  assert.ok(a.strands.every(s => s.objectives.every(o => o.id.split(".")[2] === "1")));
   assert.equal(frameworkForAi("history", "A"), null);
+  assert.equal(frameworkForAi(null, "A"), null);
+});
+
+test("objective ids are accepted only for their own subject", () => {
+  assert.equal(objectiveFor("Mathematics", "maths.number.1.1").id, "maths.number.1.1");
+  assert.equal(objectiveFor("English", "maths.number.1.1"), null);
+  assert.equal(objectiveFor("English", "reading.comprehension.2.1").strand, "Reading comprehension");
+  assert.equal(objectiveFor("Mathematics", "maths.number.9.9"), null);
+  assert.equal(objectiveFor("Mathematics", ""), null);
+  assert.equal(objectiveFor("Mathematics", null), null);
+  assert.equal(subjectKeyByName("Life skills"), "life");
+});
+
+test("strands from skill progress rows: only framework ids count", () => {
+  const rows = [
+    { subject: "Mathematics", skill_key: "maths.data.1.1", status: "Mastered independently" },
+    { subject: "Mathematics", skill_key: "maths.data.2.1", status: "Practising" },
+    { subject: "Mathematics", skill_key: "fractions of quantities", status: "Mastered independently" },
+    { subject: "English", skill_key: "maths.data.3.1", status: "Mastered independently" }   // wrong subject: ignored
+  ];
+  const out = strandsFromProgress(rows);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].subject, "Mathematics");
+  const data = out[0].strands.find(x => x.key === "data");
+  assert.equal(data.working_stage, 2);
+  assert.equal(out[0].strands.find(x => x.key === "number").evidence, "none");
+  assert.deepEqual(strandsFromProgress([{ subject: "Mathematics", skill_key: "division", status: "Practising" }]), []);
 });
 
 test("strand roll-up", () => {

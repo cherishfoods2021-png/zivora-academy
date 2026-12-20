@@ -91,3 +91,18 @@ test("every check-in subject has the same name as a tutor subject, so evidence l
   }
   assert.equal(Object.keys(SUBJECTS).length, 7);
 });
+
+test("tutor evidence keeps a framework id only for its own subject", () => {
+  const turn = id => ({ evidence: { recorded: true, objective: "Bar charts", objective_id: id, task: "t", response: "r", result: "correct", support: "independent", note: "" } });
+  assert.equal(evidenceFrom(turn("maths.data.2.1"), "x", "Mathematics").objective_id, "maths.data.2.1");
+  assert.equal(evidenceFrom(turn("reading.comprehension.1.1"), "x", "Mathematics").objective_id, undefined);
+  assert.equal(evidenceFrom(turn("maths.data.2.1"), "x").objective_id, undefined);
+  assert.ok(TURN_SCHEMA.properties.evidence.required.includes("objective_id"));
+});
+
+test("tutor context carries the framework and the instructions explain it", () => {
+  const framework = { subject: "Mathematics", strands: [{ strand: "Data and statistics", objectives: [{ id: "maths.data.2.1", text: "Reads bar charts." }] }] };
+  const ctx = tutorContext({ student: { display_name: "Test Child" }, age: 9, subject: "Mathematics", framework });
+  assert.deepEqual(ctx.framework, framework);
+  assert.match(tutorInstructions(ctx), /evidence\.objective_id/);
+});

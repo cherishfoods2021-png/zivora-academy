@@ -78,3 +78,36 @@ test("tutor and check-in evidence add up under one skill", () => {
   assert.deepEqual(skillsForAi(rows, "2026-12-31"), { known_skills: [{ skill: "Halves", status: "Mastered independently" }], due_for_recall: ["Halves"] });
   assert.deepEqual(skillsForAi(rows, "2026-12-10").due_for_recall, []);
 });
+
+test("attempts tagged with a framework id are grouped under the id", () => {
+  const rows = progressRows("s1", [
+    { subject: "Mathematics", objective: "Mathematics: reading bar charts", objective_id: "maths.data.2.1", source: "tutor", id: "t1", date: "2026-12-01", result: "correct", support: "independent" },
+    { subject: "Mathematics", objective: "Bar charts again", objective_id: "maths.data.2.1", source: "check-in", id: "c1", date: "2026-12-02", result: "correct", support: "hint" },
+    { subject: "Mathematics", objective: "Fractions of quantities", objective_id: "reading.comprehension.1.1", source: "tutor", id: "t2", date: "2026-12-02", result: "correct", support: "independent" }
+  ]);
+  const tagged = rows.find(r => r.skill_key === "maths.data.2.1");
+  assert.equal(tagged.skill, "Reads and answers questions from tables, bar charts and pictograms");
+  assert.equal(tagged.independent_count, 1);
+  assert.equal(tagged.supported_count, 1);
+  // An id from another subject is ignored: grouped by name instead.
+  assert.ok(rows.some(r => r.skill_key === "fractions of quantities"));
+});
+
+test("observations alone never make a skill mastered", () => {
+  const obs = (date) => ({ date, result: "correct", support: "independent", source: "observation" });
+  const only = statusFor([obs("2026-11-01"), obs("2026-11-05"), obs("2026-11-12")]);
+  assert.equal(only.status, "Nearly secure");
+  assert.match(only.reason, /not yet in an AI check/);
+  const withAi = statusFor([obs("2026-11-01"), { date: "2026-11-05", result: "correct", support: "independent", source: "tutor" }, obs("2026-11-12")]);
+  assert.equal(withAi.status, "Mastered independently");
+});
+
+test("skills for the AI carry the framework id when there is one", () => {
+  const s = skillsForAi([
+    { subject: "Mathematics", skill_key: "maths.data.2.1", skill: "Reads bar charts", status: "Practising", next_review: "2026-12-01" },
+    { subject: "Mathematics", skill_key: "division", skill: "Division", status: "Practising", next_review: "2026-12-01" }
+  ], "2026-12-02");
+  assert.deepEqual(s.known_skills[0], { id: "maths.data.2.1", skill: "Reads bar charts", status: "Practising" });
+  assert.deepEqual(s.known_skills[1], { skill: "Division", status: "Practising" });
+  assert.deepEqual(s.due_for_recall, ["maths.data.2.1: Reads bar charts", "Division"]);
+});

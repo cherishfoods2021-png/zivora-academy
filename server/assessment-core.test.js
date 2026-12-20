@@ -159,3 +159,15 @@ test("explain-then-recheck is described and limited", () => {
   assert.equal(sent.current_question.is_recheck_after_explanation, true);
   assert.ok(TURN_SCHEMA.properties.action.enum.includes("explain"));
 });
+
+test("check-ins ask the AI for framework objective ids", () => {
+  assert.ok(FIRST_SCHEMA.required.includes("objective_id"));
+  assert.ok(TURN_SCHEMA.required.includes("next_objective_id"));
+  assert.match(assessorInstructions("maths", 9), /next_objective_id/);
+  const framework = { subject: "Mathematics", strands: [] };
+  const first = JSON.parse(firstInput("C", { framework })[0].content.split("\n")[0]);
+  assert.deepEqual(first.framework, framework);
+  const items = [{ n: 1, level: "C", question: "q", answers: ["a"], mark: null }];
+  const turn = JSON.parse(turnInput({ items, level: "C", transcript: [], context: { framework } })[0].content);
+  assert.deepEqual(turn.framework, framework);
+});

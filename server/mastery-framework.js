@@ -512,21 +512,32 @@ export function objectives(subjectKey) {
 
 export const findObjective = id => objectives(String(id || "").split(".")[0]).find(o => o.id === id) || null;
 
+export const subjectKeyByName = name => Object.keys(SUBJECTS).find(k => SUBJECTS[k].name === name) || null;
+
+// The objective with this id, if it belongs to the subject (by name).
+export function objectiveFor(subjectName, id) {
+  const key = subjectKeyByName(subjectName);
+  if (!key || typeof id !== "string" || !id.startsWith(key + ".")) return null;
+  return findObjective(id.trim());
+}
+
 // The strands and objectives the AI should work from for a learner at a
-// check-in level: the level's own stage and the one below it (for gaps), only
-// strands a typed exchange can give evidence for unless all are asked for.
-export function frameworkForAi(subjectKey, level, { all = false } = {}) {
+// check-in level: by default the level's own stage, the one below (for gaps)
+// and the one above (a check-in can move up), only strands a typed exchange
+// can give evidence for unless all are asked for.
+export function frameworkForAi(subjectKey, level, { all = false, below = 1, above = 1 } = {}) {
   const subject = SUBJECTS[subjectKey];
   if (!subject) return null;
   const stage = stageForLevel(level) || 1;
-  const stages = [stage - 1, stage].filter(n => n >= 1);
+  const stages = STAGES.map(s => s.n).filter(n => n >= stage - below && n <= stage + above);
   return {
     framework_version: FRAMEWORK_VERSION,
     subject: subject.name,
+    stages: stages.map(n => `Stage ${n} ${STAGES[n - 1].name} = levels ${STAGES[n - 1].levels.split("").join("-")}`),
     evidence_rules: subject.evidence,
     strands: subject.strands.filter(s => all || s.checkin).map(s => ({
       strand: s.name,
-      objectives: stages.flatMap(n => s.stages[n - 1].map((text, i) => ({ id: `${subjectKey}.${s.key}.${n}.${i + 1}`, stage: n, text })))
+      objectives: stages.flatMap(n => s.stages[n - 1].map((text, i) => ({ id: `${subjectKey}.${s.key}.${n}.${i + 1}`, text })))
     }))
   };
 }
@@ -555,6 +566,23 @@ export function strandSummary(subjectKey, strandKey, statuses = {}) {
     working_stage: working ? working.stage : null,       // null: all four stages secure
     evidence: !anyEvidence ? "none" : working && working.assessed < working.statuses.length ? "partial" : "full"
   };
+}
+
+// Strand summaries for one learner from their skill_progress rows. Only rows
+// whose skill_key is a framework objective id count; a subject appears only if
+// it has at least one such row. Returns [{ subject, strands: [...] }].
+export function strandsFromProgress(rows = []) {
+  const bySubject = new Map();
+  for (const r of rows) {
+    const o = findObjective(r.skill_key);
+    if (!o || o.subject !== r.subject) continue;
+    if (!bySubject.has(o.subject_key)) bySubject.set(o.subject_key, {});
+    bySubject.get(o.subject_key)[o.id] = r.status;
+  }
+  return [...bySubject.entries()].map(([key, statuses]) => ({
+    subject: SUBJECTS[key].name,
+    strands: SUBJECTS[key].strands.map(st => ({ key: st.key, checkin: st.checkin, ...strandSummary(key, st.key, statuses) }))
+  }));
 }
 
 // Structural checks, run by the tests: ids unique, four stages per strand,
