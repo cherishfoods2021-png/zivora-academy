@@ -1,7 +1,9 @@
 // Zivora Mastery Framework v1.0 (docs/MASTERY_FRAMEWORK.md), as data the
 // server can use, with no network or database code.
 //
-// Seven subjects (the blueprint's assessment areas, 4.1), each split into
+// Nine subjects: the blueprint's seven assessment areas (4.1) plus Urdu and
+// Islamic studies (added at the owner's request, 21 December 2026). Islamic
+// studies is optional per learner (`optional: true`). Each subject is split into
 // strands. Every strand describes what a learner can do at four stages, and
 // each stage covers two of the check-in levels A-H:
 //   Stage 1 Foundation  A-B  (about age 5-7)
@@ -28,7 +30,9 @@ export const STAGES = [
   { n: 4, name: "Advanced", levels: "GH", ages: "11-13" }
 ];
 
-// Keys match assessment-core.js SUBJECTS; names match the dashboard's subjects.
+// Keys of the seven check-in subjects match assessment-core.js SUBJECTS and the
+// dashboard's subject names. Urdu and Islamic studies are not yet in check-ins
+// or the tutor; `checkin` says what a typed exchange could assess once they are.
 export const SUBJECTS = {
   maths: {
     name: "Mathematics",
@@ -382,6 +386,102 @@ export const SUBJECTS = {
         ["Makes reasoned decisions considering others, risks and longer-term effects."]
       ] }
     ]
+  },
+  urdu: {
+    name: "Urdu",
+    evidence: [
+      "Urdu is assessed in Urdu script (Nastaliq); a right answer typed in Roman Urdu counts for meaning but not for writing or spelling.",
+      "Comprehension is shown on at least two different passages, as in English.",
+      "Reading aloud, pronunciation and speaking need an observed record from the tutor, a lesson or a parent or teacher."
+    ],
+    strands: [
+      { key: "letters_reading", name: "Letters, joining and word reading", checkin: false, stages: [
+        ["Recognises and sounds the Urdu letters (haroof-e-tahajji) and the short vowel marks (aerab).",
+         "Reads simple joined words aloud."],
+        ["Reads joined words and short sentences aloud with growing fluency."],
+        ["Reads age-appropriate stories and passages aloud fluently, including unfamiliar words."],
+        ["Reads poetry and longer prose aloud with expression and correct pronunciation."]
+      ] },
+      { key: "comprehension", name: "Reading comprehension", checkin: true, stages: [
+        ["Answers simple who, what and where questions about a very short Urdu passage."],
+        ["Finds information in a short story or passage and retells it in their own words."],
+        ["Infers meaning, explains a character's feelings and summarises the main idea of a passage."],
+        ["Explains the message of a story, essay or poem and how the writer expresses it."]
+      ] },
+      { key: "vocabulary", name: "Vocabulary and expressions", checkin: true, stages: [
+        ["Knows everyday Urdu words for family, home, school, food, colours and numbers."],
+        ["Uses synonyms and opposites (mutaradif, mutazad) and common describing words."],
+        ["Understands and uses common muhawaray and proverbs in context."],
+        ["Chooses precise, formal or literary vocabulary to suit the purpose."]
+      ] },
+      { key: "grammar", name: "Grammar (qawaid)", checkin: true, stages: [
+        ["Uses singular and plural and masculine and feminine forms in simple sentences."],
+        ["Identifies ism, fail and harf and uses past, present and future tense correctly."],
+        ["Uses sifat, zameer and correct word order, and punctuates sentences properly."],
+        ["Uses complex sentences, active and passive forms, and corrects grammatical errors."]
+      ] },
+      { key: "writing", name: "Writing", checkin: true, stages: [
+        ["Writes letters and simple joined words correctly."],
+        ["Writes simple sentences and a few lines about a picture or a familiar topic."],
+        ["Writes a paragraph, a short story, an application or a letter with correct spelling."],
+        ["Writes an essay (mazmoon), a formal letter or a summary with a clear structure and suitable style."]
+      ] },
+      { key: "speaking", name: "Speaking and listening", checkin: false, stages: [
+        ["Understands simple spoken Urdu instructions and answers in short sentences."],
+        ["Speaks about familiar topics and retells a story in Urdu."],
+        ["Takes part in conversation and discussion and recites a poem with understanding."],
+        ["Gives a short speech or presentation in Urdu and responds to questions."]
+      ] }
+    ]
+  },
+
+  islamic: {
+    name: "Islamic studies",
+    optional: true,
+    evidence: [
+      "Islamic studies is optional: the family chooses whether a learner takes it, and it is always labelled as faith-specific learning. Learners who do not take it are not disadvantaged anywhere else in Zivora.",
+      "Assess knowledge, understanding and skills (recitation, explaining a teaching, applying it to a described situation), never a child's faith, sincerity or personal practice. Do not ask whether a child prays, fasts or believes.",
+      "Character (akhlaq) is assessed only as understanding of the teaching and how it could apply in a situation; a child's moral worth is never graded (blueprint 6).",
+      "Recitation and memorisation need an observed record from the tutor, a lesson or a parent or teacher. Where teachings differ between schools of thought, the AI says so and follows the family's guidance."
+    ],
+    strands: [
+      { key: "quran_reading", name: "Quran reading and recitation", checkin: false, stages: [
+        ["Recognises the Arabic letters and short vowels and reads simple words from the Qaida."],
+        ["Reads from the Quran with correct letters and basic tajweed, with support."],
+        ["Recites fluently with the main tajweed rules."],
+        ["Recites with tajweed independently and can name the rule being applied."]
+      ] },
+      { key: "memorisation", name: "Memorisation (surahs and duas)", checkin: false, stages: [
+        ["Recites short surahs and everyday duas from memory."],
+        ["Recites more short surahs and the words of salah from memory."],
+        ["Recites longer selected surahs from memory with understanding of their main meaning."],
+        ["Keeps an agreed memorisation plan and revises earlier surahs accurately."]
+      ] },
+      { key: "quran_meaning", name: "Understanding the Quran and Hadith", checkin: true, stages: [
+        ["Tells in simple words what a familiar short surah or saying is about."],
+        ["Explains the main message of short surahs and well-known hadith."],
+        ["Explains the meaning and lessons of selected passages and hadith in their own words."],
+        ["Discusses the context and teachings of selected passages and how they apply to life today."]
+      ] },
+      { key: "beliefs_practices", name: "Beliefs and practices", checkin: true, stages: [
+        ["Names the five pillars of Islam and knows what wudu and salah are."],
+        ["Describes the steps of wudu and salah and the meaning of the main beliefs (iman)."],
+        ["Explains the five pillars, the articles of faith and the purpose of fasting, zakat and Hajj."],
+        ["Explains beliefs and practices in more depth, including their wisdom and the rulings of everyday worship."]
+      ] },
+      { key: "seerah_history", name: "Seerah and Islamic history", checkin: true, stages: [
+        ["Retells simple stories of the Prophet Muhammad (peace be upon him) and other prophets."],
+        ["Describes the main events of the Prophet's life in Makkah and Madinah."],
+        ["Explains key events and figures of early Islam and what can be learned from them."],
+        ["Explains major periods of Islamic history and contributions of Muslim scholars to science and learning."]
+      ] },
+      { key: "akhlaq", name: "Character and conduct (akhlaq and adab)", checkin: true, stages: [
+        ["Says what kindness, honesty and good manners look like in a simple story."],
+        ["Explains the teaching on honesty, respect for parents, sharing and kindness to others with an example."],
+        ["Applies teachings on character to a described everyday situation and explains the choice."],
+        ["Discusses how Islamic teachings on justice, rights of others and responsibility apply to real situations."]
+      ] }
+    ]
   }
 };
 
@@ -464,6 +564,7 @@ export function validate() {
   const ids = new Set();
   for (const [sk, subject] of Object.entries(SUBJECTS)) {
     if (!subject.name || !Array.isArray(subject.evidence) || !subject.evidence.length) problems.push(`${sk}: name and evidence rules required`);
+    if ("optional" in subject && typeof subject.optional !== "boolean") problems.push(`${sk}: optional must be true or false`);
     const keys = new Set();
     for (const s of subject.strands) {
       if (keys.has(s.key)) problems.push(`${sk}.${s.key}: duplicate strand`);

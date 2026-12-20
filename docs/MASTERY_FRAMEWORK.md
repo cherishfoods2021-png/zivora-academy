@@ -1,6 +1,6 @@
 **ZIVORA ACADEMY**
 
-Seven-Subject Mastery Framework
+Mastery Framework (nine subjects)
 
 *Project reference document | Version 1.0 (proposed) | 21 December 2026*
 
@@ -8,7 +8,7 @@ Seven-Subject Mastery Framework
 
 # 1. Purpose
 
-The framework is the shared map of what Zivora teaches and assesses in its seven subjects. It answers three questions for every learner:
+The framework is the shared map of what Zivora teaches and assesses in its nine subjects. It answers three questions for every learner:
 
 1. What can this learner do on their own, in each part of each subject?
 2. How strong is the evidence for that?
@@ -29,10 +29,10 @@ Section 8 says which of these connections are already live.
 # 2. Structure
 
 ```
-Subject (7)  ->  Strand (5 to 8 per subject)  ->  Stage (1 to 4)  ->  Objective ("the learner can ...")
+Subject (9)  ->  Strand (5 to 8 per subject)  ->  Stage (1 to 4)  ->  Objective ("the learner can ...")
 ```
 
-- **Subjects** are the seven assessment areas of blueprint 4.1: Mathematics, English, Science, Logical reasoning, Coding & technology, Creativity and Life skills.
+- **Subjects** are the seven assessment areas of blueprint 4.1 (Mathematics, English, Science, Logical reasoning, Coding & technology, Creativity and Life skills) plus **Urdu** and **Islamic studies**, added at Razwan's request on 21 December 2026. Islamic studies is optional for each learner (section 7). Urdu and Islamic studies are not yet in check-ins or the tutor.
 - **Strands** are the lasting threads inside a subject, such as *Fractions, decimals and percentages* or *Online safety and responsible use*. A learner can be at different stages in different strands of the same subject, and usually is.
 - **Stages** describe growth within a strand (section 3).
 - **Objectives** are short, observable "can do" statements. Each has a permanent id of the form `subject.strand.stage.number`, for example `maths.fractions.3.2`. Records store the id, so wording can be improved later without losing history.
@@ -97,7 +97,7 @@ Some strands cannot be assessed through typed answers: reading aloud and fluency
 # 7. What the framework does not grade
 
 - **Values and character** (blueprint 6): honesty, empathy, responsibility and the other values are explored through stories, reflection and practical challenges, but a child's moral worth is never graded and there are no points for claiming to be virtuous.
-- **Faith-specific learning** is clearly identified as such and is not part of these seven subjects.
+- **Faith and practice.** Islamic studies is a framework subject because Razwan asked for it, within the inclusive approach of blueprint 6: it is optional for each learner (the family chooses), always labelled as faith-specific learning, and no other subject depends on it. It assesses knowledge, understanding and skills such as recitation, never a child's faith, sincerity or personal practice, and the AI never asks whether a child prays, fasts or believes. Character (akhlaq) is assessed only as understanding of a teaching and how it applies to a described situation. Where teachings differ between schools of thought, the AI says so and follows the family's guidance.
 - **Effort, confidence and engagement** are recorded as observations alongside the evidence, not as mastery labels.
 - **Comparisons between children**: every learner is measured only against their own starting point. The framework never produces rankings.
 
@@ -106,6 +106,7 @@ Some strands cannot be assessed through typed answers: reading aloud and fluency
 | Connection | State |
 |---|---|
 | Framework data with stable objective ids (`server/mastery-framework.js`) | Added in this version, with tests. |
+| Urdu and Islamic studies in check-ins and the tutor | Planned (they are framework subjects only for now). An Urdu check-in needs Urdu-script input and output tested with the real model first. |
 | This document generated from the same data (`scripts/framework-doc.mjs`) | Added in this version; `npm test` fails if they differ. |
 | Strand roll-up rules (`strandSummary()`) | Added in this version, with tests. |
 | Check-ins and tutor choose objectives from the framework and tag answers with ids | Planned next. Today they write their own objective wording, which mastery tracking groups by name. |
@@ -125,7 +126,7 @@ Until the planned steps are live, the framework is the reference the AI instruct
 
 1. **Beyond Stage 4.** *Decided (Razwan, 21 December 2026): add Stage 5, Secondary (about age 13-15, new check-in levels I-J), within the next few months, before Mayeda is secure at Stage 4 in any strand.* It will cover work such as algebra with equations, ratio and proportion, essay writing and planned scientific investigations. It is added by appending a fifth stage to every strand (existing ids do not change) and raising the framework to version 1.1.
 2. **Parent observations.** Accept the proposed rule in section 6, or let parent observations count fully toward *Mastered independently*?
-3. **Further subjects.** Urdu and Islamic studies are not among the seven. Should either become a framework subject, or stay outside it as separately identified learning?
+3. **Further subjects.** *Decided (Razwan, 21 December 2026): include Urdu and Islamic studies.* Both are now in the framework; Islamic studies is optional per learner (section 7). Adding them to check-ins and the tutor is part of the planned wiring (section 8).
 4. **Stage secure rule.** Is "all objectives at least Nearly secure and half Mastered independently" the right bar, or should every objective be Mastered independently before the next stage?
 
 # Appendix: objectives by subject and strand
@@ -676,6 +677,158 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `life.decisions.2.1` | Thinks about what might happen before choosing and asks for help when needed. |
 | 3 Extending (E-F) | `life.decisions.3.1` | Weighs pros and cons of options in an everyday situation and explains the choice. |
 | 4 Advanced (G-H) | `life.decisions.4.1` | Makes reasoned decisions considering others, risks and longer-term effects. |
+
+## A8. Urdu (`urdu`)
+
+**What counts as evidence in this subject**
+
+- Urdu is assessed in Urdu script (Nastaliq); a right answer typed in Roman Urdu counts for meaning but not for writing or spelling.
+- Comprehension is shown on at least two different passages, as in English.
+- Reading aloud, pronunciation and speaking need an observed record from the tutor, a lesson or a parent or teacher.
+
+### Letters, joining and word reading (`urdu.letters_reading`)
+
+Evidence from: tutor, lessons and observation only (not typed check-ins).
+
+| Stage | Id | The learner can ... |
+|---|---|---|
+| 1 Foundation (A-B) | `urdu.letters_reading.1.1` | Recognises and sounds the Urdu letters (haroof-e-tahajji) and the short vowel marks (aerab). |
+| 1 Foundation (A-B) | `urdu.letters_reading.1.2` | Reads simple joined words aloud. |
+| 2 Building (C-D) | `urdu.letters_reading.2.1` | Reads joined words and short sentences aloud with growing fluency. |
+| 3 Extending (E-F) | `urdu.letters_reading.3.1` | Reads age-appropriate stories and passages aloud fluently, including unfamiliar words. |
+| 4 Advanced (G-H) | `urdu.letters_reading.4.1` | Reads poetry and longer prose aloud with expression and correct pronunciation. |
+
+### Reading comprehension (`urdu.comprehension`)
+
+Evidence from: check-ins, tutor and observation.
+
+| Stage | Id | The learner can ... |
+|---|---|---|
+| 1 Foundation (A-B) | `urdu.comprehension.1.1` | Answers simple who, what and where questions about a very short Urdu passage. |
+| 2 Building (C-D) | `urdu.comprehension.2.1` | Finds information in a short story or passage and retells it in their own words. |
+| 3 Extending (E-F) | `urdu.comprehension.3.1` | Infers meaning, explains a character's feelings and summarises the main idea of a passage. |
+| 4 Advanced (G-H) | `urdu.comprehension.4.1` | Explains the message of a story, essay or poem and how the writer expresses it. |
+
+### Vocabulary and expressions (`urdu.vocabulary`)
+
+Evidence from: check-ins, tutor and observation.
+
+| Stage | Id | The learner can ... |
+|---|---|---|
+| 1 Foundation (A-B) | `urdu.vocabulary.1.1` | Knows everyday Urdu words for family, home, school, food, colours and numbers. |
+| 2 Building (C-D) | `urdu.vocabulary.2.1` | Uses synonyms and opposites (mutaradif, mutazad) and common describing words. |
+| 3 Extending (E-F) | `urdu.vocabulary.3.1` | Understands and uses common muhawaray and proverbs in context. |
+| 4 Advanced (G-H) | `urdu.vocabulary.4.1` | Chooses precise, formal or literary vocabulary to suit the purpose. |
+
+### Grammar (qawaid) (`urdu.grammar`)
+
+Evidence from: check-ins, tutor and observation.
+
+| Stage | Id | The learner can ... |
+|---|---|---|
+| 1 Foundation (A-B) | `urdu.grammar.1.1` | Uses singular and plural and masculine and feminine forms in simple sentences. |
+| 2 Building (C-D) | `urdu.grammar.2.1` | Identifies ism, fail and harf and uses past, present and future tense correctly. |
+| 3 Extending (E-F) | `urdu.grammar.3.1` | Uses sifat, zameer and correct word order, and punctuates sentences properly. |
+| 4 Advanced (G-H) | `urdu.grammar.4.1` | Uses complex sentences, active and passive forms, and corrects grammatical errors. |
+
+### Writing (`urdu.writing`)
+
+Evidence from: check-ins, tutor and observation.
+
+| Stage | Id | The learner can ... |
+|---|---|---|
+| 1 Foundation (A-B) | `urdu.writing.1.1` | Writes letters and simple joined words correctly. |
+| 2 Building (C-D) | `urdu.writing.2.1` | Writes simple sentences and a few lines about a picture or a familiar topic. |
+| 3 Extending (E-F) | `urdu.writing.3.1` | Writes a paragraph, a short story, an application or a letter with correct spelling. |
+| 4 Advanced (G-H) | `urdu.writing.4.1` | Writes an essay (mazmoon), a formal letter or a summary with a clear structure and suitable style. |
+
+### Speaking and listening (`urdu.speaking`)
+
+Evidence from: tutor, lessons and observation only (not typed check-ins).
+
+| Stage | Id | The learner can ... |
+|---|---|---|
+| 1 Foundation (A-B) | `urdu.speaking.1.1` | Understands simple spoken Urdu instructions and answers in short sentences. |
+| 2 Building (C-D) | `urdu.speaking.2.1` | Speaks about familiar topics and retells a story in Urdu. |
+| 3 Extending (E-F) | `urdu.speaking.3.1` | Takes part in conversation and discussion and recites a poem with understanding. |
+| 4 Advanced (G-H) | `urdu.speaking.4.1` | Gives a short speech or presentation in Urdu and responds to questions. |
+
+## A9. Islamic studies (`islamic`)
+
+*Optional: the family chooses whether a learner takes this subject.*
+
+**What counts as evidence in this subject**
+
+- Islamic studies is optional: the family chooses whether a learner takes it, and it is always labelled as faith-specific learning. Learners who do not take it are not disadvantaged anywhere else in Zivora.
+- Assess knowledge, understanding and skills (recitation, explaining a teaching, applying it to a described situation), never a child's faith, sincerity or personal practice. Do not ask whether a child prays, fasts or believes.
+- Character (akhlaq) is assessed only as understanding of the teaching and how it could apply in a situation; a child's moral worth is never graded (blueprint 6).
+- Recitation and memorisation need an observed record from the tutor, a lesson or a parent or teacher. Where teachings differ between schools of thought, the AI says so and follows the family's guidance.
+
+### Quran reading and recitation (`islamic.quran_reading`)
+
+Evidence from: tutor, lessons and observation only (not typed check-ins).
+
+| Stage | Id | The learner can ... |
+|---|---|---|
+| 1 Foundation (A-B) | `islamic.quran_reading.1.1` | Recognises the Arabic letters and short vowels and reads simple words from the Qaida. |
+| 2 Building (C-D) | `islamic.quran_reading.2.1` | Reads from the Quran with correct letters and basic tajweed, with support. |
+| 3 Extending (E-F) | `islamic.quran_reading.3.1` | Recites fluently with the main tajweed rules. |
+| 4 Advanced (G-H) | `islamic.quran_reading.4.1` | Recites with tajweed independently and can name the rule being applied. |
+
+### Memorisation (surahs and duas) (`islamic.memorisation`)
+
+Evidence from: tutor, lessons and observation only (not typed check-ins).
+
+| Stage | Id | The learner can ... |
+|---|---|---|
+| 1 Foundation (A-B) | `islamic.memorisation.1.1` | Recites short surahs and everyday duas from memory. |
+| 2 Building (C-D) | `islamic.memorisation.2.1` | Recites more short surahs and the words of salah from memory. |
+| 3 Extending (E-F) | `islamic.memorisation.3.1` | Recites longer selected surahs from memory with understanding of their main meaning. |
+| 4 Advanced (G-H) | `islamic.memorisation.4.1` | Keeps an agreed memorisation plan and revises earlier surahs accurately. |
+
+### Understanding the Quran and Hadith (`islamic.quran_meaning`)
+
+Evidence from: check-ins, tutor and observation.
+
+| Stage | Id | The learner can ... |
+|---|---|---|
+| 1 Foundation (A-B) | `islamic.quran_meaning.1.1` | Tells in simple words what a familiar short surah or saying is about. |
+| 2 Building (C-D) | `islamic.quran_meaning.2.1` | Explains the main message of short surahs and well-known hadith. |
+| 3 Extending (E-F) | `islamic.quran_meaning.3.1` | Explains the meaning and lessons of selected passages and hadith in their own words. |
+| 4 Advanced (G-H) | `islamic.quran_meaning.4.1` | Discusses the context and teachings of selected passages and how they apply to life today. |
+
+### Beliefs and practices (`islamic.beliefs_practices`)
+
+Evidence from: check-ins, tutor and observation.
+
+| Stage | Id | The learner can ... |
+|---|---|---|
+| 1 Foundation (A-B) | `islamic.beliefs_practices.1.1` | Names the five pillars of Islam and knows what wudu and salah are. |
+| 2 Building (C-D) | `islamic.beliefs_practices.2.1` | Describes the steps of wudu and salah and the meaning of the main beliefs (iman). |
+| 3 Extending (E-F) | `islamic.beliefs_practices.3.1` | Explains the five pillars, the articles of faith and the purpose of fasting, zakat and Hajj. |
+| 4 Advanced (G-H) | `islamic.beliefs_practices.4.1` | Explains beliefs and practices in more depth, including their wisdom and the rulings of everyday worship. |
+
+### Seerah and Islamic history (`islamic.seerah_history`)
+
+Evidence from: check-ins, tutor and observation.
+
+| Stage | Id | The learner can ... |
+|---|---|---|
+| 1 Foundation (A-B) | `islamic.seerah_history.1.1` | Retells simple stories of the Prophet Muhammad (peace be upon him) and other prophets. |
+| 2 Building (C-D) | `islamic.seerah_history.2.1` | Describes the main events of the Prophet's life in Makkah and Madinah. |
+| 3 Extending (E-F) | `islamic.seerah_history.3.1` | Explains key events and figures of early Islam and what can be learned from them. |
+| 4 Advanced (G-H) | `islamic.seerah_history.4.1` | Explains major periods of Islamic history and contributions of Muslim scholars to science and learning. |
+
+### Character and conduct (akhlaq and adab) (`islamic.akhlaq`)
+
+Evidence from: check-ins, tutor and observation.
+
+| Stage | Id | The learner can ... |
+|---|---|---|
+| 1 Foundation (A-B) | `islamic.akhlaq.1.1` | Says what kindness, honesty and good manners look like in a simple story. |
+| 2 Building (C-D) | `islamic.akhlaq.2.1` | Explains the teaching on honesty, respect for parents, sharing and kindness to others with an example. |
+| 3 Extending (E-F) | `islamic.akhlaq.3.1` | Applies teachings on character to a described everyday situation and explains the choice. |
+| 4 Advanced (G-H) | `islamic.akhlaq.4.1` | Discusses how Islamic teachings on justice, rights of others and responsibility apply to real situations. |
 
 <!-- framework-tables:end -->
 

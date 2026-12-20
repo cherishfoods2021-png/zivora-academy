@@ -10,8 +10,10 @@ test("framework data is well formed", () => {
   assert.equal(STAGES.length, 4);
 });
 
-test("seven subjects, matching check-in keys and names", () => {
-  assert.equal(Object.keys(SUBJECTS).length, 7);
+test("nine subjects, matching check-in keys and names; Islamic studies optional", () => {
+  assert.equal(Object.keys(SUBJECTS).length, 9);
+  assert.equal(SUBJECTS.islamic.optional, true);
+  assert.ok(!SUBJECTS.urdu.optional);
   for (const [k, s] of Object.entries(CHECKIN_SUBJECTS)) assert.equal(SUBJECTS[k]?.name, s.name, k);
 });
 

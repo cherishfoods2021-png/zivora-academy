@@ -17,7 +17,9 @@ export function tables() {
   let n = 0;
   for (const [key, subject] of Object.entries(SUBJECTS)) {
     n++;
-    out.push(`## A${n}. ${subject.name} (\`${key}\`)`, "", "**What counts as evidence in this subject**", "");
+    out.push(`## A${n}. ${subject.name} (\`${key}\`)`, "");
+    if (subject.optional) out.push("*Optional: the family chooses whether a learner takes this subject.*", "");
+    out.push("**What counts as evidence in this subject**", "");
     for (const e of subject.evidence) out.push(`- ${e}`);
     out.push("");
     for (const strand of subject.strands) {

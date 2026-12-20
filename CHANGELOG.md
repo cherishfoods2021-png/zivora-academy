@@ -3,7 +3,7 @@
 Newest first. Each entry lists changes people will notice, then technical ones.
 
 ## Unreleased
-- Seven-subject Mastery Framework v1.0 (proposed): `docs/MASTERY_FRAMEWORK.md`, with the same framework as data in `server/mastery-framework.js` (7 subjects, 42 strands, 4 stages, 194 objectives with permanent ids). Not yet used by the tutor, check-ins, pathways or reports.
+- Mastery Framework v1.0 (proposed): `docs/MASTERY_FRAMEWORK.md`, with the same framework as data in `server/mastery-framework.js` (9 subjects including Urdu and optional Islamic studies, 54 strands, 4 stages, 243 objectives with permanent ids). Not yet used by the tutor, check-ins, pathways or reports.
 - Assessment guidelines added to the repository (`docs/ASSESSMENT_GUIDELINES.md`) as the source of truth.
 - Nightly encrypted database backup with an automatic restore drill (`.github/workflows/nightly-backup.yml`, `scripts/backup-db.sh`, `scripts/restore-drill.sh`). Off until two GitHub secrets are added; see `docs/BACKUP_AND_RESTORE.md`.
 - Project rules for future work in `CLAUDE.md`, plus `docs/CURRENT_STATUS.md` and `docs/DECISIONS.md`.
