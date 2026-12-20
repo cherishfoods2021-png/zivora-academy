@@ -10,7 +10,7 @@ export const MARK_SIGNS = { correct: "✓", supported: "S", not_yet: "✗" };
 
 export const LIMITS = {
   maxQuestions: 12,     // questions in one check-in
-  maxAiCalls: 26,       // every call to the AI, report included
+  maxAiCalls: 32,       // every call to the AI, report included
   maxMinutes: 30,       // a check-in left open longer is closed with what it has
   perSubjectPerDay: 1,  // check-ins a learner can start per subject per day
   answerChars: 600
@@ -34,6 +34,18 @@ export const SUBJECTS = {
 };
 
 export const isMark = m => MARKS.includes(m);
+
+// Token use, added up over a check-in's AI calls (OpenAI's usage format in,
+// plain counts out), so parents can see what each check-in really cost.
+const count = v => (Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
+export function addUsage(total, u) {
+  if (!u) return total;
+  total.input = count(total.input) + count(u.input_tokens);
+  total.cached = count(total.cached) + count(u.input_tokens_details?.cached_tokens);
+  total.output = count(total.output) + count(u.output_tokens);
+  total.reasoning = count(total.reasoning) + count(u.output_tokens_details?.reasoning_tokens);
+  return total;
+}
 const up = l => LEVELS[LEVELS.indexOf(l) + 1] || null;
 const down = l => LEVELS[LEVELS.indexOf(l) - 1] || null;
 
