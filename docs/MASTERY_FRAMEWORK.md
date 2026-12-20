@@ -2,9 +2,9 @@
 
 Mastery Framework (nine subjects)
 
-*Project reference document | Version 1.0 (proposed) | 21 December 2026*
+*Project reference document | Version 1.0 | 21 December 2026*
 
-**Status: proposed, awaiting Razwan's review.** This framework sits under the [AI Agent Blueprint v1.1](AI_AGENT_BLUEPRINT.md) and the [Assessment & Recording Guidelines](ASSESSMENT_GUIDELINES.md). Where they differ, those two documents win and this one is corrected. Decisions about it are also recorded in [DECISIONS.md](DECISIONS.md). The objective tables in the appendix are generated from `server/mastery-framework.js`, which is the copy the software uses; the two cannot drift apart (a test fails if they do).
+**Status: content agreed with Razwan on 21 December 2026 (all four open questions decided); connection to the software is in progress (section 8).** This framework sits under the [AI Agent Blueprint v1.1](AI_AGENT_BLUEPRINT.md) and the [Assessment & Recording Guidelines](ASSESSMENT_GUIDELINES.md). Where they differ, those two documents win and this one is corrected. Decisions about it are also recorded in [DECISIONS.md](DECISIONS.md). The objective tables in the appendix are generated from `server/mastery-framework.js`, which is the copy the software uses; the two cannot drift apart (a test fails if they do).
 
 # 1. Purpose
 
@@ -92,7 +92,7 @@ These rules are in `strandSummary()` in `server/mastery-framework.js`.
 
 Some strands cannot be assessed through typed answers: reading aloud and fluency, speaking and listening, creating digital projects, design and making, and self-management. They are marked in the appendix as *tutor, lessons and observation only*. The AI must not claim evidence for them from a typed check-in, and reports must say where their evidence came from.
 
-**Proposed rule for observations** (open question 2 in section 10): an observation recorded by the learner's teacher counts like any other attempt; a parent observation is shown as supporting evidence and can lift an objective to *Practising* or *Nearly secure*, but *Mastered independently* also needs a recorded independent success from a check-in, tutor session or teacher.
+**Observations** (decided, section 10 question 2): a dated observation recorded by a parent or the learner's teacher, with its support level, counts like any other attempt. *Mastered independently* additionally needs at least one independent success from an AI check (an approved check-in or a tutor session), so mastery never rests on observation alone.
 
 # 7. What the framework does not grade
 
@@ -122,12 +122,12 @@ Until the planned steps are live, the framework is the reference the AI instruct
 - Any change to strands, stages, mastery rules or evidence rules raises the version number and is recorded in this document. Razwan approves changes before they go live.
 - Coverage is informed in broad terms by common primary and lower-secondary curricula (such as the England National Curriculum, Cambridge Primary and Pakistan's national curriculum). This is orientation, not a certified alignment; a formal alignment check is a later task.
 
-# 10. Open questions for Razwan
+# 10. Questions decided with Razwan
 
 1. **Beyond Stage 4.** *Decided (Razwan, 21 December 2026): add Stage 5, Secondary (about age 13-15, new check-in levels I-J), within the next few months, before Mayeda is secure at Stage 4 in any strand.* It will cover work such as algebra with equations, ratio and proportion, essay writing and planned scientific investigations. It is added by appending a fifth stage to every strand (existing ids do not change) and raising the framework to version 1.1.
-2. **Parent observations.** Accept the proposed rule in section 6, or let parent observations count fully toward *Mastered independently*?
+2. **Observations.** *Decided (Razwan, 21 December 2026): what a parent or teacher saw can count toward Mastered independently, but only alongside at least one AI check.* See section 6.
 3. **Further subjects.** *Decided (Razwan, 21 December 2026): include Urdu and Islamic studies.* Both are now in the framework; Islamic studies is optional per learner (section 7). Adding them to check-ins and the tutor is part of the planned wiring (section 8).
-4. **Stage secure rule.** Is "all objectives at least Nearly secure and half Mastered independently" the right bar, or should every objective be Mastered independently before the next stage?
+4. **Stage secure rule.** *Decided (Razwan, 21 December 2026): keep it.* A stage is secure when every objective in it is at least Nearly secure and at least half are Mastered independently (section 5).
 
 # Appendix: objectives by subject and strand
 

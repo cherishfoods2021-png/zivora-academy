@@ -4,6 +4,7 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 
 | Date | Decision | Why / notes |
 |---|---|---|
+| 2026-12-21 | Mastery Framework: an observation by a parent or teacher counts toward "Mastered independently", but only alongside at least one independent success in an AI check (approved check-in or tutor session). A stage is secure when every objective in it is at least Nearly secure and at least half are Mastered independently. | Mastery never rests on a single source. `docs/MASTERY_FRAMEWORK.md` sections 5, 6 and 10. |
 | 2026-12-21 | Add Urdu and Islamic studies to the Mastery Framework as subjects. Islamic studies is optional per learner, labelled as faith-specific, and assesses knowledge and skills, never a child's faith or practice. | Keeps Islamic teaching available within the inclusive values approach (blueprint 6). Not yet in check-ins or the tutor. |
 | 2026-12-21 | Add a Stage 5 (Secondary, about age 13-15, check-in levels I-J) to the Mastery Framework within the next few months, before Mayeda is secure at Stage 4 in any strand. | Stage 4 tops out at about age 13. Recorded in `docs/MASTERY_FRAMEWORK.md` section 10. |
 | 2026-12-21 | The repository's copies of the AI Agent Blueprint (v1.1) and the Assessment Guidelines are the source of truth. New specifications agreed with the owner are added to the repository before code relies on them. | Keeps one place to look. The guidelines were added as `docs/ASSESSMENT_GUIDELINES.md`. |

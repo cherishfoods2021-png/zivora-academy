@@ -23,7 +23,7 @@ Last checked: 21 December 2026. "Live" means it is merged to `main`, deployed on
 | Mastery labels from evidence, with spaced recall | Live (V29) | migration 009, `server/mastery.js` |
 | AI-drafted learning pathways, lesson plans and weekly reports, approved by a parent or teacher | Live (V30) | migration 010, `server/plans.js` |
 | Check-ins in all seven blueprint areas; Blueprint v1.1 | Live (V31) | `server/assessment-core.js`, `docs/AI_AGENT_BLUEPRINT.md` |
-| Mastery Framework (nine subjects, incl. Urdu and Islamic studies) | v1.0 proposed, awaiting the owner's review; spec and data only, not yet used by the tutor, check-ins, pathways or reports | `docs/MASTERY_FRAMEWORK.md`, `server/mastery-framework.js` |
+| Mastery Framework (nine subjects, incl. Urdu and Islamic studies) | v1.0 agreed with the owner; spec and data only, not yet used by the tutor, check-ins, pathways or reports | `docs/MASTERY_FRAMEWORK.md`, `server/mastery-framework.js` |
 | Voice, Urdu, Khan Academy and other external platforms | Planned for later. Nothing syncs with them today. | |
 | Business side (enrolment, fees, website) in Odoo, linked to Zivora | Later phase | |
 | Other dashboard modules (Growth Centre and others) | Still stored as the dashboard's own record groups in `family_app_state`, one row per group. If two devices save the same group at once, the later save wins. | |
