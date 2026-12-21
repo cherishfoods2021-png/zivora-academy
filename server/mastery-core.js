@@ -80,6 +80,14 @@ export function tutorAttempts(rows) {
   return out;
 }
 
+// Attempts from observations recorded by a parent or teacher (migration 015).
+export function observationAttempts(rows) {
+  return (rows || []).filter(r => r.objective_id).map(r => ({
+    subject: r.subject, objective: r.objective, objective_id: r.objective_id, source: "observation", id: r.id,
+    date: clip(r.observed_on, 10), result: r.result, support: r.support
+  }));
+}
+
 const addDays = (date, n) => new Date(Date.parse(date + "T00:00:00Z") + n * DAY).toISOString().slice(0, 10);
 
 // Status, counts and next review for one skill's attempts (any order).

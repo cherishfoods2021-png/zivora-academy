@@ -9,6 +9,7 @@
 | Child profiles (name, birth date, learning notes, goals) | Supabase | The child's guardians and assigned teacher |
 | Child sign-ins (username, password hash, no email) | Supabase | Guardians manage them; nobody can read the password |
 | Assessments, check-ins, mastery, tutor sessions, pathways, lessons, reports, reflections | Supabase | Guardians and the assigned teacher. Children see only their own reflections and skills, never assessments or labels |
+| Observations of a child (from migration 015) | Supabase | Guardians and the assigned teacher; never the child |
 | Consent records (from migration 014): who agreed to which notice, when | Supabase | Guardians of the family; platform admin |
 | Audit log of changes (from migration 012) | Supabase | Guardians, for their own children; platform admin |
 | Nightly encrypted backups | GitHub Actions artifacts, 30 days | Only someone with the backup passphrase can open them |

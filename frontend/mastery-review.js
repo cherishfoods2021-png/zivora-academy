@@ -5,6 +5,10 @@
 (function () {
   const SUPPORT = { independent: "on their own", prompt: "after a prompt", hint: "with a hint", explanation: "after an explanation", worked_example: "after a worked example" };
   const RESULT = { correct: "right", partially_correct: "partly right", incorrect: "not yet", not_attempted: "not attempted", unclear: "unclear" };
+  const SOURCE = { tutor: "tutor session", "check-in": "approved check-in", observation: "seen by a parent or teacher" };
+  const RESULT_CHOICES = [["correct", "Did it correctly"], ["partially_correct", "Partly"], ["incorrect", "Not yet"], ["not_attempted", "Did not try"]];
+  const SUPPORT_CHOICES = [["independent", "On their own"], ["prompt", "After a prompt"], ["hint", "With a hint"], ["explanation", "After I explained or showed how"], ["not_yet_able", "Not yet able, even with help"]];
+  let framework = null;
   const COLOURS = { "Not assessed": "#eee", "Introduced": "#fde8e8", "Practising": "#fff4d6", "Nearly secure": "#e3f0fb", "Mastered independently": "#dff3e4" };
 
   function el(tag, cls, text, attrs) {
@@ -17,10 +21,10 @@
   const day = d => (d ? new Date(d + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "");
   const today = () => new Date().toISOString().slice(0, 10);
   let getToken = null, box = null, target = null;
-  async function api(method, path) {
+  async function api(method, path, body) {
     const headers = { "Content-Type": "application/json" };
     if (getToken) { const t = await getToken(); if (t) headers.Authorization = "Bearer " + t; }
-    const r = await fetch("/api/mastery" + path, { method, headers });
+    const r = await fetch("/api/mastery" + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || "Something went wrong. Please try again.");
     return data;
@@ -83,7 +87,54 @@
     return wrap;
   }
 
-  function learnerBlock(learner, skills, strands, stages) {
+  // Recording what a parent or teacher saw away from the screen (migration 015).
+  function observationBlock(learner, observations) {
+    const d = el("details", null, null, { "data-observations": learner.name, style: "margin:6px 0 10px" });
+    d.append(el("summary", null, `Observations (${observations.length}): record what you saw ${learner.name} do away from the screen`));
+    d.append(el("p", "sub", "For things a typed check-in cannot show, such as reading aloud, a practical task or explaining out loud. Say how much help you gave. An observation counts toward a skill, but Mastered independently also needs at least one success on their own in an AI check-in or tutor session. Observations cannot be edited: if one is wrong, add a new one."));
+    const form = el("form", null, null, { "data-observation-form": learner.id, style: "display:grid;gap:6px;max-width:640px" });
+    const subject = el("select", null, null, { "aria-label": "Subject" });
+    const objective = el("select", null, null, { "aria-label": "Skill" });
+    const date = el("input", null, null, { type: "date", "aria-label": "Date seen", value: today(), max: today() });
+    const result = el("select", null, null, { "aria-label": "How it went" });
+    const support = el("select", null, null, { "aria-label": "Help given" });
+    const note = el("textarea", null, null, { rows: "2", maxlength: "1000", placeholder: "What did you see? (for example: read the page aloud, stopped at two long words)", "aria-label": "Note" });
+    for (const [v, t] of RESULT_CHOICES) result.append(el("option", null, t, { value: v }));
+    for (const [v, t] of SUPPORT_CHOICES) support.append(el("option", null, t, { value: v }));
+    const fill = () => {
+      objective.replaceChildren();
+      for (const o of (framework?.objectives || []).filter(o => o.subject === subject.value))
+        objective.append(el("option", null, `Stage ${o.stage} · ${o.strand}: ${o.text}`, { value: o.id }));
+    };
+    for (const sub of framework?.subjects || []) subject.append(el("option", null, sub.name, { value: sub.name }));
+    subject.addEventListener("change", fill);
+    fill();
+    const save = el("button", "btn", "Save observation", { type: "submit" });
+    const msg = el("span", "sub", null, { role: "status" });
+    form.append(subject, objective, el("label", "sub", "Date seen"), date, result, support, note, el("div", null, null), msg);
+    form.lastChild.previousSibling.append(save);
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      save.disabled = true; msg.textContent = "";
+      try {
+        await api("POST", "/" + learner.id + "/observations", { objective_id: objective.value, observed_on: date.value, result: result.value, support: support.value, note: note.value });
+        load();
+      } catch (err) { msg.textContent = err.message; save.disabled = false; }
+    });
+    d.append(form);
+    if (observations.length) {
+      const list = el("div", null, null, { style: "margin-top:8px" });
+      for (const o of observations) {
+        const row = el("div", "sub", null, { "data-observation": o.id, style: "margin:4px 0" });
+        row.append(el("strong", null, `${day(o.observed_on)} · ${o.subject}: `), document.createTextNode(`${o.objective} · ${(RESULT_CHOICES.find(x => x[0] === o.result) || [, o.result])[1].toLowerCase()}, ${(SUPPORT_CHOICES.find(x => x[0] === o.support) || [, o.support])[1].toLowerCase()} · recorded by the ${o.recorder_role}` + (o.note ? ` · "${o.note}"` : "")));
+        list.append(row);
+      }
+      d.append(list);
+    }
+    return d;
+  }
+
+  function learnerBlock(learner, skills, strands, stages, observations) {
     const wrap = el("div", null, null, { "data-mastery-learner": learner.name, style: "margin:14px 0" });
     const head = el("div", "sectionhead");
     head.append(el("h3", null, learner.name, { style: "margin:0;font-size:16px" }));
@@ -96,7 +147,8 @@
     });
     head.append(recalc, msg);
     wrap.append(head);
-    if (!skills.length) { wrap.append(el("p", "empty", "No evidence yet. Skills appear here after an approved check-in or a tutor session.")); return wrap; }
+    if (framework) wrap.append(observationBlock(learner, observations || []));
+    if (!skills.length) { wrap.append(el("p", "empty", "No evidence yet. Skills appear here after an approved check-in, a tutor session or an observation.")); return wrap; }
     const due = skills.filter(s => s.next_review && s.next_review <= today()).length;
     const counts = {};
     for (const s of skills) counts[s.status] = (counts[s.status] || 0) + 1;
@@ -117,7 +169,7 @@
       if ((s.evidence || []).length) {
         const d = el("details");
         d.append(el("summary", null, `${s.evidence.length} attempt(s)`));
-        for (const e of s.evidence) d.append(el("div", "sub", `${day(e.date)} · ${e.source === "tutor" ? "tutor session" : "approved check-in"} · ${RESULT[e.result] || e.result} ${SUPPORT[e.support] || e.support || ""}`));
+        for (const e of s.evidence) d.append(el("div", "sub", `${day(e.date)} · ${SOURCE[e.source] || "approved check-in"} · ${RESULT[e.result] || e.result} ${SUPPORT[e.support] || e.support || ""}`));
         why.append(d);
       }
       const isDue = s.next_review && s.next_review <= today();
@@ -141,10 +193,11 @@
       return;
     }
     try {
-      const data = await api("GET", "/review");
+      const [data, fw] = await Promise.all([api("GET", "/review"), framework ? Promise.resolve(framework) : api("GET", "/framework").catch(() => null)]);
+      framework = fw;
       const parts = [legend(data.statuses, data.meaning)];
       if (!data.learners.length) parts.push(el("p", "empty", "No learners yet."));
-      for (const l of data.learners) parts.push(learnerBlock(l, data.skills.filter(s => s.student_id === l.id), ((data.strands || []).find(x => x.student_id === l.id) || {}).subjects, data.stages));
+      for (const l of data.learners) parts.push(learnerBlock(l, data.skills.filter(s => s.student_id === l.id), ((data.strands || []).find(x => x.student_id === l.id) || {}).subjects, data.stages, (data.observations || []).filter(o => o.student_id === l.id)));
       t.replaceChildren(...parts);
     } catch (e) {
       t.replaceChildren(el("p", "empty", e.message));

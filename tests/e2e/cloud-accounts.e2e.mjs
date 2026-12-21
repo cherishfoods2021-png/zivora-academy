@@ -617,6 +617,31 @@ check("Removing a login stops sign-in and keeps her records", r.status === 200 &
   && (await pg("select count(*) from public.students where display_name='Anamta' and profile_id is null")) === "1"
   && (await pg("select count(*) from public.learner_reflections where learned='Fractions are parts of a whole'")) === "1", String(r.status));
 
+// --- Observations: what a parent or teacher saw away from the screen (migration 015)
+await d1.evaluate(() => { show("assessments"); return window.ZivoraMasteryReview.load(); });
+await d1.waitForSelector('[data-observation-form="' + anamta + '"]', { timeout: 15000 });
+await d1.evaluate(id => {
+  const f = document.querySelector('[data-observation-form="' + id + '"]');
+  f.closest("details").open = true;
+  const [subject, objective, result, support] = f.querySelectorAll("select");
+  subject.value = "English"; subject.dispatchEvent(new Event("change"));
+  objective.value = "reading.word_reading.1.1"; result.value = "correct"; support.value = "independent";
+  f.querySelector("textarea").value = "Read a page aloud without help";
+  f.querySelector("button[type=submit]").click();
+}, anamta);
+await d1.waitForFunction(() => document.querySelector("[data-observation]")?.textContent.includes("Read a page aloud"), { timeout: 15000 });
+check("A parent who teaches the child records an observation from the dashboard, stamped as the teacher", (await pg("select recorder_role || '|' || (recorded_by='" + aId + "') from public.observations where objective_id='reading.word_reading.1.1'")) === "teacher|true");
+const obsSkill = await pg("select status || '|' || (evidence->0->>'source') from public.skill_progress where student_id='" + anamta + "' and skill_key='reading.word_reading.1.1'");
+check("The observation counts toward the skill, shown as seen by an adult, and is not mastery on its own", /^(Introduced|Practising|Nearly secure)\|observation$/.test(obsSkill), obsSkill);
+const obsBody = { objective_id: "reading.word_reading.1.1", observed_on: new Date().toISOString().slice(0, 10), result: "correct", support: "independent" };
+const tokB = (await userB.auth.getSession()).data.session.access_token;
+r = await fetch(APP + "/api/mastery/" + anamta + "/observations", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokB }, body: JSON.stringify(obsBody) });
+check("Another family's parent cannot record an observation for Anamta (403)", r.status === 403, String(r.status));
+r = await fetch(APP + "/api/mastery/" + anamta + "/observations", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokenA }, body: JSON.stringify({ ...obsBody, objective_id: "maths.made_up.1.1" }) });
+check("An observation must name a framework skill (400)", r.status === 400, String(r.status));
+const { data: kObs } = await kid.from("observations").select("id");
+check("The child cannot read observations", (kObs || []).length === 0);
+
 // --- Sign out clears the shared device
 await d1.evaluate(() => [...document.querySelectorAll("#zivoraCloudBadge button")].find(b => b.textContent === "Sign out").click());
 await d1.waitForSelector("#zivoraEmail", { timeout: 15000 });
