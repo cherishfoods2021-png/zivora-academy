@@ -331,7 +331,7 @@ r = await api("/" + checkInId + "/review", kidTok, { action: "approve" });
 const rB = await api("/" + checkInId + "/review", sB.access_token, { action: "approve" });
 check("Neither the child nor another family can approve it (403)", r.status === 403 && rB.status === 403, r.status + "," + rB.status);
 
-check("Check-ins cover all seven blueprint areas", mine.subjects.map(s => s.name).join() === "Mathematics,English,Logical reasoning,Science,Coding & technology,Creativity,Life skills");
+check("Check-ins cover the seven blueprint areas and Urdu (Islamic studies only when chosen)", mine.subjects.map(s => s.name).join() === "Mathematics,English,Logical reasoning,Science,Coding & technology,Creativity,Life skills,Urdu");
 r = await api("/start", kidTok, { subject: "science" });
 const sciCi = await r.json();
 check("A child can start a Science check-in, guided by the Science brief", r.status === 201 && /Subject: Science \(Observing, explaining and testing ideas\)/.test(aiSeen.filter(x => x.name === "zivora_first_question").at(-1).instructions), String(r.status));
@@ -412,7 +412,7 @@ r = await fetch(APP + "/api/tutor-sessions/start", { method: "POST", headers: { 
 check("A parent cannot use the learner tutor as a learner (403)", r.status === 403, String(r.status));
 await d5.reload();
 await d5.waitForSelector('#tutorSubjects button[data-subject="maths"]:not([disabled])', { timeout: 15000 });
-check("The learner sees all seven tutor subjects", (await d5.$$eval("#tutorSubjects button", b => b.length)) === 7);
+check("The learner sees eight tutor subjects (Islamic studies only when chosen)", (await d5.$$eval("#tutorSubjects button", b => b.length)) === 8);
 await d5.click('#tutorSubjects button[data-subject="maths"]');
 await d5.waitForFunction(() => document.querySelectorAll("#tutorMessages .bubble").length >= 1, { timeout: 15000 });
 async function tutorSay(text) {
@@ -488,6 +488,33 @@ const mApi = await (await fetch(APP + "/api/mastery/review", { headers: { Author
 check("The mastery API rolls tagged skills up to strands", mApi.strands.find(x => x.student_id === anamta)?.subjects[0].strands.find(x => x.key === "fractions")?.working_stage === 1);
 const revB2 = await (await fetch(APP + "/api/mastery/review", { headers: { Authorization: "Bearer " + sB.access_token } })).json();
 check("Another family's parent sees none of Anamta's skills", revB2.skills.length === 0);
+// Urdu for everyone; Islamic studies only once a parent turns it on for that child.
+let kMine = await (await api("/mine", kidTok)).json();
+let kTut = await (await tApi("/mine", kidTok)).json();
+check("Urdu is offered to every learner in check-ins and the tutor; Islamic studies is off until a parent chooses it",
+  kMine.subjects.some(x => x.name === "Urdu") && kTut.subjects.some(x => x.name === "Urdu") && !kMine.subjects.some(x => x.name === "Islamic studies") && !kTut.subjects.some(x => x.name === "Islamic studies"));
+r = await tApi("/start", kidTok, { subject: "islamic" });
+check("A learner cannot start Islamic studies before it is turned on (400)", r.status === 400, String(r.status));
+r = await api("/learners/" + anamta + "/optional-subjects", kidTok, { subject: "Islamic studies", on: true });
+const rT = await api("/learners/" + anamta + "/optional-subjects", tTok2, { subject: "Islamic studies", on: true });
+const rFamB = await api("/learners/" + anamta + "/optional-subjects", sB.access_token, { subject: "Islamic studies", on: true });
+check("Only a parent in the family can choose optional subjects (child, teacher and another family get 403)", r.status === 403 && rT.status === 403 && rFamB.status === 403, [r.status, rT.status, rFamB.status].join());
+await d1.evaluate(() => window.ZivoraAiReview.load());
+await d1.waitForSelector('[data-optional="Anamta|Islamic studies"]', { timeout: 15000 });
+await d1.evaluate(() => document.querySelector('[data-optional="Anamta|Islamic studies"]').click());
+await d1.waitForFunction(() => document.querySelector('[data-optional="Anamta|Islamic studies"]')?.parentElement.innerText.includes("On"), { timeout: 15000 });
+check("The parent turns Islamic studies on for one child on the dashboard", (await pg("select array_to_string(optional_subjects, ',') from public.students where id='" + anamta + "'")) === "Islamic studies"
+  && (await pg("select count(*) from public.students where optional_subjects <> '{}'")) === "1");
+kMine = await (await api("/mine", kidTok)).json();
+kTut = await (await tApi("/mine", kidTok)).json();
+check("Now the child sees Islamic studies in check-ins and the tutor", kMine.subjects.some(x => x.key === "islamic") && kTut.subjects.some(x => x.key === "islamic"));
+const isl = await (await tApi("/start", kidTok, { subject: "islamic" })).json();
+const islSeen = aiSeen.filter(x => x.name === "zivora_tutor_open").at(-1).instructions;
+check("The Islamic studies tutor is told to teach understanding, never to question the child's faith or practice, and gets that subject's framework",
+  /never ask whether the child prays/.test(islSeen) && /"subject":"Islamic studies"/.test(islSeen) && /islamic\.beliefs_practices/.test(islSeen) && !/islamic\.quran_reading/.test(islSeen));
+await tApi("/" + isl.id + "/finish", kidTok, {});
+r = await fetch(APP + "/api/plans/pathways", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokenA }, body: JSON.stringify({ student_id: mayeda, subject: "Islamic studies", weeks: 4 }) });
+check("A pathway in Islamic studies needs the subject turned on for that learner (409)", r.status === 409, String(r.status));
 
 // --- Pathways, lessons and reports
 const plApi = (path, token, body) => fetch(APP + "/api/plans" + path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: body ? JSON.stringify(body) : undefined });
