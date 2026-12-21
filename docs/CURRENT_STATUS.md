@@ -6,7 +6,7 @@ Last checked: 21 December 2026. "Live" means it is merged to `main`, deployed on
 | Part | Status |
 |---|---|
 | Hosting | Live. One Node.js service on Railway (Singapore) serves the pages and the API, and deploys from `main`. |
-| Database and sign-in | Live. Supabase project `zivora-academy-live` (Mumbai, ap-south-1, **free plan**), migrations 001 to 010 applied. |
+| Database and sign-in | Live. Supabase project `zivora-academy-live` (Mumbai, ap-south-1, **free plan**), migrations 001 to 016 applied. |
 | AI provider | Live. OpenAI, called only from the server and swappable through `server/ai-provider.js`. The model is set by `OPENAI_MODEL` on Railway. |
 | Custom domain | Not set up. It is pending at Domain.pk, so the Railway address is used. |
 
@@ -14,7 +14,7 @@ Last checked: 21 December 2026. "Live" means it is merged to `main`, deployed on
 | Feature | Status | Where |
 |---|---|---|
 | Parent sign-in, invite-only family setup, cloud saving across devices | Live (V24) | `frontend/cloud.js`, migration 003 |
-| Family separation by Row Level Security | Live and tested | migrations 001 to 010, `database/tests/` |
+| Family separation by Row Level Security | Live and tested | migrations 001 to 016, `database/tests/` |
 | Child details changed only by the learner's teacher or an admin | Live since 21 Dec 2026 (migration 013 applied; live policies checked: insert and delete admin only, update teacher or admin) | `database/migrations/013_child_details_teacher_only.sql`, `server/assessments.js` |
 | Observation records by a parent or teacher | Built and tested (migration 015), not yet live | `database/migrations/015_observations.sql`, `server/mastery.js`, `frontend/mastery-review.js` |
 | Assessments, mastery and reflections in their own tables | Live (V25) | migration 004, `frontend/records-core.js` |
@@ -25,7 +25,7 @@ Last checked: 21 December 2026. "Live" means it is merged to `main`, deployed on
 | Mastery labels from evidence, with spaced recall | Live (V29) | migration 009, `server/mastery.js` |
 | AI-drafted learning pathways, lesson plans and weekly reports, approved by a parent or teacher | Live (V30) | migration 010, `server/plans.js` |
 | Check-ins in all seven blueprint areas; Blueprint v1.1 | Live (V31) | `server/assessment-core.js`, `docs/AI_AGENT_BLUEPRINT.md` |
-| Mastery Framework (nine subjects, incl. Urdu and Islamic studies) | v1.0 agreed with the owner and live: connected to check-ins, the tutor, mastery labels, pathways and weekly reports, with Urdu and Islamic studies (opt-in per child). v1.1 adds Stage 5 Secondary (about age 13-15, check-in levels I-J, 76 new objectives, 319 in all); built and tested, wording awaiting the owner's review, not live until migration 016 is applied and the PR is merged. Not yet tried with the real model. | `docs/MASTERY_FRAMEWORK.md`, `server/mastery-framework.js` |
+| Mastery Framework (nine subjects, incl. Urdu and Islamic studies) | v1.0 agreed with the owner and live: connected to check-ins, the tutor, mastery labels, pathways and weekly reports, with Urdu and Islamic studies (opt-in per child). v1.1 adds Stage 5 Secondary (about age 13-15, check-in levels I-J, 76 new objectives, 319 in all); built and tested; the owner approved it as written and it is live since 21 Dec 2026 (migration 016 applied). Not yet tried with the real model. | `docs/MASTERY_FRAMEWORK.md`, `server/mastery-framework.js` |
 | Voice, Urdu, Khan Academy and other external platforms | Planned for later. Nothing syncs with them today. | |
 | Business side (enrolment, fees, website) in Odoo, linked to Zivora | Later phase | |
 | Other dashboard modules (Growth Centre and others) | Still stored as the dashboard's own record groups in `family_app_state`, one row per group. If two devices save the same group at once, the later save wins. | |
