@@ -7,6 +7,7 @@
 // Only this server writes tutor sessions (service_role key). Parents in the
 // family and the learner's teacher read them; the child gets back only their
 // conversation and a friendly "next time" line.
+import { notifyWellbeing } from "./mailer.js";
 import express from "express";
 import rateLimit from "express-rate-limit";
 import {
@@ -22,7 +23,7 @@ import { frameworkForAi, subjectKeyByName } from "./mastery-framework.js";
 const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const clip = (v, n) => String(v ?? "").slice(0, n);
 
-export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Karachi", now = () => new Date() }) {
+export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Karachi", now = () => new Date(), alerts = {} }) {
   const router = express.Router();
   const limit = rateLimit({
     windowMs: 60_000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false,
@@ -212,6 +213,7 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
         const saved = await finish({ ...row, ...changes, ai_calls: row.ai_calls }, req.student,
           flag ? "stopped for wellbeing" : m.quick === "break" ? "child asked for a break" : "tutor suggested a break", changes);
         if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
+        if (flag) notifyWellbeing(adminClient, alerts.mailer, { studentId: row.student_id, kind: "tutor", subject: row.subject, appUrl: alerts.appUrl });
         return res.json({ reply, done: true, next: saved.summary?.for_child || null });
       }
       const saved = await save(row, changes);

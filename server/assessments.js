@@ -6,6 +6,7 @@
 // Only this server writes check-ins and AI results (with the service_role key),
 // so a child cannot change their own marks. The learner's assigned teacher
 // approves each result; parents can read results but not approve them.
+import { notifyWellbeing } from "./mailer.js";
 import express from "express";
 import { refreshQuietly } from "./mastery.js";
 import { skillsForAi } from "./mastery-core.js";
@@ -31,7 +32,7 @@ const forChild = row => ({
   messages: row.transcript.map(m => ({ from: m.role === "assistant" ? "zivora" : "me", text: m.text }))
 });
 
-export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Karachi", autoApprove = false, now = () => new Date() }) {
+export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Karachi", autoApprove = false, now = () => new Date(), alerts = {} }) {
   const router = express.Router();
   const limit = rateLimit({
     windowMs: 60_000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false,
@@ -248,6 +249,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
           transcript: [...transcript, { role: "assistant", text }]
         });
         if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
+        notifyWellbeing(adminClient, alerts.mailer, { studentId: row.student_id, kind: "check-in", subject: row.subject, appUrl: alerts.appUrl });
         return res.json({ reply: text, question: "", done: true });
       }
 

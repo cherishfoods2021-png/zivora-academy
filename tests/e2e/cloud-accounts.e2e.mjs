@@ -16,10 +16,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 // "probe-me" makes it ask "How did you work that out?", "upset" stops.
 const http = await import("node:http");
 const aiSeen = [];
+// The same server stands in for the email API (EMAIL_PROVIDER=resend,
+// EMAIL_API_URL=http://127.0.0.1:3998/emails).
+const emailsSeen = [];
 http.createServer((req, res) => {
   let body = "";
   req.on("data", c => body += c);
   req.on("end", () => {
+    if (req.url === "/emails") {
+      emailsSeen.push({ auth: req.headers.authorization, ...JSON.parse(body || "{}") });
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ id: "email_" + emailsSeen.length }));
+    }
     const q = JSON.parse(body || "{}");
     const name = q.text?.format?.name;
     aiSeen.push({ name, instructions: q.instructions, input: q.input });
@@ -355,6 +363,10 @@ const rd = await r.json();
 r = await api("/" + rd.id + "/answer", kidTok, { answer: "I feel upset" });
 const rdEnd = await r.json();
 check("If the child seems upset the check-in stops and the parent is told", rdEnd.done === true && (await pg("select status || '|' || wellbeing_flag from public.ai_assessments where id='" + rd.id + "'")) === "awaiting_review|Said they felt upset.");
+for (let i = 0; i < 50 && !emailsSeen.length; i++) await sleep(100);
+const em1 = emailsSeen[0];
+check("The parent is also emailed about the wellbeing stop, without the child's words", emailsSeen.length === 1 && em1.to.includes("parent.a@example.com") && /wellbeing alert: Anamta/.test(em1.subject)
+  && /stopped a check-in/.test(em1.text) && !/upset\./i.test(em1.text) && !em1.text.includes("I feel upset") && em1.auth === "Bearer test-email-key", JSON.stringify(em1?.to));
 await d1.evaluate(() => { show("overview"); return window.ZivoraWellbeing.load(); });
 await d1.waitForSelector("#overview #wellbeingAlerts", { timeout: 15000 });
 check("A wellbeing alert appears at the top of the parent's dashboard", (await d1.$eval("#wellbeingAlerts", n => n.innerText)).includes("Anamta · Check-in") && (await d1.$eval("#wellbeingAlerts", n => n.innerText)).includes("Said they felt upset."));
@@ -471,6 +483,10 @@ const tApi = (path, token, body) => fetch(APP + "/api/tutor-sessions" + path, { 
 const sci = await (await tApi("/start", kidTok, { subject: "science" })).json();
 const upset = await (await tApi("/" + sci.id + "/message", kidTok, { text: "I feel upset" })).json();
 check("If the child seems upset the tutor stops and flags it for the parent", upset.done === true && (await pg("select wellbeing_flag from public.tutor_sessions where id='" + sci.id + "'")) === "Said they felt upset in the tutor.");
+for (let i = 0; i < 50 && emailsSeen.length < 2; i++) await sleep(100);
+const em2 = emailsSeen.at(-1);
+check("The tutor's wellbeing stop emails the teacher and the parent, never the child", emailsSeen.length === 2 && em2.to.includes("teacher@example.com") && em2.to.includes("parent.a@example.com")
+  && !em2.to.some(a => a.endsWith(".invalid")) && /stopped a tutor session/.test(em2.text) && !em2.text.includes("I feel upset"), JSON.stringify(em2?.to));
 r = await tApi("/" + sci.id + "/message", kidTok, { text: "hello" });
 check("A finished tutor session takes no more messages (409)", r.status === 409, String(r.status));
 const { data: kT } = await kid.from("tutor_sessions").select("id");
