@@ -67,10 +67,10 @@
     return row;
   }
 
-  // Optional subjects (Islamic studies): the family chooses for each learner.
+  // Optional subjects (Islamic studies): the learner's teacher chooses, after asking the family.
   function optionalSubjectsBlock(learners, subjects) {
     const wrap = el("div", null, null, { id: "optionalSubjects", style: "margin:8px 0 12px" });
-    wrap.append(el("p", "sub", "Optional subjects: Islamic studies is offered in the tutor, check-ins and pathways only for the children you choose. It teaches and checks knowledge and understanding, never a child's faith or practice."));
+    wrap.append(el("p", "sub", "Optional subjects: Islamic studies is offered in the tutor, check-ins and pathways only for the children ticked here. It teaches and checks knowledge and understanding, never a child's faith or practice."));
     for (const l of learners) for (const subject of subjects) {
       const label = el("label", null, null, { style: "display:inline-flex;align-items:center;gap:6px;margin:4px 16px 4px 0" });
       const box = el("input", null, null, { type: "checkbox", "data-optional": l.name + "|" + subject, "aria-label": subject + " for " + l.name });
@@ -188,9 +188,13 @@
         if (noLogin.length) parts.push(el("p", "sub", `No login yet: ${noLogin.join(", ")}. Use "Learner logins" at the bottom right to make one.`));
         const noTeacher = data.learners.filter(l => !l.canReview).length && data.checkIns.some(c => c.status === "awaiting_review" && !c.canReview);
         if (noTeacher) parts.push(el("p", "sub", "Results are approved by each learner's teacher. They wait here until the teacher reviews them."));
-        for (const l of data.learners.filter(l => !l.date_of_birth)) parts.push(birthDateRow(l));
-        if (data.learners.length && (data.optionalSubjects || []).length) parts.push(optionalSubjectsBlock(data.learners, data.optionalSubjects));
+        const missing = data.learners.filter(l => !l.date_of_birth && !l.canReview).map(l => l.name);
+        if (missing.length) parts.push(el("p", "sub", `No birth date yet: ${missing.join(", ")}. The teacher adds it.`));
       } else if (!data.learners.length) parts.push(el("p", "empty", "No learners are assigned to you yet."));
+      // Child details (birth date, optional subjects) are set by the learner's teacher or an admin, never by parents.
+      const teaching = data.learners.filter(l => l.canReview);
+      for (const l of teaching.filter(l => !l.date_of_birth)) parts.push(birthDateRow(l));
+      if (teaching.length && (data.optionalSubjects || []).length) parts.push(optionalSubjectsBlock(teaching, data.optionalSubjects));
       const order = { awaiting_review: 0, in_progress: 1, approved: 2, discarded: 3 };
       const list = data.checkIns.slice().sort((a, b) => (order[a.status] - order[b.status]) || (b.started_at > a.started_at ? 1 : -1));
       if (!list.length) parts.push(el("p", "empty", "No check-ins yet."));

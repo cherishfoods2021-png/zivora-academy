@@ -1,0 +1,100 @@
+name: Tests
+
+# Runs every test on each pull request and on main: unit tests, the database
+# security (Row Level Security) tests, and the full browser test against a
+# throwaway local Supabase with a stand-in AI. Uses no secrets and never
+# touches the live database.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  database:
+    name: Database security tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Row Level Security tests
+        env:
+          PGPASSWORD: postgres
+        run: database/tests/ci_check.sh -h 127.0.0.1 -p 5432 -U postgres
+
+  browser:
+    name: Browser test (local Supabase, stand-in AI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: npm ci
+      - name: Start a local Supabase and apply the migrations
+        run: |
+          mkdir -p /tmp/sb && cd /tmp/sb
+          supabase init --force > /dev/null
+          supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,supavisor,postgres-meta
+          supabase status -o env > /tmp/sb/status.env
+          cd "$GITHUB_WORKSPACE"
+          for f in database/migrations/*.sql; do
+            psql -q -v ON_ERROR_STOP=1 postgresql://postgres:postgres@127.0.0.1:54322/postgres -f "$f" > /dev/null
+          done
+      - name: Start the Zivora server
+        run: |
+          set -a; . /tmp/sb/status.env; set +a
+          PORT=3999 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+            OPENAI_API_KEY=test OPENAI_BASE_URL=http://127.0.0.1:3998/v1 nohup node server/server.js > /tmp/server.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3999/health > /dev/null && exit 0; sleep 1; done
+          cat /tmp/server.log; exit 1
+      - name: Browser test
+        run: |
+          set -a; . /tmp/sb/status.env; set +a
+          mkdir -p /tmp/e2e
+          cd tests/e2e && npm ci
+          ANON="$ANON_KEY" SERVICE="$SERVICE_ROLE_KEY" CHROME="$(command -v google-chrome)" node cloud-accounts.e2e.mjs
+      - name: Server log
+        if: failure()
+        run: cat /tmp/server.log
+      - name: Keep screenshots when it fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: /tmp/e2e
+          retention-days: 7

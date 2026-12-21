@@ -17,6 +17,8 @@ export function openAiProvider({ apiKey, model, baseURL, client } = {}) {
         instructions,
         input,
         max_output_tokens: maxOutputTokens,
+        // Children's messages: ask OpenAI not to keep the response for later retrieval.
+        store: false,
         text: { format: { type: "json_schema", name: schemaName, schema, strict: true } }
       });
       if (usage) addUsage(usage, response.usage);

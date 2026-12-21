@@ -3,6 +3,11 @@
 Newest first. Each entry lists changes people will notice, then technical ones.
 
 ## Unreleased
+- Child details are now set by the learner's teacher or an admin, not parents (migration 013). The birth date and Islamic studies controls show only to the learner's teacher; parents can no longer add or delete children.
+- Draft data-protection plan (`docs/DATA_PROTECTION.md`) for the owner's decisions. AI calls ask OpenAI not to store responses (`store: false`).
+- Audit log (migration 012): every change to a learner's records is logged with who, when and what changed; the log cannot be edited or deleted. Parents can read the entries about their own children.
+- Automatic tests on every pull request (`.github/workflows/tests.yml`): unit, database security and browser tests.
+- Nightly backups are switched on. The first run backed up the live database and passed its restore drill.
 - Urdu in check-ins, the tutor and pathways for every learner, and Islamic studies for the children a parent chooses (a tick box per child on the Assessments page). Islamic studies teaches and checks understanding, never a child's faith or practice. Migration 011 (`students.optional_subjects`).
 - Mastery Framework v1.0: `docs/MASTERY_FRAMEWORK.md`, with the same framework as data in `server/mastery-framework.js` (9 subjects including Urdu and optional Islamic studies, 54 strands, 4 stages, 243 objectives with permanent ids). Check-ins and the tutor now choose questions from the framework and tag every answer with an objective id; the parent and teacher skills view shows each strand's working stage; pathways and weekly reports are organised by strand. No database change. Skills recorded earlier keep their names.
 - Assessment guidelines added to the repository (`docs/ASSESSMENT_GUIDELINES.md`) as the source of truth.

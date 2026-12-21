@@ -15,6 +15,7 @@ Last checked: 21 December 2026. "Live" means it is merged to `main`, deployed on
 |---|---|---|
 | Parent sign-in, invite-only family setup, cloud saving across devices | Live (V24) | `frontend/cloud.js`, migration 003 |
 | Family separation by Row Level Security | Live and tested | migrations 001 to 010, `database/tests/` |
+| Child details changed only by the learner's teacher or an admin | Built and tested (migration 013), not yet live | `database/migrations/013_child_details_teacher_only.sql`, `server/assessments.js` |
 | Assessments, mastery and reflections in their own tables | Live (V25) | migration 004, `frontend/records-core.js` |
 | Learner logins and the children's learner space | Live (V26) | migration 005, `/learner.html` |
 | AI check-ins (Mathematics, English reading, Logical reasoning) with teacher approval | Live (V27) | migration 006, `server/assessments.js`, `/teacher.html` |
@@ -33,10 +34,10 @@ Each of these stays **not done** until it has been tested against the real setup
 
 | Item | Where it stands |
 |---|---|
-| Backup and restore | **Not done.** The scripts and nightly workflow exist (`docs/BACKUP_AND_RESTORE.md`) and passed a drill on a local test database. They have not yet run against the live database, because the two GitHub secrets are not set. The Supabase free plan has no backups of its own. Done when a nightly run has backed up the live data and its restore drill has passed. |
-| Audit log of record changes | **Not done.** Records keep `assessed_by` and `updated_at`, but earlier values are not kept. |
-| Automatic tests on every PR | **Not done.** Tests are run by hand before each PR. |
-| Child-data consent and retention | **Not done.** There is no written consent, retention period or deletion process yet (see the open questions in `docs/DECISIONS.md`). |
+| Backup and restore | **Done** (21 December 2026). The nightly workflow backed up the live database and its restore drill passed: every table's row count matched after restoring into an empty database (GitHub Actions run 50694073337). It runs every night at 02:30 Pakistan time, and encrypted backups are kept for 30 days. The Supabase free plan has no backups of its own, so this is the only backup. See `docs/BACKUP_AND_RESTORE.md`. |
+| Audit log of record changes | **Not done (built, not live).** Migration 012 logs every insert, update and delete on learner tables (who, when, which record, what changed), cannot be edited or deleted, and only guardians (for their own children) and admins can read it. It passes 15 database tests and the full browser test locally, but is not yet applied to the live database. Done once 012 is live and checked there. |
+| Automatic tests on every PR | **Done** (21 December 2026). `.github/workflows/tests.yml` runs the unit, database security and browser tests on every PR and on `main`; its first runs on PR 14 were green. A red run blocks nothing automatically, so check it before merging. |
+| Child-data consent and retention | **Not done (draft written).** `docs/DATA_PROTECTION.md` lists what is kept and where, and proposes consent wording, retention periods, export and deletion. It waits on the owner's decisions; the consent screen and the export and delete scripts are then built and tested. AI calls now ask OpenAI not to store responses. |
 
 ## Not yet proven
 - How well the real OpenAI model performs in check-ins and the tutor. The tests use a stand-in AI.
