@@ -454,6 +454,28 @@ check("Approved results appear in the dashboard's assessment list", ((await loca
 const { data: kA2 } = await kid.from("assessment_records").select("id");
 check("The child still reads no assessment records", kA2.length === 0);
 
+// --- Menu per role: a parent sees the parent roleTabs only; the owner/admin sees every tab
+const dRole = await newDevice();
+await dRole.goto(APP);
+await signIn(dRole, "parent.a@example.com");
+await dRole.waitForFunction(() => document.querySelector("#zivoraCloudBadge")?.textContent.includes("Saved"), { timeout: 20000 });
+const shownTabs = page => page.$$eval(".nav button", bs => bs.filter(b => b.offsetParent !== null).map(b => b.dataset.view));
+let roleTabs = await shownTabs(dRole);
+check("A parent sees only the parent tabs (10), not the child, prototype or owner tabs",
+  roleTabs.join() === "overview,students,parentportal,personality,pathway,assessments,planner,resources,reports,growthcenter", roleTabs.join());
+await dRole.evaluate(() => show("academyhub"));
+check("A parent cannot open a hidden tab by calling it (lands on the overview)", await dRole.evaluate(() => document.getElementById("overview").classList.contains("active") && !document.getElementById("academyhub").classList.contains("active")));
+await dRole.evaluate(() => show("reports"));
+check("A parent does not get the backup restore button", await dRole.evaluate(() => [...document.querySelectorAll('[onclick*="restoreFile"]')].every(b => b.offsetParent === null)));
+check("A parent who also teaches the child gets a link to the teacher page", Boolean(await dRole.$("#zivoraTeacherLink")));
+await pg("update public.profiles set role='admin' where id='" + aId + "'");
+await dRole.reload();
+await dRole.waitForFunction(() => document.querySelector("#zivoraCloudBadge")?.textContent.includes("Saved"), { timeout: 20000 });
+roleTabs = await shownTabs(dRole);
+check("The owner/admin sees all 19 tabs", roleTabs.length === 19, roleTabs.join());
+await pg("update public.profiles set role='parent' where id='" + aId + "'");
+await dRole.browserContext().close();
+
 // --- The AI tutor in the learner space
 r = await fetch(APP + "/api/tutor-sessions/start", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokenA }, body: JSON.stringify({ subject: "maths" }) });
 check("A parent cannot use the learner tutor as a learner (403)", r.status === 403, String(r.status));

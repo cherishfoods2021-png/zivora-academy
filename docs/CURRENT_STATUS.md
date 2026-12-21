@@ -30,6 +30,7 @@ Last checked: 21 December 2026. "Live" means it is merged to `main`, deployed on
 | Voice chat in English and Urdu (talk to the tutor, answer check-ins aloud, Listen button on every message) | Built and tested (unit tests and the browser test with a pretend microphone and stand-in speech services). Not live yet; not yet tried with the real speech models. Recordings are not stored. | `docs/VOICE.md`, `server/voice.js`, `frontend/voice.js` |
 | Khan Academy and other external platforms | Planned for later. Nothing syncs with them today. | |
 | Business side (enrolment, fees, website) in Odoo, linked to Zivora | Later phase | |
+| Dashboard tabs per role (parents see 10 parent tabs; admin sees all 19; teacher link for a parent who teaches) | Built and tested. Not live yet: needs the PR merged, and the owner's account marked admin in the live database to keep every tab. | `frontend/roles-core.js`, `frontend/cloud.js` |
 | Other dashboard modules (Growth Centre and others) | Still stored as the dashboard's own record groups in `family_app_state`, one row per group. If two devices save the same group at once, the later save wins. | |
 
 ## Not done until tested and documented
