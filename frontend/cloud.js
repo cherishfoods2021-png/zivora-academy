@@ -30,8 +30,8 @@
     return node;
   }
 
-  const overlayStyle = "position:fixed;inset:0;z-index:9999;background:#f7f7f1;display:grid;place-items:center;padding:20px;font:15px/1.5 Inter,system-ui,Segoe UI,sans-serif;color:#20312d";
-  const cardStyle = "background:#fff;border:1px solid #e5e9e2;border-radius:16px;padding:28px;width:min(420px,100%);box-shadow:0 3px 14px #20312d14";
+  const overlayStyle = "position:fixed;inset:0;z-index:9999;background:#f7f7f1;display:grid;justify-items:center;align-items:start;overflow:auto;padding:20px;font:15px/1.5 Inter,system-ui,Segoe UI,sans-serif;color:#20312d";
+  const cardStyle = "background:#fff;border:1px solid #e5e9e2;border-radius:16px;padding:28px;width:min(420px,100%);box-shadow:0 3px 14px #20312d14;margin:auto 0;box-sizing:border-box";
   const inputStyle = "display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid #e5e9e2;border-radius:8px;font:inherit;margin:6px 0 12px";
   const buttonStyle = "border:0;background:#245b4b;color:#fff;border-radius:9px;padding:10px 16px;font:inherit;cursor:pointer";
   const lightButtonStyle = "border:0;background:#e8f1eb;color:#245b4b;border-radius:9px;padding:10px 16px;font:inherit;cursor:pointer";
@@ -104,6 +104,41 @@
     return [""];
   }
 
+  // ---------- privacy notice and consent ----------
+  // A guardian agrees once per wording version (frontend/privacy-notice.js);
+  // the database records who agreed, for which family, and when.
+  const privacy = window.ZivoraPrivacy;
+  function noticeList() {
+    return el("ul", { id: "zivoraPrivacyNotice", style: "padding-left:18px;margin:0 0 12px;font-size:14px;max-height:46vh;overflow:auto" },
+      privacy.parentPoints(cfg).map(t => el("li", { style: "margin:0 0 6px", text: t })));
+  }
+  async function hasConsent(fid, uid) {
+    const { data, error } = await sb.from("consents").select("id")
+      .eq("family_id", fid).eq("profile_id", uid).eq("wording_version", privacy.VERSION).limit(1);
+    if (error) throw error;
+    return data.length > 0;
+  }
+  async function recordConsent(fid, uid) {
+    const { error } = await sb.from("consents").insert([{ family_id: fid, profile_id: uid, wording_version: privacy.VERSION }]);
+    if (error && error.code !== "23505") throw error;  // 23505: already agreed
+  }
+  function askConsent(fid, uid) {
+    return new Promise(resolve => {
+      const agree = el("button", { type: "button", id: "zivoraAgree", style: buttonStyle + ";margin-right:8px", text: "I agree" });
+      const out = el("button", { type: "button", style: lightButtonStyle, text: "Sign out" });
+      const msg = messageLine();
+      agree.addEventListener("click", async () => {
+        agree.disabled = true;
+        try { await recordConsent(fid, uid); resolve(true); }
+        catch (e) { agree.disabled = false; msg.textContent = "Could not save your answer: " + e.message; }
+      });
+      out.addEventListener("click", async () => { await sb.auth.signOut(); location.reload(); resolve(false); });
+      showOverlay("How Zivora looks after your family's information",
+        "Please read this before using Zivora. You only need to agree once.",
+        [noticeList(), el("div", {}, [agree, out]), msg]);
+    });
+  }
+
   function showOnboarding() {
     const rows = el("div");
     function addRow(name) {
@@ -118,7 +153,10 @@
     add.addEventListener("click", () => addRow(""));
     const go = el("button", { type: "submit", id: "zivoraCreateFamily", style: buttonStyle, text: "Create family account" });
     const msg = messageLine();
-    const form = el("form", {}, [rows, add, go, msg]);
+    const consent = el("input", { type: "checkbox", id: "zivoraOnboardConsent", required: "required" });
+    const consentRow = el("label", { style: "display:flex;gap:8px;align-items:flex-start;margin:4px 0 12px;font-size:14px" },
+      [consent, el("span", { text: "I have read how Zivora looks after my family's information (above) and I agree." })]);
+    const form = el("form", {}, [rows, add, el("h3", { style: "font-size:15px;margin:16px 0 6px", text: "How Zivora looks after your family's information" }), noticeList(), consentRow, go, msg]);
     form.addEventListener("submit", async e => {
       e.preventDefault();
       const children = [...rows.children].map(r => {
@@ -126,13 +164,22 @@
         return { name: n.value.trim(), date_of_birth: d.value || null };
       }).filter(c => c.name);
       if (!children.length) { msg.textContent = "Add at least one learner."; return; }
+      if (!consent.checked) { msg.textContent = "Please read and agree to the notice first."; return; }
       go.disabled = true;
       const { error } = await sb.rpc("zivora_onboard_family", { children });
+      if (!error) {
+        try {
+          const { data: { session } } = await sb.auth.getSession();
+          const { data: m } = await sb.from("family_members").select("family_id")
+            .eq("profile_id", session.user.id).eq("member_role", "guardian").limit(1);
+          if (m && m.length) await recordConsent(m[0].family_id, session.user.id);
+        } catch (_) { /* start() asks again if it was not saved */ }
+      }
       go.disabled = false;
       if (error) { msg.textContent = error.message; return; }
       start();
     });
-    showOverlay("Set up your family", "Add your children. Each one gets their own learning record. You can change this later.", [form]);
+    showOverlay("Set up your family", "Add your children. Each one gets their own learning record. Their teacher can update their details later.", [form]);
   }
 
   // ---------- learner logins (parents) ----------
@@ -412,6 +459,10 @@
       if (taught && taught.length) { location.replace("/teacher.html"); return; }
       return showOnboarding();
     }
+    try {
+      if (!(await hasConsent(membership[0].family_id, session.user.id)) &&
+          !(await askConsent(membership[0].family_id, session.user.id))) return;
+    } catch (e) { return showSignIn("Could not load your account: " + e.message); }
     familyId = membership[0].family_id;
 
     let cloud;
@@ -457,6 +508,7 @@
       else checkOtherDevices();
     });
     window.addEventListener("pagehide", syncNow);
+    window.dispatchEvent(new Event("zivora-cloud-ready"));
   }
 
   async function signOut() {

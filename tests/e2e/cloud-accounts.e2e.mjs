@@ -127,12 +127,19 @@ await d1.waitForSelector("#zivoraCreateFamily", { timeout: 15000 });
 await d1.screenshot({ path: "/tmp/e2e/2-onboarding.png" });
 const names = await d1.$$eval("#zivoraCloudOverlay input[type=text]", xs => xs.map(x => x.value));
 check("Family setup is pre-filled with the three learners", names.join(",") === "Mayeda,Hoorab,Anamta", names.join(","));
+const noticeText = await d1.$eval("#zivoraPrivacyNotice", n => n.innerText);
+check("Family setup shows the privacy notice (AI, who sees records, retention, rights, contact)", /OpenAI/.test(noticeText) && /12 months after you leave/.test(noticeText) && /copy of everything/.test(noticeText) && /Questions or requests/.test(noticeText));
+await d1.click("#zivoraCreateFamily");
+await sleep(1500);
+check("A family cannot be created without agreeing to the notice", (await pg("select count(*) from public.family_groups")) === "0" && Boolean(await d1.$("#zivoraCreateFamily")));
+await d1.click("#zivoraOnboardConsent");
 await d1.click("#zivoraCreateFamily");
 await d1.waitForSelector("#zivoraUploadYes", { timeout: 15000 });
 await d1.screenshot({ path: "/tmp/e2e/3-upload.png" });
 await d1.click("#zivoraUploadYes");
 await d1.waitForFunction(() => document.querySelector("#zivoraCloudBadge")?.textContent.includes("Saved"), { timeout: 20000 });
 await d1.screenshot({ path: "/tmp/e2e/4-signed-in.png" });
+check("The parent's agreement is recorded with the notice version", (await pg("select count(*) from public.consents c join public.family_groups f on f.id=c.family_id where f.name='Family A' and c.wording_version='2026-12-21'")) === "1");
 check("Learners created in the database", (await pg("select string_agg(display_name, ',' order by display_name) from public.students")) === "Anamta,Hoorab,Mayeda");
 check("Pre-cloud assessment uploaded into the assessments table, linked to Hoorab", (await pg("select s.display_name from public.assessment_records r join public.students s on s.id=r.student_id where r.teacher_notes='pre-cloud record' and r.client_ref='1' and r.score=7")) === "Hoorab");
 check("Other pre-cloud records uploaded to the family records", (await pg("select count(*) from public.family_app_state where key='zivora-growth-points-v21'")) === "1");
@@ -191,6 +198,7 @@ await d3.goto(APP);
 await signIn(d3, "parent.b@example.com");
 await d3.waitForSelector("#zivoraCreateFamily", { timeout: 15000 });
 await d3.evaluate(() => { const i = document.querySelectorAll("#zivoraCloudOverlay input[type=text]"); i.forEach((x, n) => x.value = n === 0 ? "Bilal" : ""); });
+await d3.click("#zivoraOnboardConsent");
 await d3.click("#zivoraCreateFamily");
 await d3.waitForFunction(() => document.querySelector("#zivoraCloudBadge")?.textContent.includes("Saved"), { timeout: 20000 });
 const l3 = await local(d3);
@@ -216,6 +224,7 @@ const d4 = await newDevice();
 await d4.goto(APP);
 await signIn(d4, "stranger@example.com");
 await d4.waitForSelector("#zivoraCreateFamily", { timeout: 15000 });
+await d4.click("#zivoraOnboardConsent");
 await d4.click("#zivoraCreateFamily");
 await d4.waitForFunction(() => document.body.innerText.includes("has not been invited"), { timeout: 15000 });
 check("Uninvited account cannot create a family", (await pg("select count(*) from public.family_groups")) === "2");
@@ -259,6 +268,8 @@ await d5.waitForFunction(() => document.getElementById("hello")?.textContent ===
 await d5.waitForFunction(() => !document.getElementById("reflectionList").textContent.includes("load"), { timeout: 15000 }).catch(() => {});
 await sleep(1000);
 const kidText = await d5.evaluate(() => document.getElementById("spaceView").innerText);
+check("The first time, the learner sees a one-line note that the helper reads what she types", kidText.includes("Zivora's helper reads what you type"));
+await d5.click("#childNoticeOk");
 check("Learner sees her own reflection, and no assessment records", kidText.includes("Plants need light") && !kidText.includes("added after sign-in") && !(await d5.$("#assessmentList")));
 check("Learner sees nothing of her siblings' records", !kidText.includes("Long division") && !kidText.includes("from V24") && !kidText.includes("Mayeda") && !kidText.includes("Hoorab"));
 await d5.type("#refLearned", "Fractions are parts of a whole");
@@ -344,6 +355,9 @@ const rd = await r.json();
 r = await api("/" + rd.id + "/answer", kidTok, { answer: "I feel upset" });
 const rdEnd = await r.json();
 check("If the child seems upset the check-in stops and the parent is told", rdEnd.done === true && (await pg("select status || '|' || wellbeing_flag from public.ai_assessments where id='" + rd.id + "'")) === "awaiting_review|Said they felt upset.");
+await d1.evaluate(() => { show("overview"); return window.ZivoraWellbeing.load(); });
+await d1.waitForSelector("#overview #wellbeingAlerts", { timeout: 15000 });
+check("A wellbeing alert appears at the top of the parent's dashboard", (await d1.$eval("#wellbeingAlerts", n => n.innerText)).includes("Anamta · Check-in") && (await d1.$eval("#wellbeingAlerts", n => n.innerText)).includes("Said they felt upset."));
 
 // Parent sees results on the dashboard but cannot approve them
 await d1.evaluate(() => show("assessments"));
@@ -369,6 +383,7 @@ await d6.waitForSelector('[data-checkin="' + checkInId + '"] select[data-n="4"]'
 await d6.screenshot({ path: "/tmp/e2e/10-teacher-review.png", fullPage: true });
 const teacherText = await d6.evaluate(() => document.getElementById("reviewView").innerText);
 check("Teacher sees only her assigned learner's check-ins", teacherText.includes("Anamta · Mathematics") && !teacherText.includes("Mayeda") && !teacherText.includes("Hoorab"));
+check("The teacher sees the wellbeing alert first, at the top of her page", await d6.evaluate(() => document.getElementById("reviewHost").firstElementChild?.id === "wellbeingAlerts" && document.getElementById("wellbeingAlerts").innerText.includes("Said they felt upset.")));
 await d6.select('[data-checkin="' + checkInId + '"] select[data-n="4"]', "correct");
 await d6.evaluate(id => [...document.querySelectorAll('[data-checkin="' + id + '"] button')].find(b => b.textContent === "Approve result").click(), checkInId);
 await d6.waitForFunction(id => document.querySelector('[data-checkin="' + id + '"]')?.innerText.includes("Approved by the teacher"), { timeout: 15000 }, checkInId);
@@ -415,6 +430,7 @@ r = await fetch(APP + "/api/tutor-sessions/start", { method: "POST", headers: { 
 check("A parent cannot use the learner tutor as a learner (403)", r.status === 403, String(r.status));
 await d5.reload();
 await d5.waitForSelector('#tutorSubjects button[data-subject="maths"]:not([disabled])', { timeout: 15000 });
+check("The learner's note is not shown again after she pressed Got it", await d5.evaluate(() => document.getElementById("childNotice").hidden));
 check("The learner sees eight tutor subjects (Islamic studies only when chosen)", (await d5.$$eval("#tutorSubjects button", b => b.length)) === 8);
 await d5.click('#tutorSubjects button[data-subject="maths"]');
 await d5.waitForFunction(() => document.querySelectorAll("#tutorMessages .bubble").length >= 1, { timeout: 15000 });
@@ -605,6 +621,17 @@ check("Removing a login stops sign-in and keeps her records", r.status === 200 &
 await d1.evaluate(() => [...document.querySelectorAll("#zivoraCloudBadge button")].find(b => b.textContent === "Sign out").click());
 await d1.waitForSelector("#zivoraEmail", { timeout: 15000 });
 const after = await local(d1); check("Signing out removes the family's records from the device", !after["zivora-assessments"] && !after["zivora-mastery"] && !after["zivora-growth-points-v21"], Object.keys(after).join(","));
+
+// --- An existing family asked to agree to a new notice version
+await pg("delete from public.consents");
+const d7 = await newDevice();
+await d7.goto(APP);
+await signIn(d7, "parent.a@example.com");
+await d7.waitForSelector("#zivoraAgree", { timeout: 15000 });
+check("A parent who has not agreed to the current notice sees it before the dashboard", (await d7.$eval("#zivoraPrivacyNotice", n => n.innerText)).includes("OpenAI") && !(await d7.$("#zivoraCloudBadge")));
+await d7.click("#zivoraAgree");
+await d7.waitForFunction(() => document.querySelector("#zivoraCloudBadge")?.textContent.includes("Saved"), { timeout: 20000 });
+check("Agreeing records it and opens the dashboard", (await pg("select count(*) from public.consents where profile_id='" + aId + "'")) === "1");
 
 check("No script errors on any page", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();

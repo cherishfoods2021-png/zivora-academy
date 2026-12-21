@@ -23,10 +23,13 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 | 2026-12-20 | Stack: Supabase (Postgres, sign-in, Row Level Security), one Node.js server on Railway, OpenAI behind the server through a swappable provider layer. Moodle is dropped. Zivora uses its own Supabase project, separate from the owner's business systems. | |
 | 2026-12-20 | Development continues in Claude Code, not ChatGPT. | |
 | 2026-12-20 | Odoo handles the business side later (enrolments, fees, website, staff), linked to Zivora; learning data stays in Supabase. | A later phase, not current work. |
+| 2026-12-21 | Consent and retention (`docs/DATA_PROTECTION.md`): guardians agree to the notice as drafted; records kept while the family uses Zivora, then 12 months after it leaves; audit log 3 years; backups 30 days. | Owner approved all five suggestions. |
+| 2026-12-21 | The owner is the contact for privacy and safeguarding questions, using a Zivora email address, until there is staff. | |
+| 2026-12-21 | Safeguarding: the teacher (the owner for now) sees a wellbeing alert the same day; the AI stays calm, tells the child to talk to a trusted grown-up now, and never asks probing questions. | |
+| 2026-12-21 | Families in Pakistan only for now; UK families after a legal check. | |
 
 ## Open questions
 - Should one organisation-wide admin see every family?
 - Should parents be able to edit teacher-approved assessments, or delete a learner?
 - Should children be able to edit their own reflections after saving them?
-- Consent wording, how long records are kept after a family leaves, and who is told if a child raises a safeguarding concern with the tutor.
 - When to move to a paid Supabase plan, which adds daily backups made by Supabase.

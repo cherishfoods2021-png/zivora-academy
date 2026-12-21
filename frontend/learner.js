@@ -350,7 +350,22 @@
     student = mine[0];
     $("hello").textContent = `Hello, ${student.display_name}!`;
     show("spaceView");
+    showChildNotice(uid);
     await Promise.all([loadTutor(), loadReflections(), loadMastery(), loadCheckIns()]);
+  }
+
+  // A one-line, child-friendly privacy note the first time on this device.
+  function showChildNotice(uid) {
+    const P = window.ZivoraPrivacy;
+    if (!P) return;
+    const key = "zv-child-notice-" + P.VERSION + "-" + uid;
+    try { if (localStorage.getItem(key)) return; } catch (_) { /* storage off: show it each time */ }
+    $("childNoticeText").textContent = P.CHILD_TEXT;
+    $("childNotice").hidden = false;
+    $("childNoticeOk").onclick = () => {
+      $("childNotice").hidden = true;
+      try { localStorage.setItem(key, "1"); } catch (_) { /* ignore */ }
+    };
   }
 
   function boot() {

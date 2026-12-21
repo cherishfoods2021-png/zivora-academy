@@ -4,7 +4,7 @@ You need: a Supabase account, a Railway account, and (optional) an OpenAI API ke
 
 ## 1. Supabase (database and sign-in)
 1. Create a **new** Supabase project for Zivora only. Keep it separate from business systems.
-2. Open **SQL Editor** and run, in order: `database/migrations/001_initial_schema.sql`, `002_security_fixes.sql`, `003_family_onboarding_and_app_state.sql`, `004_structured_learning_records.sql`, `005_learner_logins.sql`, `006_ai_assessments.sql`, `007_ai_usage.sql`, `008_tutor_sessions.sql`, `009_skill_progress.sql`, `010_plans_and_reports.sql`, `011_optional_subjects.sql`, `012_audit_log.sql`, `013_child_details_teacher_only.sql`.
+2. Open **SQL Editor** and run, in order: `database/migrations/001_initial_schema.sql`, `002_security_fixes.sql`, `003_family_onboarding_and_app_state.sql`, `004_structured_learning_records.sql`, `005_learner_logins.sql`, `006_ai_assessments.sql`, `007_ai_usage.sql`, `008_tutor_sessions.sql`, `009_skill_progress.sql`, `010_plans_and_reports.sql`, `011_optional_subjects.sql`, `012_audit_log.sql`, `013_child_details_teacher_only.sql`, `014_consent_and_retention.sql`.
 3. **Authentication > Sign In / Providers:** turn off "Allow new users to sign up". You add parents yourself.
 4. **Authentication > Users > Add user:** add your own email with a strong password, and tick "Auto confirm".
 5. Back in **SQL Editor**, invite that email:
@@ -13,7 +13,7 @@ You need: a Supabase account, a Railway account, and (optional) an OpenAI API ke
 
 ## 2. Railway (the app)
 1. New project, then **Deploy from GitHub repo**, and pick `zivora-academy`. Railway runs `npm start`.
-2. **Variables:** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (the server uses it only to create, re-password and remove the children's logins that a parent asks for; without it everything else works and **Learner logins** says it is not set up), and `OPENAI_API_KEY` with optionally `OPENAI_MODEL` (check that the model name exists in your OpenAI account). AI check-ins need both `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY`. Optional: `OPENAI_ASSESSMENT_MODEL` (a different model for check-ins), `ZIVORA_TIME_ZONE` (default `Asia/Karachi`, used for the one-check-in-per-subject-per-day limit) and `ZIVORA_AI_AUTO_APPROVE=true` (AI results count at once, without a parent approving them).
+2. **Variables:** `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (the server uses it only to create, re-password and remove the children's logins that a parent asks for; without it everything else works and **Learner logins** says it is not set up), and `OPENAI_API_KEY` with optionally `OPENAI_MODEL` (check that the model name exists in your OpenAI account). AI check-ins need both `SUPABASE_SERVICE_ROLE_KEY` and `OPENAI_API_KEY`. Optional: `OPENAI_ASSESSMENT_MODEL` (a different model for check-ins), `ZIVORA_TIME_ZONE` (default `Asia/Karachi`, used for the one-check-in-per-subject-per-day limit) and `ZIVORA_AI_AUTO_APPROVE=true` (AI results count at once, without a parent approving them). For the privacy notice: `ZIVORA_CONTACT_NAME` and `ZIVORA_CONTACT_EMAIL` (who families contact about their data; see `docs/DATA_PROTECTION.md`).
 3. **Settings > Networking:** generate a domain, then open `https://<domain>/health`. It should show `"cloud": true` and `"learnerLogins": true`.
 4. In Supabase **Authentication > URL Configuration**, set the Site URL to that address.
 5. Later, point `learn.zivoraacademy.com` at Railway as a custom domain.
