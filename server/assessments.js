@@ -6,6 +6,7 @@
 // Only this server writes check-ins and AI results (with the service_role key),
 // so a child cannot change their own marks. The learner's assigned teacher
 // approves each result; parents can read results but not approve them.
+import { messageMode } from "./voice-core.js";
 import { notifyWellbeing } from "./mailer.js";
 import express from "express";
 import { refreshQuietly } from "./mastery.js";
@@ -29,7 +30,7 @@ const forChild = row => ({
   id: row.id,
   subject: row.subject,
   done: row.status !== "in_progress",
-  messages: row.transcript.map(m => ({ from: m.role === "assistant" ? "zivora" : "me", text: m.text }))
+  messages: row.transcript.map(m => ({ from: m.role === "assistant" ? "zivora" : "me", text: m.text, ...(m.via === "voice" ? { spoken: true } : {}) }))
 });
 
 export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Karachi", autoApprove = false, now = () => new Date(), alerts = {} }) {
@@ -223,7 +224,12 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
     const items = row.items.map(i => ({ ...i, answers: [...(i.answers || [])] }));
     const current = items[items.length - 1];
     current.answers.push(a.answer);
-    const transcript = [...row.transcript, { role: "user", text: a.answer }];
+    // Spoken answers and Urdu are noted on the question and the transcript (docs/VOICE.md).
+    const mode = messageMode(req.body);
+    if (mode.via === "voice") current.spoken = true;
+    if (mode.lang === "ur") current.lang = "ur";
+    const transcript = [...row.transcript, { role: "user", text: a.answer,
+      ...(mode.via === "voice" ? { via: "voice" } : {}), ...(mode.lang === "ur" ? { lang: "ur" } : {}) }];
     try {
       if (expired(row) || row.ai_calls >= LIMITS.maxAiCalls) {
         const goodbye = "Thank you! That's all for today. You worked really hard.";

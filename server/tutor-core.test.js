@@ -6,10 +6,11 @@ import {
 } from "./tutor-core.js";
 
 test("messages are trimmed, capped and quick replies use fixed text", () => {
-  assert.deepEqual(cleanMessage({ text: "  hi \n there " }), { text: "hi there", quick: null });
+  assert.deepEqual(cleanMessage({ text: "  hi \n there " }), { text: "hi there", quick: null, via: "typed", lang: "en" });
+  assert.deepEqual(cleanMessage({ text: "آٹھ", via: "voice", lang: "ur" }), { text: "آٹھ", quick: null, via: "voice", lang: "ur" });
   assert.equal(cleanMessage({ text: "x".repeat(5000) }).text.length, TUTOR_LIMITS.messageChars);
   assert.ok(cleanMessage({ text: "   " }).error);
-  assert.deepEqual(cleanMessage({ quick: "break", text: "ignored" }), { text: QUICK.break, quick: "break" });
+  assert.deepEqual(cleanMessage({ quick: "break", text: "ignored", via: "voice" }), { text: QUICK.break, quick: "break", via: "typed", lang: "en" });
   assert.equal(cleanMessage({ quick: "nonsense", text: "hello" }).quick, null);
 });
 

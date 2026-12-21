@@ -17,6 +17,7 @@ import { mailerFromEnv } from "./mailer.js";
 import { masteryRoutes } from "./mastery.js";
 import { planRoutes } from "./plans.js";
 import { providerFromEnv } from "./ai-provider.js";
+import { voiceRoutes } from "./voice.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -52,7 +53,9 @@ export function createApp(env = process.env, deps = {}) {
         "script-src": ["'self'", "'unsafe-inline'"],
         "script-src-attr": ["'unsafe-inline'"],
         "connect-src": ["'self'", ...(supabaseUrl ? [supabaseUrl] : [])],
-        "img-src": ["'self'", "data:", "blob:"]
+        "img-src": ["'self'", "data:", "blob:"],
+        // Zivora's spoken replies are played from blob: URLs (voice chat).
+        "media-src": ["'self'", "blob:"]
       }
     }
   }));
@@ -60,7 +63,8 @@ export function createApp(env = process.env, deps = {}) {
 
   app.get("/health", (_req, res) => res.json({
     status: "ok", service: "zivora", cloud: cloudConfigured, learnerLogins: Boolean(adminClient), ai: Boolean(openai),
-    checkIns: Boolean(adminClient && assessor), tutor: Boolean(adminClient && assessor)
+    checkIns: Boolean(adminClient && assessor), tutor: Boolean(adminClient && assessor),
+    voice: Boolean(assessor && typeof assessor.transcribe === "function")
   }));
 
   // Public browser settings. The anon key is designed to be public; Row Level
@@ -133,6 +137,8 @@ export function createApp(env = process.env, deps = {}) {
     timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi",
     now: deps.now, alerts
   }));
+
+  app.use("/api/voice", voiceRoutes({ requireUser, ai: assessor }));
 
   app.use("/api/mastery", masteryRoutes({ requireUser, adminClient }));
   app.use("/api/plans", planRoutes({ requireUser, adminClient, ai: assessor, timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", now: deps.now }));

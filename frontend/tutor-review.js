@@ -90,7 +90,7 @@
       d.append(el("summary", null, "Conversation"));
       for (const m of s.transcript) {
         const p = el("p", null, null, { style: "margin:4px 0;white-space:pre-wrap" });
-        p.append(el("strong", null, (m.role === "assistant" ? "Zivora" : names[s.student_id] || "Learner") + ": "), document.createTextNode(m.text));
+        p.append(el("strong", null, (m.role === "assistant" ? "Zivora" : (names[s.student_id] || "Learner") + (m.via === "voice" ? " (spoken)" : "")) + ": "), document.createTextNode(m.text));
         d.append(p);
       }
       card.append(d);

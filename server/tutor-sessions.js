@@ -184,7 +184,8 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
     if (!row || row.student_id !== req.student.id) return res.status(404).json({ error: "Session not found." });
     if (row.status !== "open") return res.status(409).json({ error: "This session has finished.", ...forChild(row) });
     const at = now().toISOString();
-    const transcript = [...row.transcript, { role: "user", text: m.text, at }];
+    const transcript = [...row.transcript, { role: "user", text: m.text, at,
+      ...(m.via === "voice" ? { via: "voice" } : {}), ...(m.lang === "ur" ? { lang: "ur" } : {}) }];
     try {
       const stale = staleReason(row, now());
       if (stale || row.learner_messages >= TUTOR_LIMITS.learnerMessages || row.ai_calls >= TUTOR_LIMITS.maxAiCalls - 1) {
@@ -201,7 +202,7 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
         schemaName: "zivora_tutor_turn", schema: TURN_SCHEMA, maxOutputTokens: 1500, usage
       });
       const reply = clip(turn.reply, 2000).trim() || "Let's think about that together. What have you tried so far?";
-      const ev = evidenceFrom(turn, at, row.subject);
+      const ev = evidenceFrom(turn, at, row.subject, m);
       const changes = {
         transcript: [...transcript, { role: "assistant", text: reply, at: now().toISOString() }],
         evidence: ev ? [...row.evidence, ev] : row.evidence,
