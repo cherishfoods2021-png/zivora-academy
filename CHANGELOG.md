@@ -3,6 +3,7 @@
 Newest first. Each entry lists changes people will notice, then technical ones.
 
 ## Unreleased
+- Child details are now set by the learner's teacher or an admin, not parents (migration 013). The birth date and Islamic studies controls show only to the learner's teacher; parents can no longer add or delete children.
 - Draft data-protection plan (`docs/DATA_PROTECTION.md`) for the owner's decisions. AI calls ask OpenAI not to store responses (`store: false`).
 - Audit log (migration 012): every change to a learner's records is logged with who, when and what changed; the log cannot be edited or deleted. Parents can read the entries about their own children.
 - Automatic tests on every pull request (`.github/workflows/tests.yml`): unit, database security and browser tests.

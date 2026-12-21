@@ -15,6 +15,7 @@ Last checked: 21 December 2026. "Live" means it is merged to `main`, deployed on
 |---|---|---|
 | Parent sign-in, invite-only family setup, cloud saving across devices | Live (V24) | `frontend/cloud.js`, migration 003 |
 | Family separation by Row Level Security | Live and tested | migrations 001 to 010, `database/tests/` |
+| Child details changed only by the learner's teacher or an admin | Built and tested (migration 013), not yet live | `database/migrations/013_child_details_teacher_only.sql`, `server/assessments.js` |
 | Assessments, mastery and reflections in their own tables | Live (V25) | migration 004, `frontend/records-core.js` |
 | Learner logins and the children's learner space | Live (V26) | migration 005, `/learner.html` |
 | AI check-ins (Mathematics, English reading, Logical reasoning) with teacher approval | Live (V27) | migration 006, `server/assessments.js`, `/teacher.html` |

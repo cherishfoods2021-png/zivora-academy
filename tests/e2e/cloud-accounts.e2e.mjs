@@ -290,7 +290,10 @@ const api = (path, token, body) => fetch(APP + "/api/assessments" + path, { meth
 r = await api("/learners/" + anamta + "/birth-date", sB.access_token, { date_of_birth: "2019-06-01" });
 check("Another family's parent cannot set Anamta's birth date (403)", r.status === 403, String(r.status));
 r = await api("/learners/" + anamta + "/birth-date", tokenA, { date_of_birth: "2019-06-01" });
-check("Parent sets Anamta's birth date, which sets her starting level", r.status === 200 && (await pg("select date_of_birth from public.students where id='" + anamta + "'")) === "2019-06-01", String(r.status));
+check("A parent cannot change their child's birth date (403; teacher or admin only)", r.status === 403 && (await pg("select coalesce(date_of_birth::text,'') from public.students where id='" + anamta + "'")) === "", String(r.status));
+const direct = await userA.from("students").update({ display_name: "Renamed" }).eq("id", anamta).select();
+check("A parent cannot change child details directly in the database either", !(direct.data || []).length && (await pg("select display_name from public.students where id='" + anamta + "'")) === "Anamta");
+await pg("update public.students set date_of_birth='2019-06-01' where id='" + anamta + "'");   // as an admin would
 r = await api("/start", tokenA, { subject: "maths" });
 check("A parent cannot take a check-in as a learner (403)", r.status === 403, String(r.status));
 
@@ -381,8 +384,8 @@ check("A result can be approved only once (409)", r.status === 409, String(r.sta
 r = await api("/" + rd.id + "/review", tTok, { action: "approve" });
 const rSeen = await api("/" + rd.id + "/review", tTok, { action: "discard" });
 check("A check-in with no answers cannot be approved, only marked as seen", r.status === 400 && rSeen.status === 200, r.status + "," + rSeen.status);
-r = await api("/learners/" + anamta + "/birth-date", tTok, { date_of_birth: "2019-06-02" });
-check("A teacher cannot change a learner's birth date (403)", r.status === 403, String(r.status));
+r = await api("/learners/" + anamta + "/birth-date", tTok, { date_of_birth: "2019-06-01" });
+check("The learner's teacher can set her birth date", r.status === 200, String(r.status));
 await d6.click("#teacherSignOut");
 await d6.waitForSelector("#teacherEmail", { visible: true, timeout: 15000 });
 await d6.type("#teacherEmail", "teacher@example.com");
@@ -496,14 +499,14 @@ check("Urdu is offered to every learner in check-ins and the tutor; Islamic stud
 r = await tApi("/start", kidTok, { subject: "islamic" });
 check("A learner cannot start Islamic studies before it is turned on (400)", r.status === 400, String(r.status));
 r = await api("/learners/" + anamta + "/optional-subjects", kidTok, { subject: "Islamic studies", on: true });
-const rT = await api("/learners/" + anamta + "/optional-subjects", tTok2, { subject: "Islamic studies", on: true });
+const rT = await api("/learners/" + anamta + "/optional-subjects", tTok2, { subject: "Islamic studies", on: false });
 const rFamB = await api("/learners/" + anamta + "/optional-subjects", sB.access_token, { subject: "Islamic studies", on: true });
-check("Only a parent in the family can choose optional subjects (child, teacher and another family get 403)", r.status === 403 && rT.status === 403 && rFamB.status === 403, [r.status, rT.status, rFamB.status].join());
+check("Only the learner's teacher can choose optional subjects (child and another family get 403)", r.status === 403 && rT.status === 200 && rFamB.status === 403, [r.status, rT.status, rFamB.status].join());
 await d1.evaluate(() => window.ZivoraAiReview.load());
 await d1.waitForSelector('[data-optional="Anamta|Islamic studies"]', { timeout: 15000 });
 await d1.evaluate(() => document.querySelector('[data-optional="Anamta|Islamic studies"]').click());
 await d1.waitForFunction(() => document.querySelector('[data-optional="Anamta|Islamic studies"]')?.parentElement.innerText.includes("On"), { timeout: 15000 });
-check("The parent turns Islamic studies on for one child on the dashboard", (await pg("select array_to_string(optional_subjects, ',') from public.students where id='" + anamta + "'")) === "Islamic studies"
+check("The parent who is also her teacher turns Islamic studies on for one child on the dashboard", (await pg("select array_to_string(optional_subjects, ',') from public.students where id='" + anamta + "'")) === "Islamic studies"
   && (await pg("select count(*) from public.students where optional_subjects <> '{}'")) === "1");
 kMine = await (await api("/mine", kidTok)).json();
 kTut = await (await tApi("/mine", kidTok)).json();

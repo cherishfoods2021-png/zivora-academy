@@ -8,7 +8,7 @@ A personalised learning platform: a parent dashboard, learner spaces, assessment
 |---|---|
 | `frontend/` | The dashboard (V22, built in ChatGPT) plus `cloud.js` for sign-in, family setup, cloud saving and learner logins, and `learner.html` / `learner.js`, the children's own learning space |
 | `server/` | One Node.js service. It serves the dashboard, checks sign-ins and runs the AI tutor |
-| `database/migrations/` | Supabase database: `001` schema (V23), `002` security fixes, `003` invites, family setup and cloud records, `004` tables for assessments, mastery and reflections, `005` learner logins, `006` AI check-ins, `007` AI token use, `008` tutor sessions, `009` skill progress, `010` pathways, lesson plans and reports, `011` optional subjects, `012` audit log |
+| `database/migrations/` | Supabase database: `001` schema (V23), `002` security fixes, `003` invites, family setup and cloud records, `004` tables for assessments, mastery and reflections, `005` learner logins, `006` AI check-ins, `007` AI token use, `008` tutor sessions, `009` skill progress, `010` pathways, lesson plans and reports, `011` optional subjects, `012` audit log, `013` child details by teacher or admin only |
 | `database/tests/` | Row Level Security tests (17 checks for the V24 fixes, 79 with every migration) |
 | `tests/e2e/` | Browser test of the whole flow against a local Supabase |
 | `scripts/` | Database backup and restore drill |

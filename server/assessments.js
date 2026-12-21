@@ -51,11 +51,6 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
     req.student = data;
     next();
   }
-  async function guardianOf(req, res, studentId) {
-    const { data, error } = await req.userDb.rpc("zivora_is_guardian_of", { target_student: studentId });
-    if (error || data !== true) { res.status(403).json({ error: "Only a parent in this learner's family can do that." }); return false; }
-    return true;
-  }
 
   // The learner's assigned teacher (or an admin) approves AI results.
   // Parents see them but do not approve them.
@@ -376,10 +371,23 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
     }
   });
 
-  // A parent sets a learner's birth date, which sets the starting level.
+  // Child details are set by the learner's teacher or an admin, not by
+  // parents (owner decision, 21 Dec 2026). Migration 013 enforces the same in
+  // the database.
+  async function detailsEditor(req, res, studentId) {
+    const [t, a] = await Promise.all([
+      req.userDb.rpc("zivora_is_teacher_of", { target_student: studentId }),
+      req.userDb.rpc("zivora_is_admin")
+    ]);
+    if (t.data === true || a.data === true) return true;
+    res.status(403).json({ error: "Only this learner's teacher can change their details." });
+    return false;
+  }
+
+  // The teacher sets a learner's birth date, which sets the starting level.
   router.post("/learners/:studentId/birth-date", requireUser, limit, async (req, res) => {
     if (!isUuid(req.params.studentId)) return res.status(400).json({ error: "Choose a learner." });
-    if (!(await guardianOf(req, res, req.params.studentId))) return;
+    if (!(await detailsEditor(req, res, req.params.studentId))) return;
     const d = String(req.body?.date_of_birth || "");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || ageFrom(d, now()) == null) return res.status(400).json({ error: "Enter a birth date for a child aged 3 to 19." });
     const { error } = await req.userDb.from("students").update({ date_of_birth: d }).eq("id", req.params.studentId);
@@ -387,11 +395,11 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
     res.json({ date_of_birth: d, start_level: levelLabel(startLevel(ageFrom(d, now()))) });
   });
 
-  // A parent chooses an optional subject (Islamic studies) for a learner, or
-  // turns it off. Off for everyone until a parent turns it on.
+  // The teacher turns an optional subject (Islamic studies) on or off for a
+  // learner. Off for everyone until it is turned on.
   router.post("/learners/:studentId/optional-subjects", requireUser, limit, async (req, res) => {
     if (!isUuid(req.params.studentId)) return res.status(400).json({ error: "Choose a learner." });
-    if (!(await guardianOf(req, res, req.params.studentId))) return;
+    if (!(await detailsEditor(req, res, req.params.studentId))) return;
     const subject = req.body?.subject, on = req.body?.on;
     if (!OPTIONAL_SUBJECTS.includes(subject) || typeof on !== "boolean") return res.status(400).json({ error: "Choose a subject and whether it is on." });
     const { data: s, error: e1 } = await req.userDb.from("students").select("*").eq("id", req.params.studentId).maybeSingle();
