@@ -2,6 +2,7 @@
 // be tested on their own. The AI writes the questions and marks each answer;
 // these rules (from the Zivora baseline pack) decide the level of the next
 // question, when a check-in ends, and what the result is.
+import { CHECKIN_VOICE_RULES } from "./voice-core.js";
 
 export const LEVELS = "ABCDEFGHIJ";
 export const LEVEL_AGES = { A: "5-6", B: "6-7", C: "7-8", D: "8-9", E: "9-10", F: "10-11", G: "11-12", H: "12-13", I: "13-14", J: "14-15" };
@@ -304,6 +305,7 @@ How you mark (for the parent, never shown to the child):
   8", "added tops and bottoms of the fractions", "guessed, could not explain").
 - Never compare the child with anyone else, and do not assume age alone
   decides ability.
+${CHECKIN_VOICE_RULES}
 
 What you already know (if given):
 - earlier_findings are this child's latest assessment notes in this subject. Do
@@ -368,7 +370,8 @@ export function turnInput({ items, level, transcript, context = null }) {
     {
       role: "user",
       content: JSON.stringify({
-        current_question: { level: current.level, question: current.question, already_probed: Boolean(current.probe), is_recheck_after_explanation: Boolean(current.recheck_of) },
+        current_question: { level: current.level, question: current.question, already_probed: Boolean(current.probe), is_recheck_after_explanation: Boolean(current.recheck_of),
+          ...(current.spoken ? { answered_aloud: true } : {}), ...(current.lang === "ur" ? { child_chose_urdu: true } : {}) },
         explanations_left: Math.max(0, LIMITS.maxExplanations - items.filter(i => i.explanation).length),
         child_answers: current.answers,
         your_probe: current.probe || null,

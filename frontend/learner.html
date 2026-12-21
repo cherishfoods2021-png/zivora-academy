@@ -41,6 +41,18 @@
   .bubble.me { background:var(--sun); justify-self:end; }
   .quick { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
   .quick button { background:var(--soft); color:var(--ink); font-weight:550; padding:8px 12px; font-size:15px; }
+  .voicebar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; }
+  .voicebar .langs { display:flex; gap:6px; }
+  .voicebar .langs button { background:var(--soft); color:var(--ink); border:2px solid transparent; padding:8px 14px; }
+  .voicebar .langs button[aria-pressed="true"] { border-color:var(--green); background:#d9ebe0; }
+  .voicebar label { display:flex; align-items:center; gap:8px; margin:0; font-weight:550; }
+  .voicebar input[type=checkbox] { width:auto; display:inline; }
+  button.mic { background:#c2562f; font-size:19px; padding:14px 22px; }
+  button.mic.live { background:#8f2d12; animation:pulse 1.2s infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 8px #c2562f33; } }
+  .bubble .say { display:inline-block; background:#fff; color:var(--green); padding:3px 10px; margin-left:8px; font-size:14px; border-radius:20px; }
+  .bubble .spoken { font-size:13px; color:var(--muted); margin-left:6px; }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0 0; }
   .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; }
   .grid2 .card { margin:0; }
   a { color:var(--green); }
@@ -99,6 +111,16 @@
     <button id="childNoticeOk" type="button">Got it</button>
   </section>
 
+  <section class="card voicebar" id="voiceBar" aria-label="Talking with Zivora">
+    <span style="font-weight:650">🎤 Talk with Zivora in</span>
+    <span class="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="en">English</button>
+      <button type="button" data-lang="ur" lang="ur">اردو</button>
+    </span>
+    <label><input type="checkbox" id="readAloud"> Zivora reads to me</label>
+    <span class="muted" id="voiceNote" style="font-size:14px">Tap the red button, talk, then tap again when you finish.</span>
+  </section>
+
   <section class="card" id="tutorCard">
     <h2>Learn with Zivora</h2>
     <div id="tutorPick">
@@ -108,9 +130,10 @@
     <div id="tutorChat" hidden>
       <div class="chat" id="tutorMessages" aria-live="polite"></div>
       <form id="tutorForm">
-        <label for="tutorText">My message</label>
-        <textarea id="tutorText" maxlength="1000" required></textarea>
-        <p style="margin:10px 0 0"><button id="tutorSend" type="submit">Send</button> <button id="tutorFinish" class="light" type="button">Finish</button></p>
+        <p class="actions"><button id="tutorMic" class="mic" type="button" aria-pressed="false">🎤 Talk</button></p>
+        <label for="tutorText">Or type my message</label>
+        <textarea id="tutorText" maxlength="1000" dir="auto" required></textarea>
+        <p class="actions"><button id="tutorSend" type="submit">Send</button> <button id="tutorFinish" class="light" type="button">Finish</button></p>
         <div class="quick" id="tutorQuick" role="group" aria-label="Quick replies"></div>
       </form>
       <div id="tutorDone" hidden>
@@ -150,9 +173,10 @@
     <div id="checkInChat" hidden>
       <div class="chat" id="checkInMessages" aria-live="polite"></div>
       <form id="checkInForm">
+        <p class="actions"><button id="checkInMic" class="mic" type="button" aria-pressed="false">🎤 Say my answer</button></p>
         <label for="checkInAnswer">My answer</label>
-        <textarea id="checkInAnswer" maxlength="600" required></textarea>
-        <p style="margin:10px 0 0"><button id="checkInSend" type="submit">Send</button> <button id="checkInPause" class="light" type="button">Pause</button></p>
+        <textarea id="checkInAnswer" maxlength="600" dir="auto" required></textarea>
+        <p class="actions"><button id="checkInSend" type="submit">Send</button> <button id="checkInPause" class="light" type="button">Pause</button></p>
       </form>
       <div id="checkInDone" hidden>
         <p class="ok" style="font-weight:650">All done! Thank you for trying your best.</p>
@@ -171,6 +195,7 @@
 <script src="/config.js"></script>
 <script src="/vendor/supabase.js"></script>
 <script src="privacy-notice.js"></script>
+<script src="voice.js"></script>
 <script src="learner.js"></script>
 </body>
 </html>

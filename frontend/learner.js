@@ -31,6 +31,27 @@
   }
   function emptyLine(list, text) { list.replaceChildren(el("p", "muted", text)); }
 
+  // ---------- voice (voice.js) ----------
+  const V = window.ZivoraVoice || null;
+  // A chat bubble. Zivora's have a button to hear them again; the child's
+  // show a small microphone when they were spoken.
+  function bubble(box, from, text, spoken) {
+    if (!text) return;
+    const b = el("div", "bubble " + from, text);
+    b.dir = "auto";
+    if (from === "me" && spoken) b.append(el("span", "spoken", "🎤"));
+    if (from === "zivora" && V) {
+      // "Listen": read this question or explanation aloud, in English or Urdu.
+      const say = el("button", "say", "🔊 Listen");
+      say.type = "button";
+      say.title = "Listen to this";
+      say.addEventListener("click", () => V.speak(text, { force: true }));
+      b.append(say);
+    }
+    box.append(b);
+    box.scrollTop = box.scrollHeight;
+  }
+
   // ---------- sign-in ----------
   $("learnerSignInForm").addEventListener("submit", async e => {
     e.preventDefault();
@@ -47,6 +68,7 @@
   });
 
   async function signOut() {
+    if (V) V.stopPlaying();
     await sb.auth.signOut();
     student = null; checkIn = null; tutor = null;
     $("tutorChat").hidden = true; $("tutorPick").hidden = false;
@@ -149,11 +171,7 @@
     if (!r.ok) { const e = new Error(data.error || "Something went wrong. Please try again."); e.status = r.status; throw e; }
     return data;
   }
-  function addBubble(from, text) {
-    if (!text) return;
-    $("checkInMessages").append(el("div", "bubble " + from, text));
-    $("checkInMessages").scrollTop = $("checkInMessages").scrollHeight;
-  }
+  function addBubble(from, text, spoken) { bubble($("checkInMessages"), from, text, spoken); }
   function showPick() {
     checkIn = null;
     $("checkInChat").hidden = true;
@@ -165,7 +183,7 @@
     $("checkInPick").hidden = true;
     $("checkInChat").hidden = false;
     $("checkInMessages").replaceChildren();
-    for (const m of data.messages) addBubble(m.from, m.text);
+    for (const m of data.messages) addBubble(m.from, m.text, m.spoken);
     setDone(data.done);
   }
   function setDone(done) {
@@ -195,7 +213,11 @@
     const msg = $("checkInMsg");
     msg.textContent = "";
     button.disabled = true;
-    try { showChat(await api("POST", "/start", { subject: key })); }
+    try {
+      const data = await api("POST", "/start", { subject: key });
+      showChat(data);
+      if (V) V.speak(data.messages.filter(m => m.from === "zivora").slice(-2).map(m => m.text).join(" "));
+    }
     catch (e) { msg.textContent = e.message; button.disabled = false; }
   }
   $("checkInForm").addEventListener("submit", async e => {
@@ -204,19 +226,34 @@
     const answer = box.value.trim();
     msg.textContent = "";
     if (!answer || !checkIn) return;
+    const spoken = checkInSpoken;
     btn.disabled = true;
-    addBubble("me", answer);
+    addBubble("me", answer, spoken);
     box.value = "";
+    checkInSpoken = false;
     try {
-      const r = await api("POST", "/" + checkIn.id + "/answer", { answer });
+      const r = await api("POST", "/" + checkIn.id + "/answer", { answer, via: spoken ? "voice" : "typed", lang: V ? V.lang() : "en" });
       addBubble("zivora", r.reply);
       addBubble("zivora", r.question);
+      if (V) V.speak([r.reply, r.question].filter(Boolean).join(" "));
       setDone(r.done);
     } catch (err) {
       $("checkInMessages").lastChild?.remove();
       box.value = answer;
+      checkInSpoken = spoken;
       msg.textContent = err.message;
     } finally { btn.disabled = false; }
+  });
+  // A spoken answer goes into the box first, so the child can check what
+  // Zivora heard before sending it (check-in answers are marked).
+  let checkInSpoken = false;
+  if (V) V.attachMic($("checkInMic"), {
+    onStatus: t => { $("checkInMsg").textContent = t; },
+    onText: text => {
+      $("checkInAnswer").value = text;
+      checkInSpoken = true;
+      $("checkInMsg").textContent = "Is that what you said? Fix it if you need to, then press Send.";
+    }
   });
   $("checkInPause").addEventListener("click", showPick);
   $("checkInBack").addEventListener("click", showPick);
@@ -237,11 +274,7 @@
     if (!r.ok) { const e = new Error(data.error || "Something went wrong. Please try again."); e.status = r.status; e.data = data; throw e; }
     return data;
   }
-  function tutorBubble(from, text) {
-    if (!text) return;
-    $("tutorMessages").append(el("div", "bubble " + from, text));
-    $("tutorMessages").scrollTop = $("tutorMessages").scrollHeight;
-  }
+  function tutorBubble(from, text, spoken) { bubble($("tutorMessages"), from, text, spoken); }
   function tutorDone(done, next) {
     $("tutorForm").hidden = done;
     $("tutorDone").hidden = !done;
@@ -253,7 +286,7 @@
     $("tutorPick").hidden = true;
     $("tutorChat").hidden = false;
     $("tutorMessages").replaceChildren();
-    for (const m of data.messages) tutorBubble(m.from, m.text);
+    for (const m of data.messages) tutorBubble(m.from, m.text, m.spoken);
     tutorDone(data.done, data.next);
   }
   function showTutorPick() {
@@ -287,19 +320,25 @@
     const msg = $("tutorMsg");
     msg.textContent = "";
     button.disabled = true;
-    try { showTutorChat(await tutorApi("POST", "/start", { subject: key })); }
+    try {
+      const data = await tutorApi("POST", "/start", { subject: key });
+      showTutorChat(data);
+      const first = data.messages.filter(m => m.from === "zivora").pop();
+      if (V && first) V.speak(first.text);
+    }
     catch (e) { msg.textContent = e.message; button.disabled = false; }
   }
-  async function sendTutor(body, shown) {
+  async function sendTutor(body, shown, spoken) {
     const msg = $("tutorMsg"), btn = $("tutorSend");
     msg.textContent = "";
     if (!tutor) return false;
     btn.disabled = true;
     for (const b of $("tutorQuick").children) b.disabled = true;
-    tutorBubble("me", shown);
+    tutorBubble("me", shown, spoken);
     try {
-      const r = await tutorApi("POST", "/" + tutor.id + "/message", body);
+      const r = await tutorApi("POST", "/" + tutor.id + "/message", { ...body, lang: V ? V.lang() : "en" });
       tutorBubble("zivora", r.reply);
+      if (V) V.speak(r.reply);
       if (r.done) tutorDone(true, r.next);
       return true;
     } catch (err) {
@@ -319,6 +358,13 @@
     b.addEventListener("click", () => sendTutor({ quick: key }, label));
     $("tutorQuick").append(b);
   }
+  // In the tutor, what the child says is sent straight away, like talking.
+  if (V) V.attachMic($("tutorMic"), {
+    onStatus: t => { $("tutorMsg").textContent = t; },
+    onText: async text => {
+      if (!(await sendTutor({ text, via: "voice" }, text, true))) $("tutorText").value = text;
+    }
+  });
   $("tutorForm").addEventListener("submit", async e => {
     e.preventDefault();
     const box = $("tutorText"), text = box.value.trim();
@@ -373,6 +419,10 @@
       return notice("Learner sign-in isn't available here", "Open Zivora from its web address to sign in.", false);
     }
     sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+    if (V) {
+      V.init(async () => { const { data: { session } } = await sb.auth.getSession(); return session ? session.access_token : ""; });
+      V.attachSettings({ langButtons: [...document.querySelectorAll("#voiceBar [data-lang]")], readAloudBox: $("readAloud"), note: $("voiceNote") });
+    } else $("voiceBar").hidden = true;
     start().catch(() => notice("Something went wrong", "Please try again in a moment.", true));
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);

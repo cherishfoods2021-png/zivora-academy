@@ -1,0 +1,50 @@
+# Voice chat (English and Urdu)
+
+**Status:** built and tested with stand-in speech services (see `docs/CURRENT_STATUS.md`). Agreed with the owner on 21 Dec 2026; recorded in `docs/DECISIONS.md`.
+
+## Why
+Voice is a **main feature** of Zivora Academy, not an add-on. Children talk with their AI tutor so they:
+- practise speaking, in English and in Urdu;
+- can show what they know even when writing is still hard for them;
+- can hear any question or explanation read aloud, which helps younger and less confident readers.
+
+It follows the AI Agent Blueprint (section on voice: "the same teaching and assessment safeguards as text interaction").
+
+## What the child sees (learner space, `/learner.html`)
+- A bar at the top: **Talk with Zivora in English / اردو**, and **Zivora reads to me** (on by default). The choices are kept on the device.
+- **Tutor:** a red **🎤 Talk** button. Tap, talk, tap **I'm done**. What the child said is turned into text and sent straight away, like talking. The child can still type.
+- **Check-ins:** a red **🎤 Say my answer** button. The words go into the answer box first, so the child can check what Zivora heard and fix it before pressing **Send**, because check-in answers are marked.
+- Every Zivora message has a **🔊 Listen** button that reads that question or explanation aloud, in English or Urdu. With "Zivora reads to me" on, each new message is read aloud by itself.
+- The child's spoken messages show a small 🎤.
+- One recording is at most a minute. If the browser has no microphone or the child says no to it, typing still works and Listen still works.
+
+## What the AI is told
+- A spoken message reaches the AI marked `[spoken]` (and `[Urdu]` when the child chose Urdu). In check-ins the question carries `answered_aloud` and `child_chose_urdu`.
+- Rules (`server/voice-core.js`, `VOICE_RULES` for the tutor and `CHECKIN_VOICE_RULES` for check-ins):
+  - spoken answers count for understanding and spoken language like typed ones;
+  - spelling, punctuation or a misheard word in a spoken message are the speech recognition's, never the child's; if a task tests spelling or writing, the AI asks the child to type that answer;
+  - unclear speech: ask the child to say it again, never guess;
+  - if the child chose or speaks Urdu, reply in simple Pakistani Urdu in Urdu script (numbers as digits); in English lessons and English reading checks the English being learned stays in English;
+  - replies are written to sound natural read aloud;
+  - in the tutor, the AI may gently model better spoken English, without correcting every slip.
+- The assessment guidelines still apply in full: support levels, explain-then-recheck and teacher approval are unchanged.
+
+## Records
+- Only the **words** are saved, in the same session as typed messages, marked `via: "voice"` (and `lang: "ur"`). Check-in questions answered aloud carry `spoken: true`; tutor evidence from a spoken answer carries `spoken: true`.
+- Parents and teachers see "(spoken)" next to spoken answers in the check-in review and tutor conversations.
+- **Recordings are never stored** by Zivora: the server passes the audio to the speech service once and keeps only the text. No migration was needed.
+
+## How it works
+- `POST /api/voice/transcribe?lang=en|ur` (body: the recording, `audio/webm`, `audio/ogg`, `audio/mp4`, `audio/mpeg`, `audio/wav`; at most about 1.5 MB) returns `{ text }`.
+- `POST /api/voice/speak` (`{ text, lang }`, at most 1,200 characters) returns MP3 audio.
+- Learner logins only (parents and teachers get 403), 20 requests a minute per learner for each. `server/voice.js`.
+- Speech goes through `server/ai-provider.js`, so the service can be swapped: OpenAI `gpt-4o-mini-transcribe` (speech to text) and `gpt-4o-mini-tts` (text to speech, voice `coral`). Railway variables `OPENAI_TRANSCRIBE_MODEL`, `OPENAI_TTS_MODEL` and `OPENAI_TTS_VOICE` change them. It uses the existing `OPENAI_API_KEY`; nothing new to set up.
+- The page plays replies from `blob:` addresses (CSP `media-src 'self' blob:`).
+
+## Cost (owner chose this on 21 Dec 2026)
+OpenAI, through Zivora's server: about Rs 1 a minute for listening to the child and about Rs 4 a minute for Zivora speaking. Listen and read-aloud cost only when audio is played; switching off "Zivora reads to me" stops the automatic reading.
+
+## Not yet done
+- Not yet tried with the real speech models, so the quality of Urdu listening and speaking is untested. Try it with the children and adjust (for example the voice) before relying on it.
+- Reading aloud *by the child* as an assessed skill (fluency, Quran recitation) is not assessed from audio; the AI sees only text.
+- No continuous hands-free conversation: the child taps to talk each time.

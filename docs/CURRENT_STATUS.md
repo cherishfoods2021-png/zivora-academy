@@ -27,7 +27,8 @@ Last checked: 21 December 2026. "Live" means it is merged to `main`, deployed on
 | AI-drafted learning pathways, lesson plans and weekly reports, approved by a parent or teacher | Live (V30) | migration 010, `server/plans.js` |
 | Check-ins in all seven blueprint areas; Blueprint v1.1 | Live (V31) | `server/assessment-core.js`, `docs/AI_AGENT_BLUEPRINT.md` |
 | Mastery Framework (nine subjects, incl. Urdu and Islamic studies) | v1.0 agreed with the owner and live: connected to check-ins, the tutor, mastery labels, pathways and weekly reports, with Urdu and Islamic studies (opt-in per child). v1.1 adds Stage 5 Secondary (about age 13-15, check-in levels I-J, 76 new objectives, 319 in all); built and tested; the owner approved it as written and it is live since 21 Dec 2026 (migration 016 applied). Not yet tried with the real model. | `docs/MASTERY_FRAMEWORK.md`, `server/mastery-framework.js` |
-| Voice, Urdu, Khan Academy and other external platforms | Planned for later. Nothing syncs with them today. | |
+| Voice chat in English and Urdu (talk to the tutor, answer check-ins aloud, Listen button on every message) | Built and tested (unit tests and the browser test with a pretend microphone and stand-in speech services). Not live yet; not yet tried with the real speech models. Recordings are not stored. | `docs/VOICE.md`, `server/voice.js`, `frontend/voice.js` |
+| Khan Academy and other external platforms | Planned for later. Nothing syncs with them today. | |
 | Business side (enrolment, fees, website) in Odoo, linked to Zivora | Later phase | |
 | Other dashboard modules (Growth Centre and others) | Still stored as the dashboard's own record groups in `family_app_state`, one row per group. If two devices save the same group at once, the later save wins. | |
 

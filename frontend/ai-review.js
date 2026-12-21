@@ -45,7 +45,7 @@
     head.append(refresh);
     box = el("div", null, null, { id: "aiCheckIns" });
     card.append(head, el("p", "empty", "Children take check-ins in their own learner space (they sign in at /learner.html). The AI asks the questions, adjusts the level and marks each answer. Children never see marks or results. The learner's teacher checks the marks and approves each result."),
-      el("p", "sub", "Check-ins cover Mathematics, English, Logical reasoning, Science, Coding & technology, Creativity, Life skills, Urdu and (if you choose it) Islamic studies, all through typed answers. Reading aloud, speaking, recitation and hands-on tasks come later."), box);
+      el("p", "sub", "Check-ins cover Mathematics, English, Logical reasoning, Science, Coding & technology, Creativity, Life skills, Urdu and (if you choose it) Islamic studies, typed or spoken (English or Urdu; spoken answers are marked \u201cspoken\u201d). Reading aloud, recitation and hands-on tasks come later."), box);
     host.prepend(card);
     return box;
   }
@@ -127,7 +127,7 @@
       for (const i of c.items) {
         const tr = el("tr");
         tr.append(el("td", null, String(i.n)), el("td", null, i.level), el("td", null, i.question, { style: "white-space:pre-wrap" }),
-          el("td", null, (i.answers || []).join(" / ")),
+          el("td", null, (i.answers || []).join(" / ") + (i.spoken ? " (spoken" + (i.lang === "ur" ? ", Urdu" : "") + ")" : "")),
           el("td", null, [RESULT_TEXT[i.result], SUPPORT_TEXT[i.support]].filter(Boolean).join(", ")),
           el("td", null, (i.recheck_of ? "Recheck of question " + i.recheck_of + ". " : "") + (i.objective ? i.objective + ". " : "") + (i.note || "")
             + (i.explanation ? " Zivora then explained: \u201c" + i.explanation + "\u201d" : "")));

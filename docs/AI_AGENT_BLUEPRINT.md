@@ -258,7 +258,7 @@ Zivora runs as one Node.js server on Railway that serves the parent dashboard, t
 
 ## Not yet implemented
 
-- Voice tutor interaction.
+- Voice tutor interaction: built (English and Urdu, `docs/VOICE.md`); not yet tried with the real speech models.
 - Urdu as a full teaching language (the tutor may add short Urdu explanations).
 - External platform integrations and verified progress imports from Khan Academy, Code.org, ReadTheory and Oak National Academy.
 - Termly reports, automatic weekly report scheduling and parent notifications.

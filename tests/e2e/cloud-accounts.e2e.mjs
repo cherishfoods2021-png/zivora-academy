@@ -19,10 +19,27 @@ const aiSeen = [];
 // The same server stands in for the email API (EMAIL_PROVIDER=resend,
 // EMAIL_API_URL=http://127.0.0.1:3998/emails).
 const emailsSeen = [];
+// And for OpenAI's speech endpoints (voice chat): any recording is heard as
+// "15" in English or "پندرہ" in Urdu; speech comes back as a tiny fake MP3.
+const audioSeen = [];
 http.createServer((req, res) => {
   let body = "";
-  req.on("data", c => body += c);
+  req.on("data", c => body += c.toString("latin1"));
   req.on("end", () => {
+    if (req.url === "/v1/audio/transcriptions") {
+      const field = n => (body.match(new RegExp('name="' + n + '"\\r\\n\\r\\n([^\\r]*)')) || [])[1];
+      const lang = field("language");
+      audioSeen.push({ kind: "listen", model: field("model"), lang, bytes: body.length });
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ text: lang === "ur" ? "پندرہ" : "15" }));
+    }
+    if (req.url === "/v1/audio/speech") {
+      const q = JSON.parse(Buffer.from(body, "latin1").toString("utf8") || "{}");
+      audioSeen.push({ kind: "speak", model: q.model, input: q.input, instructions: q.instructions });
+      res.writeHead(200, { "Content-Type": "audio/mpeg" });
+      return res.end(Buffer.from([0xff, 0xf3, 0x44, 0xc4, 0, 0, 0, 0]));
+    }
+    body = Buffer.from(body, "latin1").toString("utf8");
     if (req.url === "/emails") {
       emailsSeen.push({ auth: req.headers.authorization, ...JSON.parse(body || "{}") });
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -102,7 +119,7 @@ const { data: sa } = await userA.auth.signInWithPassword({ email: "parent.a@exam
 r = await fetch(APP + "/api/tutor", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + sa.session.access_token }, body: JSON.stringify({ message: "hi" }) });
 check("Tutor refuses a signed-in user with no family yet (403)", r.status === 403, String(r.status));
 
-const browser = await puppeteer.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--no-sandbox"], headless: "new" });
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || "/usr/bin/google-chrome", args: ["--no-sandbox", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"], headless: "new" });
 const errors = [];
 async function newDevice() {
   const ctx = await browser.createBrowserContext();
@@ -147,7 +164,7 @@ await d1.screenshot({ path: "/tmp/e2e/3-upload.png" });
 await d1.click("#zivoraUploadYes");
 await d1.waitForFunction(() => document.querySelector("#zivoraCloudBadge")?.textContent.includes("Saved"), { timeout: 20000 });
 await d1.screenshot({ path: "/tmp/e2e/4-signed-in.png" });
-check("The parent's agreement is recorded with the notice version", (await pg("select count(*) from public.consents c join public.family_groups f on f.id=c.family_id where f.name='Family A' and c.wording_version='2026-12-21'")) === "1");
+check("The parent's agreement is recorded with the notice version", (await pg("select count(*) from public.consents c join public.family_groups f on f.id=c.family_id where f.name='Family A' and c.wording_version='2026-12-21-voice'")) === "1");
 check("Learners created in the database", (await pg("select string_agg(display_name, ',' order by display_name) from public.students")) === "Anamta,Hoorab,Mayeda");
 check("Pre-cloud assessment uploaded into the assessments table, linked to Hoorab", (await pg("select s.display_name from public.assessment_records r join public.students s on s.id=r.student_id where r.teacher_notes='pre-cloud record' and r.client_ref='1' and r.score=7")) === "Hoorab");
 check("Other pre-cloud records uploaded to the family records", (await pg("select count(*) from public.family_app_state where key='zivora-growth-points-v21'")) === "1");
@@ -618,6 +635,81 @@ const before = await pg("select count(*) from public.family_app_state");
 await d5.goto(APP);
 await d5.waitForFunction(() => location.pathname === "/learner.html" && document.getElementById("hello")?.textContent === "Hello, Anamta!", { timeout: 15000 });
 check("A learner opening the parent dashboard is sent to her own space, nothing uploaded", (await pg("select count(*) from public.family_app_state")) === before);
+
+// --- Voice chat: the learner talks to Zivora and hears replies (docs/VOICE.md)
+{
+  await d5.waitForSelector("#voiceBar", { visible: true, timeout: 15000 });
+  const vToken = (await kid.auth.signInWithPassword({ email: "anamta-a@learners.zivora.invalid", password: "Kid-pass-7" })).data.session.access_token;
+  const vApi = (path, token, body, type) => fetch(APP + "/api/voice" + path, { method: "POST", headers: { "Content-Type": type || "application/json", Authorization: "Bearer " + token }, body });
+  r = await vApi("/speak", tokenA, JSON.stringify({ text: "Hello" }));
+  const r2 = await vApi("/transcribe", tokenA, Buffer.alloc(4000), "audio/webm");
+  const r3 = await fetch(APP + "/api/voice/speak", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "Hello" }) });
+  check("Voice is for learners only: a parent gets 403, no sign-in 401", r.status === 403 && r2.status === 403 && r3.status === 401, [r.status, r2.status, r3.status].join());
+  r = await vApi("/transcribe?lang=ur", vToken, Buffer.alloc(4000, 1), "audio/webm;codecs=opus");
+  const heard = await r.json();
+  check("A learner's Urdu recording comes back as Urdu text", r.status === 200 && heard.text === "پندرہ" && audioSeen.at(-1).lang === "ur" && audioSeen.at(-1).model === "gpt-4o-mini-transcribe", JSON.stringify(heard));
+  r = await vApi("/transcribe", vToken, "<script>", "text/html");
+  check("Only audio is accepted (415)", r.status === 415, String(r.status));
+
+  // In the browser, with a pretend microphone: an Urdu spoken answer in a check-in.
+  await d5.evaluate(() => document.querySelector('#voiceBar [data-lang="ur"]').click());
+  await d5.waitForSelector('#checkInSubjects button[data-subject="coding"]:not([disabled])', { timeout: 15000 });
+  const spokeBefore = audioSeen.filter(a => a.kind === "speak").length;
+  await d5.click('#checkInSubjects button[data-subject="coding"]');
+  await d5.waitForFunction(() => document.querySelectorAll("#checkInMessages .bubble").length >= 2, { timeout: 15000 });
+  await d5.waitForFunction(() => !document.getElementById("checkInMic").hidden, { timeout: 5000 });
+  await d5.click("#checkInMic");
+  await sleep(1500);
+  await d5.click("#checkInMic");
+  await d5.waitForFunction(() => document.getElementById("checkInAnswer").value === "پندرہ", { timeout: 15000 });
+  check("Tapping the microphone, talking and tapping again puts what she said in the answer box to check", true);
+  const nB = await d5.evaluate(() => document.querySelectorAll("#checkInMessages .bubble").length);
+  await d5.click("#checkInSend");
+  await d5.waitForFunction(k => document.querySelectorAll("#checkInMessages .bubble").length > k + 1, { timeout: 15000 }, nB);
+  await sleep(500);
+  const turnSeen = aiSeen.filter(x => x.name === "zivora_turn").at(-1);
+  const cq = JSON.parse(turnSeen.input[0].content).current_question;
+  check("The check-in guide is told the answer was spoken in Urdu, and the voice rules", cq.answered_aloud === true && cq.child_chose_urdu === true && /Never mark down\s+spelling/.test(turnSeen.instructions));
+  const vRow = await pg("select (items->0->>'spoken') || '|' || (items->0->>'lang') || '|' || (select string_agg(t->>'via', ',') from jsonb_array_elements(transcript) t where t->>'role'='user') from public.ai_assessments where student_id='" + anamta + "' and subject=(select subject from public.ai_assessments where student_id='" + anamta + "' order by started_at desc limit 1)");
+  check("The spoken answer is saved as text marked spoken; no recording is stored", vRow === "true|ur|voice" && (await pg("select count(*) from information_schema.columns where table_schema='public' and data_type='bytea'")) === "0", vRow);
+  check("Zivora's questions are read aloud to her (greeting, then the next question)", audioSeen.filter(a => a.kind === "speak").length >= spokeBefore + 2 && audioSeen.at(-1).instructions.includes("Urdu"));
+  check("Her spoken answer shows a microphone, and every Zivora message has a Listen button", await d5.evaluate(() =>
+    [...document.querySelectorAll("#checkInMessages .bubble.me")].some(b => b.textContent.includes("🎤")) &&
+    [...document.querySelectorAll("#checkInMessages .bubble.zivora")].every(b => b.querySelector("button.say"))));
+  const spokeN = audioSeen.filter(a => a.kind === "speak").length;
+  await d5.evaluate(() => document.querySelector("#checkInMessages .bubble.zivora button.say").click());
+  await sleep(800);
+  check("Pressing Listen reads that message aloud again", audioSeen.filter(a => a.kind === "speak").length === spokeN + 1);
+  await d5.click("#checkInPause");
+
+  // The tutor: what she says is sent straight away and labelled for the AI.
+  await d5.evaluate(() => document.querySelector('#voiceBar [data-lang="en"]').click());
+  await pg("update public.tutor_sessions set started_at = started_at - interval '1 day' where student_id='" + anamta + "'");   // today's limit is used up by now
+  await d5.reload();
+  await d5.waitForSelector('#tutorSubjects button[data-subject="creativity"]:not([disabled])', { timeout: 15000 });
+  await d5.click('#tutorSubjects button[data-subject="creativity"]');
+  await d5.waitForFunction(() => document.querySelectorAll("#tutorMessages .bubble").length >= 1, { timeout: 15000 });
+  const nT = await d5.evaluate(() => document.querySelectorAll("#tutorMessages .bubble").length);
+  await d5.click("#tutorMic");
+  await sleep(1500);
+  await d5.click("#tutorMic");
+  await d5.waitForFunction(k => document.querySelectorAll("#tutorMessages .bubble").length > k + 1, { timeout: 15000 }, nT);
+  const tSeen = aiSeen.filter(x => x.name === "zivora_tutor_turn").at(-1);
+  check("A spoken tutor message is sent straight away and the tutor knows it was spoken", tSeen.input.at(-1).content === "[spoken] 15" && /Voice and language/.test(tSeen.instructions));
+  const tRow = await pg("select (select string_agg(t->>'via', ',') from jsonb_array_elements(transcript) t where t->>'role'='user') || '|' || coalesce(evidence->-1->>'spoken','') from public.tutor_sessions where student_id='" + anamta + "' and status='open'");
+  check("The tutor session keeps the message as text marked spoken, and its evidence says spoken", tRow === "voice|true", tRow);
+  await d5.screenshot({ path: "/tmp/e2e/16-voice-tutor.png", fullPage: true });
+  await d5.evaluate(() => document.getElementById("readAloud").click());
+  const offN = audioSeen.filter(a => a.kind === "speak").length;
+  const nT2 = await d5.evaluate(() => document.querySelectorAll("#tutorMessages .bubble").length);
+  await d5.type("#tutorText", "4");
+  await d5.click("#tutorSend");
+  await d5.waitForFunction(k => document.querySelectorAll("#tutorMessages .bubble").length > k + 1, { timeout: 15000 }, nT2);
+  await sleep(500);
+  check("With \"Zivora reads to me\" off, replies are not read aloud", audioSeen.filter(a => a.kind === "speak").length === offN);
+  await d5.click("#tutorFinish");
+  await d5.waitForFunction(() => !document.getElementById("tutorDone").hidden, { timeout: 15000 });
+}
 
 // Sign out, new password, remove login
 await d5.click("#learnerSignOut");

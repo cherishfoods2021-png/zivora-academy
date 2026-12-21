@@ -4,6 +4,9 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 
 | Date | Decision | Why / notes |
 |---|---|---|
+| 2026-12-21 | Voice chat is a main feature of the academy: children talk with the AI tutor (and answer check-ins aloud) in English and Urdu, to practise speaking and so that writing difficulties don't hide what they know. | `docs/VOICE.md`. Built before the Odoo link ("Voice before Odoo"). |
+| 2026-12-21 | A Listen button reads any question or explanation aloud, in English or Urdu. | `docs/VOICE.md`. |
+| 2026-12-21 | Speech goes through OpenAI via Zivora's server (about Rs 1 a minute to understand speech, Rs 4 a minute to speak). Recordings are not stored; only the words are saved, marked spoken. | Same provider layer as the rest of the AI, so it can be swapped. |
 | 2026-12-21 | Stage 5 Secondary wording (Mastery Framework v1.1) approved as written and put live. | `docs/MASTERY_FRAMEWORK.md`. |
 | 2026-12-21 | Parents can see their children's details but not change them, add children or delete them. The learner's teacher or an admin changes child details (birth date, optional subjects such as Islamic studies); adding and deleting children is admin only. Parents still create and remove their children's logins. | Migration 013. Closes the gap where a parent could delete a child and all their records directly in the database. |
 | 2026-12-21 | Mastery Framework: an observation by a parent or teacher counts toward "Mastered independently", but only alongside at least one independent success in an AI check (approved check-in or tutor session). A stage is secure when every objective in it is at least Nearly secure and at least half are Mastered independently. | Mastery never rests on a single source. `docs/MASTERY_FRAMEWORK.md` sections 5, 6 and 10. |
