@@ -31,6 +31,7 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 | 2026-12-21 | The owner is the contact for privacy and safeguarding questions, using a Zivora email address, until there is staff. | |
 | 2026-12-21 | Safeguarding: the teacher (the owner for now) sees a wellbeing alert the same day; the AI stays calm, tells the child to talk to a trusted grown-up now, and never asks probing questions. | |
 | 2026-12-21 | Families in Pakistan only for now; UK families after a legal check. | |
+| 2026-12-21 | Dashboard tabs per role: parents see the parent tabs only; children use the learner space; teachers use the teacher page; the owner/admin sees every tab, including the old prototypes and owner tools. | Owner chose "build it as proposed". |
 
 ## Open questions
 - Should one organisation-wide admin see every family?

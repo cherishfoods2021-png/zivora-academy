@@ -5,6 +5,7 @@
   const cfg = window.ZIVORA_CONFIG || {};
   const core = window.ZivoraSyncCore;
   const records = window.ZivoraRecordsCore;
+  const roles = window.ZivoraRolesCore;
   const store = window.localStorage;
   const SYNC_EVERY_MS = 3000;
   const RELOAD_FLAG = "zivora-cloud-reloaded";
@@ -17,6 +18,7 @@
   let accessToken = null;
   let syncing = false;
   let badge = null;
+  let isTeacher = false;  // also the assigned teacher of a learner: show a link to the teacher page
 
   // ---------- small UI helpers (all text set with textContent) ----------
   function el(tag, attrs, children) {
@@ -64,6 +66,7 @@
       out.addEventListener("click", signOut);
       const logins = el("button", { id: "zivoraLearnerLogins", style: "border:0;background:none;color:#245b4b;text-decoration:underline;cursor:pointer;font:inherit;padding:0", text: "Learner logins" });
       logins.addEventListener("click", showLearnerLogins);
+      if (isTeacher) badge.append(el("a", { id: "zivoraTeacherLink", href: "/teacher.html", style: "color:#245b4b", text: "Teacher review" }));
       badge.append(logins, out);
     }
   }
@@ -464,6 +467,7 @@
           !(await askConsent(membership[0].family_id, session.user.id))) return;
     } catch (e) { return showSignIn("Could not load your account: " + e.message); }
     familyId = membership[0].family_id;
+    await applyRoleMenu(session.user.id);
 
     let cloud;
     try {
@@ -511,6 +515,32 @@
     window.dispatchEvent(new Event("zivora-cloud-ready"));
   }
 
+  // ---------- menu per role ----------
+  // Parents see only the parent tabs; the owner/admin sees every tab. This
+  // only tidies the menu: the database decides what each account can read.
+  async function applyRoleMenu(userId) {
+    let profile = null;
+    try {
+      const { data } = await sb.from("profiles").select("role").eq("id", userId).limit(1);
+      profile = data && data[0];
+      const { data: taught } = await sb.from("teacher_assignments").select("student_id").eq("teacher_profile_id", userId).limit(1);
+      isTeacher = !!(taught && taught.length);
+    } catch (_) { /* fall back to the parent menu */ }
+    const allowed = roles.tabsFor(profile);
+    const admin = roles.isAdmin(profile);
+    document.body.dataset.zivoraRole = admin ? "admin" : "parent";
+    let style = document.getElementById("zivoraRoleMenu");
+    if (!style) { style = el("style", { id: "zivoraRoleMenu" }); document.head.append(style); }
+    style.textContent = roles.hiddenCss(allowed, admin);
+    if (typeof window.show === "function" && !window.show.zivoraGuarded) {
+      const plainShow = window.show;
+      window.show = function (id) { return plainShow(allowed.includes(id) ? id : "overview"); };
+      window.show.zivoraGuarded = true;
+    }
+    const active = document.querySelector(".nav button.active");
+    if (active && !allowed.includes(active.dataset.view)) window.show("overview");
+  }
+
   async function signOut() {
     await syncNow();
     core.clearAll(store);
@@ -538,7 +568,7 @@
   window.ZivoraCloud = { refresh: checkOtherDevices };
 
   function boot() {
-    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase || !core || !records) {
+    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase || !core || !records || !roles) {
       setBadge("Local mode: records stay in this browser", "warn");
       return;
     }
