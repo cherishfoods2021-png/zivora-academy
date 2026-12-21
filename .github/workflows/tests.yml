@@ -79,7 +79,7 @@ jobs:
         run: |
           set -a; . /tmp/sb/status.env; set +a
           PORT=3999 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
-            OPENAI_API_KEY=test OPENAI_BASE_URL=http://127.0.0.1:3998/v1 nohup node server/server.js > /tmp/server.log 2>&1 &
+            OPENAI_API_KEY=test OPENAI_BASE_URL=http://127.0.0.1:3998/v1 EMAIL_PROVIDER=resend EMAIL_API_KEY=test-email-key EMAIL_FROM="Zivora <alerts@example.com>" EMAIL_API_URL=http://127.0.0.1:3998/emails ZIVORA_APP_URL=http://localhost:3999 nohup node server/server.js > /tmp/server.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://localhost:3999/health > /dev/null && exit 0; sleep 1; done
           cat /tmp/server.log; exit 1
       - name: Browser test
