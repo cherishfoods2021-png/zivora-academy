@@ -3,8 +3,8 @@
 // these rules (from the Zivora baseline pack) decide the level of the next
 // question, when a check-in ends, and what the result is.
 
-export const LEVELS = "ABCDEFGH";
-export const LEVEL_AGES = { A: "5-6", B: "6-7", C: "7-8", D: "8-9", E: "9-10", F: "10-11", G: "11-12", H: "12-13" };
+export const LEVELS = "ABCDEFGHIJ";
+export const LEVEL_AGES = { A: "5-6", B: "6-7", C: "7-8", D: "8-9", E: "9-10", F: "10-11", G: "11-12", H: "12-13", I: "13-14", J: "14-15" };
 export const MARKS = ["correct", "supported", "not_yet"];
 export const MARK_SIGNS = { correct: "✓", supported: "S", not_yet: "✗" };
 
@@ -26,7 +26,7 @@ export const SUBJECTS = {
   },
   reading: {
     name: "English", topic: "Reading comprehension and vocabulary",
-    guide: "Reading comprehension. For a new passage, write a short original passage suited to the level (2-4 sentences at A-B, up to 8 at E-H) inside the question, then ask one question about it: finding information, inference, vocabulary or prediction. You can ask more questions about the same passage before writing a new one. Also spelling and grammar at higher levels."
+    guide: "Reading comprehension. For a new passage, write a short original passage suited to the level (2-4 sentences at A-B, up to 8 at E-H, up to 12 at I-J) inside the question, then ask one question about it: finding information, inference, vocabulary or prediction. You can ask more questions about the same passage before writing a new one. Also spelling and grammar at higher levels."
   },
   logic: {
     name: "Logical reasoning", topic: "Patterns, sorting and reasoning",
@@ -50,7 +50,7 @@ export const SUBJECTS = {
   },
   urdu: {
     name: "Urdu", topic: "Reading, vocabulary, grammar and writing in Urdu",
-    guide: "Write every question in Urdu script (Nastaliq), with a short English line after it only for a child at Level A-B who seems lost. Reading comprehension of a short original Urdu passage written inside the question (2-4 sentences at A-B, up to 8 at E-H), vocabulary (meanings, mutaradif and mutazad, muhawaray at higher levels), qawaid (singular and plural, masculine and feminine, ism, fail, harf, tenses) and a sentence or two of writing. The child may type in Urdu script or in Roman Urdu: an answer in Roman Urdu counts for meaning, but for spelling and writing objectives mark it partially_correct and say so in the note. Reading aloud and speaking cannot be checked here."
+    guide: "Write every question in Urdu script (Nastaliq), with a short English line after it only for a child at Level A-B who seems lost. Reading comprehension of a short original Urdu passage written inside the question (2-4 sentences at A-B, up to 8 at E-H, up to 12 at I-J), vocabulary (meanings, mutaradif and mutazad, muhawaray at higher levels), qawaid (singular and plural, masculine and feminine, ism, fail, harf, tenses) and a sentence or two of writing. The child may type in Urdu script or in Roman Urdu: an answer in Roman Urdu counts for meaning, but for spelling and writing objectives mark it partially_correct and say so in the note. Reading aloud and speaking cannot be checked here."
   },
   islamic: {
     name: "Islamic studies", topic: "Knowledge and understanding of Islamic teachings", optional: true,
@@ -108,7 +108,7 @@ export function ageFrom(dateOfBirth, today = new Date()) {
 // manageable ("start in the middle, then move"). Unknown age: Level C.
 export function startLevel(age) {
   if (age == null) return "C";
-  return LEVELS[Math.min(7, Math.max(0, age - 6))];
+  return LEVELS[Math.min(LEVELS.length - 1, Math.max(0, age - 6))];
 }
 
 // Given the marked questions so far, where does the check-in go next?
@@ -331,7 +331,7 @@ Next question:
 
 Zivora's Mastery Framework (framework, if given):
 - framework lists the objectives Zivora teaches and tracks in this subject, by
-  strand and stage (stage 1 = levels A-B, 2 = C-D, 3 = E-F, 4 = G-H), with this
+  strand and stage (stage 1 = levels A-B, 2 = C-D, 3 = E-F, 4 = G-H, 5 = I-J), with this
   subject's evidence_rules. Choose each question so it checks ONE of these
   objectives at about the level you are given, put that objective's exact id in
   next_objective_id (objective_id for the first question) and its words in

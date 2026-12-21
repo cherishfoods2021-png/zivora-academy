@@ -504,9 +504,9 @@ const halves = await pg("select status || '|' || independent_count || '|' || not
 check("Tutor attempts feed the learner's skills too, under the Mastery Framework objective id", halves === "Practising|1|1", halves);
 const lastMathsOpen = aiSeen.filter(x => x.name === "zivora_tutor_open" && /Subject: Mathematics/.test(x.instructions)).at(-1).instructions;
 check("The tutor is told which skills Zivora tracks, with their framework ids", /"tracked_skills":\[[^\]]*"id":"maths\.fractions\.1\.1"/.test(lastMathsOpen));
-check("The tutor gets the Mastery Framework for the subject around her age band", /"framework":\{"framework_version":"1\.0","subject":"Mathematics"/.test(lastMathsOpen) && /maths\.fractions\.1\.1/.test(lastMathsOpen) && !/maths\.fractions\.4\.1/.test(lastMathsOpen));
+check("The tutor gets the Mastery Framework for the subject around her age band", /"framework":\{"framework_version":"1\.1","subject":"Mathematics"/.test(lastMathsOpen) && /maths\.fractions\.1\.1/.test(lastMathsOpen) && !/maths\.fractions\.4\.1/.test(lastMathsOpen));
 const firstCheckIn = aiSeen.find(x => x.name === "zivora_first_question");
-check("Check-ins get the Mastery Framework for the subject and level", /"framework":\{"framework_version":"1\.0","subject":"Mathematics"/.test(firstCheckIn.input[0].content) && /next_objective_id/.test(firstCheckIn.instructions));
+check("Check-ins get the Mastery Framework for the subject and level", /"framework":\{"framework_version":"1\.1","subject":"Mathematics"/.test(firstCheckIn.input[0].content) && /next_objective_id/.test(firstCheckIn.instructions));
 check("An objective id from another subject is not stored on a check-in question", (await pg("select count(*) from public.ai_assessments a, jsonb_array_elements(a.items) i where a.id='" + checkInId + "' and i ? 'objective_id'")) === "0");
 const { data: kSp } = await kid.from("skill_progress").select("id");
 check("The child cannot read mastery statuses", kSp.length === 0);

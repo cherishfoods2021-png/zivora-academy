@@ -2,9 +2,9 @@
 
 Mastery Framework (nine subjects)
 
-*Project reference document | Version 1.0 | 21 December 2026*
+*Project reference document | Version 1.1 | 21 December 2026*
 
-**Status: content agreed with Razwan on 21 December 2026 (all four open questions decided); connection to the software is in progress (section 8).** This framework sits under the [AI Agent Blueprint v1.1](AI_AGENT_BLUEPRINT.md) and the [Assessment & Recording Guidelines](ASSESSMENT_GUIDELINES.md). Where they differ, those two documents win and this one is corrected. Decisions about it are also recorded in [DECISIONS.md](DECISIONS.md). The objective tables in the appendix are generated from `server/mastery-framework.js`, which is the copy the software uses; the two cannot drift apart (a test fails if they do).
+**Status: version 1.0 content agreed with Razwan on 21 December 2026 (all four open questions decided). Version 1.1 adds Stage 5 Secondary, as Razwan decided (section 10); he approved its wording as written on 21 December 2026.** This framework sits under the [AI Agent Blueprint v1.1](AI_AGENT_BLUEPRINT.md) and the [Assessment & Recording Guidelines](ASSESSMENT_GUIDELINES.md). Where they differ, those two documents win and this one is corrected. Decisions about it are also recorded in [DECISIONS.md](DECISIONS.md). The objective tables in the appendix are generated from `server/mastery-framework.js`, which is the copy the software uses; the two cannot drift apart (a test fails if they do).
 
 # 1. Purpose
 
@@ -29,7 +29,7 @@ Section 8 says which of these connections are already live.
 # 2. Structure
 
 ```
-Subject (9)  ->  Strand (5 to 8 per subject)  ->  Stage (1 to 4)  ->  Objective ("the learner can ...")
+Subject (9)  ->  Strand (5 to 8 per subject)  ->  Stage (1 to 5)  ->  Objective ("the learner can ...")
 ```
 
 - **Subjects** are the seven assessment areas of blueprint 4.1 (Mathematics, English, Science, Logical reasoning, Coding & technology, Creativity and Life skills) plus **Urdu** and **Islamic studies**, added at Razwan's request on 21 December 2026. Islamic studies is optional for each learner (section 7). Urdu and Islamic studies are not yet in check-ins or the tutor.
@@ -45,12 +45,13 @@ Subject (9)  ->  Strand (5 to 8 per subject)  ->  Stage (1 to 4)  ->  Objective 
 | 2 | Building | C-D | 7-9 |
 | 3 | Extending | E-F | 9-11 |
 | 4 | Advanced | G-H | 11-13 |
+| 5 | Secondary | I-J | 13-15 |
 
-The check-in levels A-H are the ones the AI check-ins already use, so a check-in result can be read straight onto the framework.
+The check-in levels A-J are the ones the AI check-ins use, so a check-in result can be read straight onto the framework. Levels I-J were added with Stage 5 in version 1.1.
 
 The ages are a starting guide only (blueprint 2 and Guidelines 6). A learner's stage in a strand comes from their evidence, never from their age, and a learner can be at Stage 1 in one strand and Stage 3 in another. Stages are not school grades and reports must not present them as grade levels (blueprint 12).
 
-A fifth stage, Secondary (about 13-15), is planned (section 10, question 1).
+Stage 5, Secondary (about 13-15), was added in version 1.1 (section 10, question 1). It broadly matches lower-secondary work (Pakistan grades 8-10, Cambridge Lower Secondary and early IGCSE/O level), as orientation only. A learner who is secure at Stage 5 in a strand is ready for exam-course work; a sixth stage can be appended the same way if needed.
 
 # 4. Mastery of one objective
 
@@ -117,7 +118,7 @@ Some strands cannot be assessed through typed answers: reading aloud and fluency
 | Skills recorded before this connection (named in the AI's own words) | Kept as they are and still shown. They are not matched to objective ids automatically; matching them would change learner records and needs a reviewed plan and a fresh backup first. |
 | Recording observations by a parent or teacher | Built and tested (migration 015, `observations`): a parent or the learner's teacher records a dated observation against a framework objective with the result and support level, under Skills and mastery. The database stamps who recorded it and in which role; records cannot be edited or deleted (add a new one to correct); children never see them. They count toward the skill, but Mastered independently still needs an AI-check success. |
 | Urdu and Islamic studies in check-ins, the tutor and pathways | Built and tested with a stand-in AI; not yet tried with the real model, which matters most for Urdu script. Urdu is offered to every learner. Islamic studies is off for every learner until a parent ticks it for that child on the Assessments page (`students.optional_subjects`, migration 011; only a parent in the family can change it). Each has its own AI guidance: Urdu questions in Urdu script with Roman Urdu answers counting for meaning; Islamic studies teaches and checks knowledge and understanding, never asks about the child's own faith or practice, and does not quote Quran or hadith in Arabic from memory. Recitation, reading aloud and speaking still need observation. |
-| Stage 5 Secondary | Planned (section 10). |
+| Stage 5 Secondary | Built and tested in version 1.1: every strand has Stage 5 objectives (ids `subject.strand.5.n`), check-ins have levels I-J (a learner aged 14 starts at I, 15 or older at J; younger learners start where they did before), and the AI is given Stage 5 objectives when a learner works at Stage 4 (Level G) or above, so it can move up. Migration 016 lets the database store levels I and J (applied live 21 Dec 2026). Not yet tried with the real model. |
 
 # 9. Changing the framework
 
@@ -128,7 +129,7 @@ Some strands cannot be assessed through typed answers: reading aloud and fluency
 
 # 10. Questions decided with Razwan
 
-1. **Beyond Stage 4.** *Decided (Razwan, 21 December 2026): add Stage 5, Secondary (about age 13-15, new check-in levels I-J), within the next few months, before Mayeda is secure at Stage 4 in any strand.* It will cover work such as algebra with equations, ratio and proportion, essay writing and planned scientific investigations. It is added by appending a fifth stage to every strand (existing ids do not change) and raising the framework to version 1.1.
+1. **Beyond Stage 4.** *Decided (Razwan, 21 December 2026): add Stage 5, Secondary (about age 13-15, new check-in levels I-J), within the next few months, before Mayeda is secure at Stage 4 in any strand.* It will cover work such as algebra with equations, ratio and proportion, essay writing and planned scientific investigations. It is added by appending a fifth stage to every strand (existing ids do not change) and raising the framework to version 1.1. *Done in version 1.1 and live (21 December 2026); Razwan approved the Stage 5 wording as written.*
 2. **Observations.** *Decided (Razwan, 21 December 2026): what a parent or teacher saw can count toward Mastered independently, but only alongside at least one AI check.* See section 6.
 3. **Further subjects.** *Decided (Razwan, 21 December 2026): include Urdu and Islamic studies.* Both are now in the framework; Islamic studies is optional per learner (section 7). Adding them to check-ins and the tutor is part of the planned wiring (section 8).
 4. **Stage secure rule.** *Decided (Razwan, 21 December 2026): keep it.* A stage is secure when every objective in it is at least Nearly secure and at least half are Mastered independently (section 5).
@@ -137,7 +138,7 @@ Some strands cannot be assessed through typed answers: reading aloud and fluency
 
 <!-- framework-tables:start (generated by scripts/framework-doc.mjs; edit server/mastery-framework.js instead) -->
 
-*Generated from framework data version 1.0.*
+*Generated from framework data version 1.1.*
 
 ## A1. Mathematics (`maths`)
 
@@ -161,6 +162,8 @@ Evidence from: check-ins, tutor and observation.
 | 3 Extending (E-F) | `maths.number.3.2` | Uses factors, multiples, prime numbers, square numbers and cube numbers. |
 | 4 Advanced (G-H) | `maths.number.4.1` | Uses place value with large numbers and decimals to three places, including rounding to a given accuracy. |
 | 4 Advanced (G-H) | `maths.number.4.2` | Uses powers, roots, order of operations and negative numbers in calculations. |
+| 5 Secondary (I-J) | `maths.number.5.1` | Uses standard form, the laws of indices and surds in simple cases. |
+| 5 Secondary (I-J) | `maths.number.5.2` | Rounds to significant figures, estimates answers and gives upper and lower bounds of a measurement. |
 
 ### Calculation (`maths.calculation`)
 
@@ -176,6 +179,8 @@ Evidence from: check-ins, tutor and observation.
 | 3 Extending (E-F) | `maths.calculation.3.2` | Chooses a sensible method (mental or written) and checks an answer with the inverse operation. |
 | 4 Advanced (G-H) | `maths.calculation.4.1` | Uses all four operations fluently, including long division and decimals. |
 | 4 Advanced (G-H) | `maths.calculation.4.2` | Solves multi-step problems and judges whether an answer is reasonable. |
+| 5 Secondary (I-J) | `maths.calculation.5.1` | Calculates fluently with negative numbers, fractions, decimals and indices without a calculator, and uses a calculator efficiently for harder work. |
+| 5 Secondary (I-J) | `maths.calculation.5.2` | Chooses and checks methods for multi-step problems, including reverse percentage and compound changes. |
 
 ### Fractions, decimals and percentages (`maths.fractions`)
 
@@ -190,6 +195,8 @@ Evidence from: check-ins, tutor and observation.
 | 3 Extending (E-F) | `maths.fractions.3.2` | Connects fractions, decimals and percentages and finds simple percentages of amounts. |
 | 4 Advanced (G-H) | `maths.fractions.4.1` | Calculates with fractions, decimals and percentages, including percentage increase, decrease, profit and loss. |
 | 4 Advanced (G-H) | `maths.fractions.4.2` | Works with ratio and proportion in recipes, maps and sharing problems. |
+| 5 Secondary (I-J) | `maths.fractions.5.1` | Solves problems with compound interest, depreciation and reverse percentages. |
+| 5 Secondary (I-J) | `maths.fractions.5.2` | Uses direct and inverse proportion, including in rates and graphs. |
 
 ### Measurement, money and time (`maths.measures`)
 
@@ -205,6 +212,8 @@ Evidence from: check-ins, tutor and observation.
 | 3 Extending (E-F) | `maths.measures.3.2` | Solves money problems with budgets, best value and change. |
 | 4 Advanced (G-H) | `maths.measures.4.1` | Calculates area and volume of common shapes and converts between metric units and scales. |
 | 4 Advanced (G-H) | `maths.measures.4.2` | Solves rate problems such as speed, unit price and time across a day. |
+| 5 Secondary (I-J) | `maths.measures.5.1` | Calculates surface area and volume of prisms, cylinders, cones and spheres, and arc length and sector area. |
+| 5 Secondary (I-J) | `maths.measures.5.2` | Uses compound measures (speed, density, pressure) and converts between them. |
 
 ### Shape, space and position (`maths.geometry`)
 
@@ -220,6 +229,8 @@ Evidence from: check-ins, tutor and observation.
 | 3 Extending (E-F) | `maths.geometry.3.2` | Uses coordinates and describes translations and reflections. |
 | 4 Advanced (G-H) | `maths.geometry.4.1` | Uses angle facts (on a line, around a point, in a triangle) to find missing angles. |
 | 4 Advanced (G-H) | `maths.geometry.4.2` | Works with circles, nets, scale drawings and coordinates in four quadrants. |
+| 5 Secondary (I-J) | `maths.geometry.5.1` | Uses Pythagoras' theorem and basic trigonometry in right-angled triangles. |
+| 5 Secondary (I-J) | `maths.geometry.5.2` | Uses congruence, similarity, angles in polygons and parallel lines, and simple circle facts to solve and prove. |
 
 ### Data and statistics (`maths.data`)
 
@@ -231,6 +242,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `maths.data.2.1` | Reads and answers questions from tables, bar charts and pictograms. |
 | 3 Extending (E-F) | `maths.data.3.1` | Reads and interprets line graphs and timetables and finds the mean of a small set. |
 | 4 Advanced (G-H) | `maths.data.4.1` | Chooses a suitable chart, compares sets with mean, median, mode and range, and uses simple probability. |
+| 5 Secondary (I-J) | `maths.data.5.1` | Plans a statistical enquiry, uses grouped data, scatter graphs and correlation, and explains sampling bias. |
+| 5 Secondary (I-J) | `maths.data.5.2` | Calculates probabilities of combined events with tree diagrams and sample spaces. |
 
 ### Patterns and algebra (`maths.algebra`)
 
@@ -242,6 +255,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `maths.algebra.2.1` | Finds a missing number in a number sentence and describes a number pattern's rule. |
 | 3 Extending (E-F) | `maths.algebra.3.1` | Describes and continues linear sequences and uses simple formulas in words. |
 | 4 Advanced (G-H) | `maths.algebra.4.1` | Uses letters for unknowns, writes and solves simple equations and finds the nth term of a linear sequence. |
+| 5 Secondary (I-J) | `maths.algebra.5.1` | Expands and factorises expressions, rearranges formulas, and solves linear equations, simultaneous equations and simple quadratics. |
+| 5 Secondary (I-J) | `maths.algebra.5.2` | Plots and interprets straight-line and simple quadratic graphs, including gradient and intercept. |
 
 ### Problem solving and mathematical reasoning (`maths.reasoning`)
 
@@ -253,6 +268,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `maths.reasoning.2.1` | Picks out the important information in a word problem and says which operation fits and why. |
 | 3 Extending (E-F) | `maths.reasoning.3.1` | Solves multi-step problems, checks results and explains a method so someone else could follow it. |
 | 4 Advanced (G-H) | `maths.reasoning.4.1` | Reasons about general statements (always, sometimes, never true), spots errors and proves simple claims. |
+| 5 Secondary (I-J) | `maths.reasoning.5.1` | Constructs a short algebraic proof and explains why a statement is true for all cases. |
+| 5 Secondary (I-J) | `maths.reasoning.5.2` | Models a real problem mathematically, states assumptions and judges the limits of the answer. |
 
 ## A2. English (`reading`)
 
@@ -276,6 +293,8 @@ Evidence from: tutor, lessons and observation only (not typed check-ins).
 | 3 Extending (E-F) | `reading.word_reading.3.2` | Uses punctuation to read aloud with meaning and pace. |
 | 4 Advanced (G-H) | `reading.word_reading.4.1` | Reads complex texts fluently and adjusts reading for purpose (skim, scan, study). |
 | 4 Advanced (G-H) | `reading.word_reading.4.2` | Reads aloud to an audience with clear expression. |
+| 5 Secondary (I-J) | `reading.word_reading.5.1` | Reads demanding non-fiction and literature independently, using skimming, scanning and close reading as the task needs. |
+| 5 Secondary (I-J) | `reading.word_reading.5.2` | Reads aloud a prepared text to an audience with fluency, pace and emphasis that bring out its meaning. |
 
 ### Reading comprehension (`reading.comprehension`)
 
@@ -289,6 +308,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `reading.comprehension.2.2` | Makes simple inferences about characters' feelings from what they say and do. |
 | 3 Extending (E-F) | `reading.comprehension.3.1` | Infers meaning and gives evidence from the text, summarises main ideas and tells fact from opinion. |
 | 4 Advanced (G-H) | `reading.comprehension.4.1` | Analyses how a writer's choices create effect, compares texts and evaluates an argument. |
+| 5 Secondary (I-J) | `reading.comprehension.5.1` | Analyses language, structure and form across a whole text and supports interpretations with well-chosen quotations. |
+| 5 Secondary (I-J) | `reading.comprehension.5.2` | Compares writers' viewpoints and methods across texts, and evaluates how convincing an argument is. |
 
 ### Vocabulary (`reading.vocabulary`)
 
@@ -300,6 +321,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `reading.vocabulary.2.1` | Works out the meaning of new words from context and uses synonyms and antonyms. |
 | 3 Extending (E-F) | `reading.vocabulary.3.1` | Uses prefixes, suffixes and roots to understand words and chooses precise vocabulary. |
 | 4 Advanced (G-H) | `reading.vocabulary.4.1` | Understands figurative language, shades of meaning and subject-specific vocabulary. |
+| 5 Secondary (I-J) | `reading.vocabulary.5.1` | Uses and explains academic and subject vocabulary, connotation and register precisely. |
 
 ### Grammar and punctuation (`reading.grammar`)
 
@@ -312,6 +334,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `reading.grammar.2.2` | Uses commas in lists, question marks, exclamation marks and apostrophes for contractions. |
 | 3 Extending (E-F) | `reading.grammar.3.1` | Uses paragraphs, fronted adverbials, relative clauses and speech marks correctly. |
 | 4 Advanced (G-H) | `reading.grammar.4.1` | Uses varied sentence structures, the active and passive voice, and semicolons, colons and dashes. |
+| 5 Secondary (I-J) | `reading.grammar.5.1` | Controls complex sentences, paragraph cohesion and punctuation for clarity and effect, and explains the grammatical choices made. |
 
 ### Spelling (`reading.spelling`)
 
@@ -323,6 +346,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `reading.spelling.2.1` | Spells words with common prefixes, suffixes and spelling patterns. |
 | 3 Extending (E-F) | `reading.spelling.3.1` | Spells most words correctly and uses a dictionary or spelling rule to check. |
 | 4 Advanced (G-H) | `reading.spelling.4.1` | Spells complex and subject-specific words and proofreads their own writing. |
+| 5 Secondary (I-J) | `reading.spelling.5.1` | Spells accurately in extended writing, including technical vocabulary, and edits and proofreads without prompting. |
 
 ### Writing composition (`reading.writing`)
 
@@ -334,6 +358,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `reading.writing.2.1` | Writes a short story or account with a beginning, middle and end and some interesting words. |
 | 3 Extending (E-F) | `reading.writing.3.1` | Plans, drafts and edits writing for a purpose and reader (story, letter, report, instructions). |
 | 4 Advanced (G-H) | `reading.writing.4.1` | Writes in a range of forms with a controlled structure, style suited to the audience, and a developed argument. |
+| 5 Secondary (I-J) | `reading.writing.5.1` | Writes an organised essay or argument with a clear thesis, evidence, counter-argument and conclusion. |
+| 5 Secondary (I-J) | `reading.writing.5.2` | Adapts tone, structure and style for different audiences and purposes, such as reports, speeches and narratives. |
 
 ### Speaking and listening (`reading.speaking`)
 
@@ -345,6 +371,7 @@ Evidence from: tutor, lessons and observation only (not typed check-ins).
 | 2 Building (C-D) | `reading.speaking.2.1` | Retells and explains ideas clearly and asks relevant questions. |
 | 3 Extending (E-F) | `reading.speaking.3.1` | Gives a short talk, takes part in a discussion and builds on what others say. |
 | 4 Advanced (G-H) | `reading.speaking.4.1` | Presents and debates a point of view with reasons and responds to challenge respectfully. |
+| 5 Secondary (I-J) | `reading.speaking.5.1` | Gives a structured presentation, takes part in formal discussion or debate, and responds to questions with evidence. |
 
 ## A3. Science (`science`)
 
@@ -364,6 +391,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `science.enquiry.2.1` | Suggests how to find something out, makes a simple prediction and says what happened. |
 | 3 Extending (E-F) | `science.enquiry.3.1` | Plans a fair test (changing one thing), records results in a table and draws a conclusion. |
 | 4 Advanced (G-H) | `science.enquiry.4.1` | Identifies variables, explains how to make results reliable and evaluates evidence and its limits. |
+| 5 Secondary (I-J) | `science.enquiry.5.1` | Plans a fair investigation with a hypothesis, controls variables and chooses suitable equipment and sample size. |
+| 5 Secondary (I-J) | `science.enquiry.5.2` | Analyses results with tables and graphs, identifies anomalies and errors, and evaluates conclusions and improvements. |
 
 ### Living things and the human body (`science.living`)
 
@@ -375,6 +404,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `science.living.2.1` | Describes life cycles, food chains, healthy eating and how plants grow. |
 | 3 Extending (E-F) | `science.living.3.1` | Classifies living things and explains the digestive, circulatory and skeletal systems at a simple level. |
 | 4 Advanced (G-H) | `science.living.4.1` | Explains cells, adaptation, inheritance, ecosystems and the effects of lifestyle on health. |
+| 5 Secondary (I-J) | `science.living.5.1` | Explains cell structure and transport, the main body systems, genetics and variation at a simple level. |
+| 5 Secondary (I-J) | `science.living.5.2` | Explains photosynthesis, respiration, food chains and webs, and how disease spreads and is prevented. |
 
 ### Materials and matter (`science.materials`)
 
@@ -386,6 +417,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `science.materials.2.1` | Compares materials by property (hard, waterproof, magnetic) and links properties to uses. |
 | 3 Extending (E-F) | `science.materials.3.1` | Explains solids, liquids and gases, changes of state, dissolving and separating mixtures. |
 | 4 Advanced (G-H) | `science.materials.4.1` | Explains particles, reversible and irreversible changes, and simple chemical reactions. |
+| 5 Secondary (I-J) | `science.materials.5.1` | Uses atomic structure, the periodic table and simple formulas to explain the properties of elements and compounds. |
+| 5 Secondary (I-J) | `science.materials.5.2` | Writes word and simple symbol equations for reactions, including acids, bases and rates of reaction. |
 
 ### Forces, energy, light, sound and electricity (`science.physical`)
 
@@ -397,6 +430,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `science.physical.2.1` | Explains magnets, friction, shadows, and how sounds are made by vibrations. |
 | 3 Extending (E-F) | `science.physical.3.1` | Explains gravity and air resistance, how we see, and builds and explains simple circuits in words. |
 | 4 Advanced (G-H) | `science.physical.4.1` | Explains balanced and unbalanced forces, energy transfer, reflection and refraction, and current and voltage. |
+| 5 Secondary (I-J) | `science.physical.5.1` | Calculates speed, acceleration, force, work, power and energy using formulas with correct units. |
+| 5 Secondary (I-J) | `science.physical.5.2` | Explains waves, simple circuits (series and parallel, Ohm's law) and magnetism, with calculations where appropriate. |
 
 ### Earth, space and environment (`science.earth`)
 
@@ -408,6 +443,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `science.earth.2.1` | Describes rocks and soils, the water cycle and caring for the local environment. |
 | 3 Extending (E-F) | `science.earth.3.1` | Explains the Earth, Sun and Moon system, day and night, and seasons. |
 | 4 Advanced (G-H) | `science.earth.4.1` | Explains the solar system, climate and weather patterns, and human impact on the environment. |
+| 5 Secondary (I-J) | `science.earth.5.1` | Explains the structure of the Earth, the rock and carbon cycles, and the causes and effects of climate change. |
+| 5 Secondary (I-J) | `science.earth.5.2` | Evaluates ways of using resources and energy sustainably, including in Pakistan. |
 
 ## A4. Logical reasoning (`logic`)
 
@@ -426,6 +463,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `logic.patterns.2.1` | Finds the rule in a growing number or letter sequence and the missing term. |
 | 3 Extending (E-F) | `logic.patterns.3.1` | Solves sequences with two-step or changing rules and explains the rule. |
 | 4 Advanced (G-H) | `logic.patterns.4.1` | Generalises a pattern into a rule that works for any position and tests it. |
+| 5 Secondary (I-J) | `logic.patterns.5.1` | Finds and proves general rules for linear, quadratic and recursive patterns, and explains why the rule holds. |
 
 ### Classification and comparison (`logic.classification`)
 
@@ -437,6 +475,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `logic.classification.2.1` | Sorts by two rules at once and explains analogies (cat is to kitten as dog is to ...). |
 | 3 Extending (E-F) | `logic.classification.3.1` | Uses Venn and Carroll diagrams in words and explains more abstract analogies. |
 | 4 Advanced (G-H) | `logic.classification.4.1` | Builds classification systems and compares several ways of grouping the same set. |
+| 5 Secondary (I-J) | `logic.classification.5.1` | Uses sets, Venn diagrams and decision trees to organise complex information and justifies the criteria chosen. |
 
 ### Deductive reasoning (`logic.deduction`)
 
@@ -448,6 +487,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `logic.deduction.2.1` | Solves logic puzzles with two or three clues and explains each step. |
 | 3 Extending (E-F) | `logic.deduction.3.1` | Solves grid-style puzzles, spots what must, might or cannot be true, and eliminates options. |
 | 4 Advanced (G-H) | `logic.deduction.4.1` | Builds chains of reasoning, spots flawed arguments and justifies a conclusion. |
+| 5 Secondary (I-J) | `logic.deduction.5.1` | Identifies premises, conclusions, hidden assumptions and common fallacies in an argument. |
+| 5 Secondary (I-J) | `logic.deduction.5.2` | Uses simple formal logic (if-then, and, or, not) to test whether a conclusion follows. |
 
 ### Spatial reasoning (`logic.spatial`)
 
@@ -459,6 +500,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `logic.spatial.2.1` | Follows step-by-step movement on a grid described in words and imagines simple turns. |
 | 3 Extending (E-F) | `logic.spatial.3.1` | Visualises rotations, reflections and folding, and plans routes. |
 | 4 Advanced (G-H) | `logic.spatial.4.1` | Visualises 3D shapes from descriptions and solves multi-step spatial problems. |
+| 5 Secondary (I-J) | `logic.spatial.5.1` | Solves problems involving rotations, cross-sections, plans and elevations of 3D shapes, and mental transformations. |
 
 ### Problem-solving strategies (`logic.strategy`)
 
@@ -470,6 +512,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `logic.strategy.2.1` | Uses a systematic method such as listing, a table or working backwards. |
 | 3 Extending (E-F) | `logic.strategy.3.1` | Breaks a problem into parts, chooses a strategy and checks the answer makes sense. |
 | 4 Advanced (G-H) | `logic.strategy.4.1` | Compares strategies, explains which is more efficient, and generalises the solution. |
+| 5 Secondary (I-J) | `logic.strategy.5.1` | Tackles unfamiliar, open problems by choosing and adapting strategies, and explains why the solution is complete and correct. |
 
 ## A5. Coding & technology (`coding`)
 
@@ -489,6 +532,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `coding.algorithms.2.1` | Writes clear step-by-step instructions that someone else can follow exactly. |
 | 3 Extending (E-F) | `coding.algorithms.3.1` | Designs an algorithm for a problem and improves it to use fewer steps. |
 | 4 Advanced (G-H) | `coding.algorithms.4.1` | Compares algorithms for efficiency and breaks a problem into reusable parts (decomposition). |
+| 5 Secondary (I-J) | `coding.algorithms.5.1` | Describes and traces standard algorithms (searching, sorting) and compares their efficiency in simple terms. |
+| 5 Secondary (I-J) | `coding.algorithms.5.2` | Designs algorithms with flowcharts or pseudocode for problems with several parts. |
 
 ### Programming concepts (`coding.programming`)
 
@@ -500,6 +545,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `coding.programming.2.1` | Uses and explains repeat loops and simple if-then choices. |
 | 3 Extending (E-F) | `coding.programming.3.1` | Uses variables, conditions and loops together in a Scratch-style or block program described in words. |
 | 4 Advanced (G-H) | `coding.programming.4.1` | Reads and writes short text-based programs with variables, conditions, loops and functions. |
+| 5 Secondary (I-J) | `coding.programming.5.1` | Writes programs in a text language using lists, functions with parameters and input validation. |
+| 5 Secondary (I-J) | `coding.programming.5.2` | Reads unfamiliar code and explains what it does and why. |
 
 ### Debugging (`coding.debugging`)
 
@@ -511,6 +558,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `coding.debugging.2.1` | Finds and fixes one bug in a short program and explains what was wrong. |
 | 3 Extending (E-F) | `coding.debugging.3.1` | Tests a program, finds bugs systematically and explains the fix. |
 | 4 Advanced (G-H) | `coding.debugging.4.1` | Debugs logic errors, uses test cases and explains why the fix works. |
+| 5 Secondary (I-J) | `coding.debugging.5.1` | Tests programs systematically with normal, boundary and wrong inputs, and fixes syntax, runtime and logic errors. |
 
 ### Digital literacy and data (`coding.digital_literacy`)
 
@@ -522,6 +570,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `coding.digital_literacy.2.1` | Saves, finds and organises work and searches with simple keywords. |
 | 3 Extending (E-F) | `coding.digital_literacy.3.1` | Judges whether online information is reliable and understands how data is collected and used. |
 | 4 Advanced (G-H) | `coding.digital_literacy.4.1` | Understands how the internet, search engines and AI tools work at a simple level and uses them critically. |
+| 5 Secondary (I-J) | `coding.digital_literacy.5.1` | Explains how data is stored and sent (binary, networks, encryption basics) and evaluates sources and AI output for accuracy and bias. |
+| 5 Secondary (I-J) | `coding.digital_literacy.5.2` | Uses spreadsheets or simple databases to organise, analyse and present data. |
 
 ### Online safety and responsible use (`coding.online_safety`)
 
@@ -533,6 +583,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `coding.online_safety.2.1` | Keeps personal information private and understands why passwords matter. |
 | 3 Extending (E-F) | `coding.online_safety.3.1` | Recognises scams, unkind behaviour and strangers online and knows what to do. |
 | 4 Advanced (G-H) | `coding.online_safety.4.1` | Manages their digital footprint, screen time and respectful behaviour, and uses AI honestly. |
+| 5 Secondary (I-J) | `coding.online_safety.5.1` | Explains privacy, data protection, scams and misinformation, and acts safely and ethically online, including with AI tools. |
 
 ### Creating digital projects (`coding.making`)
 
@@ -544,6 +595,7 @@ Evidence from: tutor, lessons and observation only (not typed check-ins).
 | 2 Building (C-D) | `coding.making.2.1` | Plans and builds a short animation or game with a block-based tool. |
 | 3 Extending (E-F) | `coding.making.3.1` | Designs, builds, tests and improves a project for an audience. |
 | 4 Advanced (G-H) | `coding.making.4.1` | Builds a multi-part project, documents it and explains the design choices. |
+| 5 Secondary (I-J) | `coding.making.5.1` | Plans, builds, tests and evaluates a project for a real user, iterating on feedback. |
 
 ## A6. Creativity (`creativity`)
 
@@ -563,6 +615,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `creativity.ideas.2.1` | Suggests several ideas, including some that are unusual, and builds on one idea. |
 | 3 Extending (E-F) | `creativity.ideas.3.1` | Generates many varied ideas, combines ideas and explains which is most promising. |
 | 4 Advanced (G-H) | `creativity.ideas.4.1` | Generates and evaluates ideas against criteria and develops the strongest one in depth. |
+| 5 Secondary (I-J) | `creativity.ideas.5.1` | Uses deliberate creative methods (such as constraints, analogy or combining ideas) to generate original ideas, and justifies the chosen one. |
 
 ### Storytelling and expression (`creativity.storytelling`)
 
@@ -574,6 +627,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `creativity.storytelling.2.1` | Creates a story with a problem and a solution and describes a setting. |
 | 3 Extending (E-F) | `creativity.storytelling.3.1` | Creates stories with developed characters, a twist or a different point of view. |
 | 4 Advanced (G-H) | `creativity.storytelling.4.1` | Shapes a story or piece for a chosen effect, theme or audience. |
+| 5 Secondary (I-J) | `creativity.storytelling.5.1` | Creates a sustained piece (story, script or performance) with a clear structure, voice and intended effect on the audience. |
 
 ### Design and making (`creativity.design`)
 
@@ -585,6 +639,7 @@ Evidence from: tutor, lessons and observation only (not typed check-ins).
 | 2 Building (C-D) | `creativity.design.2.1` | Plans a design for a purpose and explains the materials chosen. |
 | 3 Extending (E-F) | `creativity.design.3.1` | Designs, makes, tests and improves something to solve a real problem. |
 | 4 Advanced (G-H) | `creativity.design.4.1` | Designs to a brief with constraints, prototypes and evaluates against the brief. |
+| 5 Secondary (I-J) | `creativity.design.5.1` | Works through a full design cycle for a real need: research, specification, prototype, testing and refinement. |
 
 ### Flexible problem solving (`creativity.flexible_thinking`)
 
@@ -596,6 +651,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `creativity.flexible_thinking.2.1` | Changes part of an idea to make it better and explains why. |
 | 3 Extending (E-F) | `creativity.flexible_thinking.3.1` | Looks at a problem from someone else's point of view to find a new solution. |
 | 4 Advanced (G-H) | `creativity.flexible_thinking.4.1` | Questions assumptions in a problem and suggests original, workable solutions. |
+| 5 Secondary (I-J) | `creativity.flexible_thinking.5.1` | Reframes a problem from several viewpoints and combines ideas from different subjects into a workable solution. |
 
 ### Reflecting and improving (`creativity.reflection`)
 
@@ -607,6 +663,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `creativity.reflection.2.1` | Says one thing that went well and one thing to change. |
 | 3 Extending (E-F) | `creativity.reflection.3.1` | Uses feedback to improve a piece of work and explains the change. |
 | 4 Advanced (G-H) | `creativity.reflection.4.1` | Critiques their own and others' work constructively against agreed criteria. |
+| 5 Secondary (I-J) | `creativity.reflection.5.1` | Evaluates their own creative process and outcome in depth, using feedback to set specific next steps. |
 
 ## A7. Life skills (`life`)
 
@@ -626,6 +683,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `life.money.2.1` | Works out costs and change and chooses what to buy within an amount. |
 | 3 Extending (E-F) | `life.money.3.1` | Makes a simple budget, compares value for money and understands saving. |
 | 4 Advanced (G-H) | `life.money.4.1` | Plans a budget with income and spending, understands profit, loss and simple interest, and spots unfair deals. |
+| 5 Secondary (I-J) | `life.money.5.1` | Compares savings, borrowing and payment options, including interest and hidden costs, and plans for a goal over months. |
+| 5 Secondary (I-J) | `life.money.5.2` | Explains how small businesses work (costs, pricing, profit) and how to avoid fraud and scams. |
 
 ### Time and planning (`life.time_planning`)
 
@@ -637,6 +696,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `life.time_planning.2.1` | Plans a short task with steps and estimates how long it takes. |
 | 3 Extending (E-F) | `life.time_planning.3.1` | Plans a day or a project with priorities, timings and a checklist. |
 | 4 Advanced (G-H) | `life.time_planning.4.1` | Manages longer projects with deadlines, adjusts a plan when things change and reviews it. |
+| 5 Secondary (I-J) | `life.time_planning.5.1` | Plans study and commitments across weeks, prioritises when demands clash, and keeps to the plan or adapts it with reasons. |
 
 ### Communication and collaboration (`life.communication`)
 
@@ -648,6 +708,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `life.communication.2.1` | Listens to others, explains their view and helps solve a small disagreement fairly. |
 | 3 Extending (E-F) | `life.communication.3.1` | Works in a team with a role, gives and takes feedback kindly and resolves conflict. |
 | 4 Advanced (G-H) | `life.communication.4.1` | Leads or contributes to a group task, negotiates and communicates clearly in writing and speech. |
+| 5 Secondary (I-J) | `life.communication.5.1` | Communicates formally and informally as the situation needs (emails, interviews, meetings) and resolves disagreements constructively. |
 
 ### Health, safety and wellbeing (`life.health_safety`)
 
@@ -659,6 +720,8 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `life.health_safety.2.1` | Makes healthy choices and knows what to do in a simple emergency. |
 | 3 Extending (E-F) | `life.health_safety.3.1` | Understands balanced diet, sleep and exercise and recognises and manages feelings. |
 | 4 Advanced (G-H) | `life.health_safety.4.1` | Makes informed choices about health and safety and knows where to find help. |
+| 5 Secondary (I-J) | `life.health_safety.5.1` | Explains how sleep, diet, exercise and screen use affect health and learning, and handles risk and peer pressure with clear strategies. |
+| 5 Secondary (I-J) | `life.health_safety.5.2` | Knows basic first aid and how to get help in an emergency. |
 
 ### Self-management and responsibility (`life.self_management`)
 
@@ -670,6 +733,7 @@ Evidence from: tutor, lessons and observation only (not typed check-ins).
 | 2 Building (C-D) | `life.self_management.2.1` | Keeps to a routine and does agreed jobs with few reminders. |
 | 3 Extending (E-F) | `life.self_management.3.1` | Sets a personal goal, tracks it and takes responsibility for mistakes. |
 | 4 Advanced (G-H) | `life.self_management.4.1` | Manages their own learning and responsibilities and reflects on how to improve. |
+| 5 Secondary (I-J) | `life.self_management.5.1` | Sets their own learning goals, tracks progress, seeks help when needed and takes responsibility for agreed tasks without reminders. |
 
 ### Everyday decisions and problem solving (`life.decisions`)
 
@@ -681,6 +745,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `life.decisions.2.1` | Thinks about what might happen before choosing and asks for help when needed. |
 | 3 Extending (E-F) | `life.decisions.3.1` | Weighs pros and cons of options in an everyday situation and explains the choice. |
 | 4 Advanced (G-H) | `life.decisions.4.1` | Makes reasoned decisions considering others, risks and longer-term effects. |
+| 5 Secondary (I-J) | `life.decisions.5.1` | Weighs options using evidence, values and consequences for themselves and others, and explains the decision made. |
 
 ## A8. Urdu (`urdu`)
 
@@ -701,6 +766,7 @@ Evidence from: tutor, lessons and observation only (not typed check-ins).
 | 2 Building (C-D) | `urdu.letters_reading.2.1` | Reads joined words and short sentences aloud with growing fluency. |
 | 3 Extending (E-F) | `urdu.letters_reading.3.1` | Reads age-appropriate stories and passages aloud fluently, including unfamiliar words. |
 | 4 Advanced (G-H) | `urdu.letters_reading.4.1` | Reads poetry and longer prose aloud with expression and correct pronunciation. |
+| 5 Secondary (I-J) | `urdu.letters_reading.5.1` | Reads classical and modern prose and poetry aloud fluently, with correct pronunciation, pauses and expression. |
 
 ### Reading comprehension (`urdu.comprehension`)
 
@@ -712,6 +778,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `urdu.comprehension.2.1` | Finds information in a short story or passage and retells it in their own words. |
 | 3 Extending (E-F) | `urdu.comprehension.3.1` | Infers meaning, explains a character's feelings and summarises the main idea of a passage. |
 | 4 Advanced (G-H) | `urdu.comprehension.4.1` | Explains the message of a story, essay or poem and how the writer expresses it. |
+| 5 Secondary (I-J) | `urdu.comprehension.5.1` | Analyses themes, style and literary devices (tashbeeh, isti'ara) in prose and poetry, and explains a verse in their own words (tashreeh). |
 
 ### Vocabulary and expressions (`urdu.vocabulary`)
 
@@ -723,6 +790,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `urdu.vocabulary.2.1` | Uses synonyms and opposites (mutaradif, mutazad) and common describing words. |
 | 3 Extending (E-F) | `urdu.vocabulary.3.1` | Understands and uses common muhawaray and proverbs in context. |
 | 4 Advanced (G-H) | `urdu.vocabulary.4.1` | Chooses precise, formal or literary vocabulary to suit the purpose. |
+| 5 Secondary (I-J) | `urdu.vocabulary.5.1` | Uses idioms (muhawaray), proverbs (zarb-ul-amsaal) and formal vocabulary accurately in their own writing. |
 
 ### Grammar (qawaid) (`urdu.grammar`)
 
@@ -734,6 +802,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `urdu.grammar.2.1` | Identifies ism, fail and harf and uses past, present and future tense correctly. |
 | 3 Extending (E-F) | `urdu.grammar.3.1` | Uses sifat, zameer and correct word order, and punctuates sentences properly. |
 | 4 Advanced (G-H) | `urdu.grammar.4.1` | Uses complex sentences, active and passive forms, and corrects grammatical errors. |
+| 5 Secondary (I-J) | `urdu.grammar.5.1` | Analyses sentences (tarkeeb), uses all tenses and sentence types correctly, and corrects errors in others' writing. |
 
 ### Writing (`urdu.writing`)
 
@@ -745,6 +814,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `urdu.writing.2.1` | Writes simple sentences and a few lines about a picture or a familiar topic. |
 | 3 Extending (E-F) | `urdu.writing.3.1` | Writes a paragraph, a short story, an application or a letter with correct spelling. |
 | 4 Advanced (G-H) | `urdu.writing.4.1` | Writes an essay (mazmoon), a formal letter or a summary with a clear structure and suitable style. |
+| 5 Secondary (I-J) | `urdu.writing.5.1` | Writes a well-organised essay, application, letter, dialogue or story summary in a suitable style, with few errors. |
 
 ### Speaking and listening (`urdu.speaking`)
 
@@ -756,6 +826,7 @@ Evidence from: tutor, lessons and observation only (not typed check-ins).
 | 2 Building (C-D) | `urdu.speaking.2.1` | Speaks about familiar topics and retells a story in Urdu. |
 | 3 Extending (E-F) | `urdu.speaking.3.1` | Takes part in conversation and discussion and recites a poem with understanding. |
 | 4 Advanced (G-H) | `urdu.speaking.4.1` | Gives a short speech or presentation in Urdu and responds to questions. |
+| 5 Secondary (I-J) | `urdu.speaking.5.1` | Speaks in a debate or gives a prepared speech in clear, formal Urdu and answers questions on the spot. |
 
 ## A9. Islamic studies (`islamic`)
 
@@ -778,6 +849,7 @@ Evidence from: tutor, lessons and observation only (not typed check-ins).
 | 2 Building (C-D) | `islamic.quran_reading.2.1` | Reads from the Quran with correct letters and basic tajweed, with support. |
 | 3 Extending (E-F) | `islamic.quran_reading.3.1` | Recites fluently with the main tajweed rules. |
 | 4 Advanced (G-H) | `islamic.quran_reading.4.1` | Recites with tajweed independently and can name the rule being applied. |
+| 5 Secondary (I-J) | `islamic.quran_reading.5.1` | Recites longer passages with tajweed fluently and corrects their own mistakes. |
 
 ### Memorisation (surahs and duas) (`islamic.memorisation`)
 
@@ -789,6 +861,7 @@ Evidence from: tutor, lessons and observation only (not typed check-ins).
 | 2 Building (C-D) | `islamic.memorisation.2.1` | Recites more short surahs and the words of salah from memory. |
 | 3 Extending (E-F) | `islamic.memorisation.3.1` | Recites longer selected surahs from memory with understanding of their main meaning. |
 | 4 Advanced (G-H) | `islamic.memorisation.4.1` | Keeps an agreed memorisation plan and revises earlier surahs accurately. |
+| 5 Secondary (I-J) | `islamic.memorisation.5.1` | Memorises longer surahs or passages on a plan and recites them accurately with revision of earlier memorisation. |
 
 ### Understanding the Quran and Hadith (`islamic.quran_meaning`)
 
@@ -800,6 +873,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `islamic.quran_meaning.2.1` | Explains the main message of short surahs and well-known hadith. |
 | 3 Extending (E-F) | `islamic.quran_meaning.3.1` | Explains the meaning and lessons of selected passages and hadith in their own words. |
 | 4 Advanced (G-H) | `islamic.quran_meaning.4.1` | Discusses the context and teachings of selected passages and how they apply to life today. |
+| 5 Secondary (I-J) | `islamic.quran_meaning.5.1` | Explains themes of selected surahs and hadith with their context, and how scholars have understood them. |
 
 ### Beliefs and practices (`islamic.beliefs_practices`)
 
@@ -811,6 +885,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `islamic.beliefs_practices.2.1` | Describes the steps of wudu and salah and the meaning of the main beliefs (iman). |
 | 3 Extending (E-F) | `islamic.beliefs_practices.3.1` | Explains the five pillars, the articles of faith and the purpose of fasting, zakat and Hajj. |
 | 4 Advanced (G-H) | `islamic.beliefs_practices.4.1` | Explains beliefs and practices in more depth, including their wisdom and the rulings of everyday worship. |
+| 5 Secondary (I-J) | `islamic.beliefs_practices.5.1` | Explains the main beliefs and pillars in depth, including their purpose, conditions and common questions about them. |
 
 ### Seerah and Islamic history (`islamic.seerah_history`)
 
@@ -822,6 +897,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `islamic.seerah_history.2.1` | Describes the main events of the Prophet's life in Makkah and Madinah. |
 | 3 Extending (E-F) | `islamic.seerah_history.3.1` | Explains key events and figures of early Islam and what can be learned from them. |
 | 4 Advanced (G-H) | `islamic.seerah_history.4.1` | Explains major periods of Islamic history and contributions of Muslim scholars to science and learning. |
+| 5 Secondary (I-J) | `islamic.seerah_history.5.1` | Explains the key events of the Prophet's life and later Muslim history, including the subcontinent, and what can be learned from them. |
 
 ### Character and conduct (akhlaq and adab) (`islamic.akhlaq`)
 
@@ -833,6 +909,7 @@ Evidence from: check-ins, tutor and observation.
 | 2 Building (C-D) | `islamic.akhlaq.2.1` | Explains the teaching on honesty, respect for parents, sharing and kindness to others with an example. |
 | 3 Extending (E-F) | `islamic.akhlaq.3.1` | Applies teachings on character to a described everyday situation and explains the choice. |
 | 4 Advanced (G-H) | `islamic.akhlaq.4.1` | Discusses how Islamic teachings on justice, rights of others and responsibility apply to real situations. |
+| 5 Secondary (I-J) | `islamic.akhlaq.5.1` | Discusses ethical questions using Islamic teaching on honesty, justice, rights of others and the environment, respecting other views. |
 
 <!-- framework-tables:end -->
 

@@ -4,6 +4,7 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 
 | Date | Decision | Why / notes |
 |---|---|---|
+| 2026-12-21 | Stage 5 Secondary wording (Mastery Framework v1.1) approved as written and put live. | `docs/MASTERY_FRAMEWORK.md`. |
 | 2026-12-21 | Parents can see their children's details but not change them, add children or delete them. The learner's teacher or an admin changes child details (birth date, optional subjects such as Islamic studies); adding and deleting children is admin only. Parents still create and remove their children's logins. | Migration 013. Closes the gap where a parent could delete a child and all their records directly in the database. |
 | 2026-12-21 | Mastery Framework: an observation by a parent or teacher counts toward "Mastered independently", but only alongside at least one independent success in an AI check (approved check-in or tutor session). A stage is secure when every objective in it is at least Nearly secure and at least half are Mastered independently. | Mastery never rests on a single source. `docs/MASTERY_FRAMEWORK.md` sections 5, 6 and 10. |
 | 2026-12-21 | Add Urdu and Islamic studies to the Mastery Framework as subjects. Islamic studies is optional per learner, labelled as faith-specific, and assesses knowledge and skills, never a child's faith or practice. | Keeps Islamic teaching available within the inclusive values approach (blueprint 6). Not yet in check-ins or the tutor. |
