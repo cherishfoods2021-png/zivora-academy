@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { skillKey, statusFor, checkInAttempts, tutorAttempts, progressRows, skillsForAi } from "./mastery-core.js";
+import { skillKey, statusFor, checkInAttempts, tutorAttempts, observationAttempts, progressRows, skillsForAi } from "./mastery-core.js";
 
 const a = (date, result, support = "independent") => ({ date, result, support });
 
@@ -110,4 +110,14 @@ test("skills for the AI carry the framework id when there is one", () => {
   assert.deepEqual(s.known_skills[0], { id: "maths.data.2.1", skill: "Reads bar charts", status: "Practising" });
   assert.deepEqual(s.known_skills[1], { skill: "Division", status: "Practising" });
   assert.deepEqual(s.due_for_recall, ["maths.data.2.1: Reads bar charts", "Division"]);
+});
+
+test("observation records become attempts under their framework objective", () => {
+  const rows = [{ id: "o1", subject: "English", objective_id: "reading.word_reading.1.1", objective: "Reads aloud", observed_on: "2026-12-20", result: "correct", support: "hint" }];
+  const a = observationAttempts(rows);
+  assert.deepEqual(a, [{ subject: "English", objective: "Reads aloud", objective_id: "reading.word_reading.1.1", source: "observation", id: "o1", date: "2026-12-20", result: "correct", support: "hint" }]);
+  const p = progressRows("s1", a);
+  assert.equal(p[0].skill_key, "reading.word_reading.1.1");
+  assert.equal(p[0].status, "Practising");
+  assert.equal(p[0].evidence[0].source, "observation");
 });

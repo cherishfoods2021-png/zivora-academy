@@ -3,6 +3,7 @@
 Newest first. Each entry lists changes people will notice, then technical ones.
 
 ## Unreleased
+- Observation records (migration 015): parents and teachers record what they saw a child do away from the screen (reading aloud, a practical task), against a framework skill with the help given. It counts toward the skill, but never makes mastery on its own.
 - Check-ins: the follow-up after an answer always asks the child a question (a real-model dry run showed it could arrive as just "Thanks!").
 - Consent and retention are live (21 Dec 2026): the owner agreed to the notice on the live site, and export and delete were checked on a made-up family in the live database.
 - Privacy notice and consent (migration 014): parents agree to a plain-words notice before using Zivora (new families on the setup screen, existing parents once before the dashboard); children see a one-line note the first time. Wellbeing alerts at the top of the teacher page and parent dashboard when the AI stopped a session because a child seemed upset; the AI now tells the child to talk to a trusted grown-up and never asks probing questions. Owner-only tools to export or delete a family and to delete records past their retention period (`scripts/family-data.sh`).

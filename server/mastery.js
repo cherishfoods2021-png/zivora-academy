@@ -3,20 +3,23 @@
 // a tutor session ends, and parents and teachers read the result here.
 import express from "express";
 import rateLimit from "express-rate-limit";
-import { checkInAttempts, tutorAttempts, progressRows, STATUSES, STATUS_MEANING } from "./mastery-core.js";
-import { strandsFromProgress, STAGES } from "./mastery-framework.js";
+import { checkInAttempts, tutorAttempts, observationAttempts, progressRows, STATUSES, STATUS_MEANING } from "./mastery-core.js";
+import { strandsFromProgress, STAGES, SUBJECTS, objectives, findObjective } from "./mastery-framework.js";
+import { RESULTS, SUPPORT_LEVELS } from "./assessment-core.js";
 
 const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
 // Rebuilds skill_progress for one learner from all their evidence.
 export async function refreshMastery(adminClient, studentId) {
-  const [c, t] = await Promise.all([
+  const [c, t, o] = await Promise.all([
     adminClient.from("ai_assessments").select("id,subject,status,items,started_at,finished_at").eq("student_id", studentId).eq("status", "approved").limit(500),
-    adminClient.from("tutor_sessions").select("id,subject,evidence,started_at").eq("student_id", studentId).limit(1000)
+    adminClient.from("tutor_sessions").select("id,subject,evidence,started_at").eq("student_id", studentId).limit(1000),
+    adminClient.from("observations").select("id,subject,objective_id,objective,observed_on,result,support").eq("student_id", studentId).limit(1000)
   ]);
   if (c.error) throw c.error;
   if (t.error) throw t.error;
-  const rows = progressRows(studentId, [...checkInAttempts(c.data), ...tutorAttempts(t.data)]);
+  if (o.error) throw o.error;
+  const rows = progressRows(studentId, [...checkInAttempts(c.data), ...tutorAttempts(t.data), ...observationAttempts(o.data)]);
   if (!rows.length) return 0;
   const { error } = await adminClient.from("skill_progress")
     .upsert(rows.map(r => ({ ...r, updated_at: new Date().toISOString() })), { onConflict: "student_id,subject,skill_key" });
@@ -44,7 +47,43 @@ export function masteryRoutes({ requireUser, adminClient }) {
     // Mastery Framework strands, per learner, from the skills tagged with an objective id.
     const strands = (students || []).map(s => ({ student_id: s.id, subjects: strandsFromProgress(data.filter(r => r.student_id === s.id)) }))
       .filter(x => x.subjects.length);
-    res.json({ statuses: STATUSES, meaning: STATUS_MEANING, stages: STAGES, learners: (students || []).map(s => ({ id: s.id, name: s.display_name })), skills: data, strands });
+    const { data: obs } = await req.userDb.from("observations")
+      .select("id,student_id,subject,objective_id,objective,observed_on,result,support,note,recorder_role,created_at")
+      .order("observed_on", { ascending: false }).limit(300);
+    res.json({ statuses: STATUSES, meaning: STATUS_MEANING, stages: STAGES, learners: (students || []).map(s => ({ id: s.id, name: s.display_name })), skills: data, strands, observations: obs || [] });
+  });
+
+  // The framework's objectives, for choosing what an observation is about.
+  router.get("/framework", requireUser, (_req, res) => {
+    res.json({
+      stages: STAGES,
+      subjects: Object.entries(SUBJECTS).map(([key, sub]) => ({ key, name: sub.name })),
+      objectives: objectives().map(o => ({ id: o.id, subject: o.subject, strand: o.strand, stage: o.stage, text: o.text }))
+    });
+  });
+
+  // A parent or the learner's teacher records what they saw (migration 015).
+  // The database checks who may add it and stamps who did; the server checks
+  // the objective and then updates the learner's skills.
+  router.post("/:studentId/observations", requireUser, limit, async (req, res) => {
+    if (!isUuid(req.params.studentId)) return res.status(400).json({ error: "Choose a learner." });
+    const b = req.body || {};
+    const obj = findObjective(typeof b.objective_id === "string" ? b.objective_id.trim() : "");
+    if (!obj) return res.status(400).json({ error: "Choose a skill from the framework." });
+    if (!RESULTS.includes(b.result)) return res.status(400).json({ error: "Choose how it went." });
+    if (!SUPPORT_LEVELS.includes(b.support)) return res.status(400).json({ error: "Choose how much help was given." });
+    if (typeof b.observed_on !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(b.observed_on)) return res.status(400).json({ error: "Choose the date you saw it." });
+    const note = typeof b.note === "string" ? b.note.trim().slice(0, 1000) : "";
+    const { data, error } = await req.userDb.from("observations").insert([{
+      student_id: req.params.studentId, subject: obj.subject, objective_id: obj.id, objective: obj.text,
+      observed_on: b.observed_on, result: b.result, support: b.support, note, recorder_role: "parent"
+    }]).select("id,recorder_role").single();
+    if (error) {
+      if (/future|last year/.test(error.message || "")) return res.status(400).json({ error: error.message });
+      return res.status(403).json({ error: "Only this learner's parent or teacher can record an observation." });
+    }
+    await refreshQuietly(adminClient, req.params.studentId);
+    res.status(201).json({ id: data.id, recorder_role: data.recorder_role });
   });
 
   // A parent or the learner's teacher asks for a recalculation.
