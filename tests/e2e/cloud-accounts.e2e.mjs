@@ -616,7 +616,8 @@ await d1.waitForSelector('[data-pathway="' + pv1.id + '"] [data-lesson]', { time
 const lessonId = await pg("select id from public.lesson_plans where pathway_id='" + pv1.id + "'");
 check("A lesson is planned from the approved pathway's first unit, with three levels of task", (await pg("select unit || '|' || (plan->'independent_tasks'->>'extension') from public.lesson_plans where id='" + lessonId + "'")) === "Halves of small numbers|Half of 30");
 await d1.evaluate(id => { const d = document.querySelector('[data-lesson="' + id + '"]'); d.open = true; const f = d.querySelector("form"); f.querySelector("select").value = "partly_delivered"; const [t, u] = f.querySelectorAll("textarea"); t.value = "Half of 10"; u.value = "Half of 12"; f.querySelector("button").click(); }, lessonId);
-await d1.waitForFunction(id => document.querySelector('[data-lesson="' + id + '"]')?.innerText.includes("Partly taught"), { timeout: 15000 }, lessonId);
+// The form's own options say "Partly taught" too, so wait for the card's summary line, which changes only after the save.
+await d1.waitForFunction(id => document.querySelector('[data-lesson="' + id + '"] > summary')?.textContent.includes("Partly taught"), { timeout: 15000 }, lessonId);
 check("Parent records what was actually taught and what is unfinished", (await pg("select status || '|' || (delivery->>'unfinished') from public.lesson_plans where id='" + lessonId + "'")) === "partly_delivered|Half of 12");
 await d1.screenshot({ path: "/tmp/e2e/14-parent-pathway.png", fullPage: true });
 r = await tApi("/start", kidTok, { subject: "maths" });
