@@ -13,6 +13,7 @@ import { buildTutorInstructions, cleanTutorRequest } from "./tutor.js";
 import { learnerLoginRoutes } from "./learner-logins.js";
 import { assessmentRoutes } from "./assessments.js";
 import { tutorSessionRoutes } from "./tutor-sessions.js";
+import { mailerFromEnv } from "./mailer.js";
 import { masteryRoutes } from "./mastery.js";
 import { planRoutes } from "./plans.js";
 import { providerFromEnv } from "./ai-provider.js";
@@ -27,6 +28,8 @@ export function createApp(env = process.env, deps = {}) {
   const openai = deps.openai ?? (env.OPENAI_API_KEY ? new OpenAI({ apiKey: env.OPENAI_API_KEY, ...(env.OPENAI_BASE_URL ? { baseURL: env.OPENAI_BASE_URL } : {}) }) : null);
   // The AI that runs check-ins. Swappable: see ai-provider.js.
   const assessor = providerFromEnv(env, { aiProvider: deps.aiProvider, openai: deps.openai });
+  const mailer = deps.mailer ?? mailerFromEnv(env);
+  const alerts = { mailer, appUrl: env.ZIVORA_APP_URL || "" };
   const makeClient = deps.createClient ?? createClient;
   const authClient = cloudConfigured
     ? makeClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })
@@ -122,13 +125,13 @@ export function createApp(env = process.env, deps = {}) {
     requireUser, adminClient, ai: assessor,
     timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi",
     autoApprove: env.ZIVORA_AI_AUTO_APPROVE === "true",
-    now: deps.now
+    now: deps.now, alerts
   }));
 
   app.use("/api/tutor-sessions", tutorSessionRoutes({
     requireUser, adminClient, ai: assessor,
     timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi",
-    now: deps.now
+    now: deps.now, alerts
   }));
 
   app.use("/api/mastery", masteryRoutes({ requireUser, adminClient }));

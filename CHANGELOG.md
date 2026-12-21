@@ -3,6 +3,7 @@
 Newest first. Each entry lists changes people will notice, then technical ones.
 
 ## Unreleased
+- Wellbeing alerts by email: when the AI stops a check-in or tutor session because a child seemed upset, the learner's teacher and parents get an email at once (never with the child's words). Off until the email variables are set on Railway (`docs/SETUP.md`); uses ZeptoMail (Zoho) or Resend over HTTPS.
 - Observation records (migration 015): parents and teachers record what they saw a child do away from the screen (reading aloud, a practical task), against a framework skill with the help given. It counts toward the skill, but never makes mastery on its own.
 - Check-ins: the follow-up after an answer always asks the child a question (a real-model dry run showed it could arrive as just "Thanks!").
 - Consent and retention are live (21 Dec 2026): the owner agreed to the notice on the live site, and export and delete were checked on a made-up family in the live database.

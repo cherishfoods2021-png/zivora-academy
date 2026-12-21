@@ -6,7 +6,7 @@ Last checked: 21 December 2026. "Live" means it is merged to `main`, deployed on
 | Part | Status |
 |---|---|
 | Hosting | Live. One Node.js service on Railway (Singapore) serves the pages and the API, and deploys from `main`. |
-| Database and sign-in | Live. Supabase project `zivora-academy-live` (Mumbai, ap-south-1, **free plan**), migrations 001 to 010 applied. |
+| Database and sign-in | Live. Supabase project `zivora-academy-live` (Mumbai, ap-south-1, **free plan**), migrations 001 to 015 applied. |
 | AI provider | Live. OpenAI, called only from the server and swappable through `server/ai-provider.js`. The model is set by `OPENAI_MODEL` on Railway. |
 | Custom domain | Not set up. It is pending at Domain.pk, so the Railway address is used. |
 
@@ -16,12 +16,13 @@ Last checked: 21 December 2026. "Live" means it is merged to `main`, deployed on
 | Parent sign-in, invite-only family setup, cloud saving across devices | Live (V24) | `frontend/cloud.js`, migration 003 |
 | Family separation by Row Level Security | Live and tested | migrations 001 to 010, `database/tests/` |
 | Child details changed only by the learner's teacher or an admin | Live since 21 Dec 2026 (migration 013 applied; live policies checked: insert and delete admin only, update teacher or admin) | `database/migrations/013_child_details_teacher_only.sql`, `server/assessments.js` |
-| Observation records by a parent or teacher | Built and tested (migration 015), not yet live | `database/migrations/015_observations.sql`, `server/mastery.js`, `frontend/mastery-review.js` |
+| Observation records by a parent or teacher | Live since 21 Dec 2026 (migration 015) | `database/migrations/015_observations.sql`, `server/mastery.js`, `frontend/mastery-review.js` |
 | Assessments, mastery and reflections in their own tables | Live (V25) | migration 004, `frontend/records-core.js` |
 | Learner logins and the children's learner space | Live (V26) | migration 005, `/learner.html` |
 | AI check-ins (Mathematics, English reading, Logical reasoning) with teacher approval | Live (V27) | migration 006, `server/assessments.js`, `/teacher.html` |
 | Check-ins that resume from earlier results and follow the assessment guidelines | Live | `server/assessment-core.js` |
 | Learner tutor with memory across sessions (seven subjects) | Live (V28) | migration 008, `server/tutor-sessions.js` |
+| Wellbeing alerts by email to the teacher and parents | Built and tested (browser test with a stand-in email service); off on the live site until an email provider (ZeptoMail or Resend) is set up and its Railway variables are added. Not yet tried with a real provider. | `server/mailer.js`, `docs/DATA_PROTECTION.md` |
 | Mastery labels from evidence, with spaced recall | Live (V29) | migration 009, `server/mastery.js` |
 | AI-drafted learning pathways, lesson plans and weekly reports, approved by a parent or teacher | Live (V30) | migration 010, `server/plans.js` |
 | Check-ins in all seven blueprint areas; Blueprint v1.1 | Live (V31) | `server/assessment-core.js`, `docs/AI_AGENT_BLUEPRINT.md` |
