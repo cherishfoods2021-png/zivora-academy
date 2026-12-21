@@ -1,15 +1,17 @@
-// Zivora Mastery Framework v1.0 (docs/MASTERY_FRAMEWORK.md), as data the
+// Zivora Mastery Framework v1.1 (docs/MASTERY_FRAMEWORK.md), as data the
 // server can use, with no network or database code.
 //
 // Nine subjects: the blueprint's seven assessment areas (4.1) plus Urdu and
 // Islamic studies (added at the owner's request, 21 December 2026). Islamic
 // studies is optional per learner (`optional: true`). Each subject is split into
-// strands. Every strand describes what a learner can do at four stages, and
-// each stage covers two of the check-in levels A-H:
+// strands. Every strand describes what a learner can do at five stages, and
+// each stage covers two of the check-in levels A-J:
 //   Stage 1 Foundation  A-B  (about age 5-7)
 //   Stage 2 Building    C-D  (about age 7-9)
 //   Stage 3 Extending   E-F  (about age 9-11)
 //   Stage 4 Advanced    G-H  (about age 11-13)
+//   Stage 5 Secondary   I-J  (about age 13-15; added in v1.1, owner's
+//                             decision of 21 December 2026)
 // A stage is where the learner's evidence puts them, never a label from age.
 // Each "can do" statement is one objective with a stable id, such as
 // maths.number.2.1 (subject.strand.stage.number). Ids are never reused or
@@ -21,13 +23,14 @@
 // to come from the tutor, a lesson record or a parent or teacher observation,
 // and a report must say which.
 
-export const FRAMEWORK_VERSION = "1.0";
+export const FRAMEWORK_VERSION = "1.1";
 
 export const STAGES = [
   { n: 1, name: "Foundation", levels: "AB", ages: "5-7" },
   { n: 2, name: "Building", levels: "CD", ages: "7-9" },
   { n: 3, name: "Extending", levels: "EF", ages: "9-11" },
-  { n: 4, name: "Advanced", levels: "GH", ages: "11-13" }
+  { n: 4, name: "Advanced", levels: "GH", ages: "11-13" },
+  { n: 5, name: "Secondary", levels: "IJ", ages: "13-15" }
 ];
 
 // Keys of the seven check-in subjects match assessment-core.js SUBJECTS and the
@@ -50,7 +53,9 @@ export const SUBJECTS = {
         ["Reads, writes, orders and rounds numbers to 1,000,000 and works with negative numbers in context.",
          "Uses factors, multiples, prime numbers, square numbers and cube numbers."],
         ["Uses place value with large numbers and decimals to three places, including rounding to a given accuracy.",
-         "Uses powers, roots, order of operations and negative numbers in calculations."]
+         "Uses powers, roots, order of operations and negative numbers in calculations."],
+        ["Uses standard form, the laws of indices and surds in simple cases.",
+         "Rounds to significant figures, estimates answers and gives upper and lower bounds of a measurement."]
       ] },
       { key: "calculation", name: "Calculation", checkin: true, stages: [
         ["Adds and subtracts within 20 using facts and objects or drawings described in words.",
@@ -60,7 +65,9 @@ export const SUBJECTS = {
         ["Multiplies and divides multi-digit numbers using written methods, including remainders.",
          "Chooses a sensible method (mental or written) and checks an answer with the inverse operation."],
         ["Uses all four operations fluently, including long division and decimals.",
-         "Solves multi-step problems and judges whether an answer is reasonable."]
+         "Solves multi-step problems and judges whether an answer is reasonable."],
+        ["Calculates fluently with negative numbers, fractions, decimals and indices without a calculator, and uses a calculator efficiently for harder work.",
+         "Chooses and checks methods for multi-step problems, including reverse percentage and compound changes."]
       ] },
       { key: "fractions", name: "Fractions, decimals and percentages", checkin: true, stages: [
         ["Finds a half and a quarter of a shape or a small amount."],
@@ -69,7 +76,9 @@ export const SUBJECTS = {
         ["Finds equivalent fractions, simplifies, and adds and subtracts fractions with related denominators.",
          "Connects fractions, decimals and percentages and finds simple percentages of amounts."],
         ["Calculates with fractions, decimals and percentages, including percentage increase, decrease, profit and loss.",
-         "Works with ratio and proportion in recipes, maps and sharing problems."]
+         "Works with ratio and proportion in recipes, maps and sharing problems."],
+        ["Solves problems with compound interest, depreciation and reverse percentages.",
+         "Uses direct and inverse proportion, including in rates and graphs."]
       ] },
       { key: "measures", name: "Measurement, money and time", checkin: true, stages: [
         ["Compares lengths, masses and capacities and recognises coins and notes.",
@@ -79,7 +88,9 @@ export const SUBJECTS = {
         ["Converts between units, calculates perimeter and area of rectangles and uses timetables.",
          "Solves money problems with budgets, best value and change."],
         ["Calculates area and volume of common shapes and converts between metric units and scales.",
-         "Solves rate problems such as speed, unit price and time across a day."]
+         "Solves rate problems such as speed, unit price and time across a day."],
+        ["Calculates surface area and volume of prisms, cylinders, cones and spheres, and arc length and sector area.",
+         "Uses compound measures (speed, density, pressure) and converts between them."]
       ] },
       { key: "geometry", name: "Shape, space and position", checkin: true, stages: [
         ["Names and describes common 2D and 3D shapes.",
@@ -89,25 +100,33 @@ export const SUBJECTS = {
         ["Measures and classifies angles and uses properties of triangles and quadrilaterals.",
          "Uses coordinates and describes translations and reflections."],
         ["Uses angle facts (on a line, around a point, in a triangle) to find missing angles.",
-         "Works with circles, nets, scale drawings and coordinates in four quadrants."]
+         "Works with circles, nets, scale drawings and coordinates in four quadrants."],
+        ["Uses Pythagoras' theorem and basic trigonometry in right-angled triangles.",
+         "Uses congruence, similarity, angles in polygons and parallel lines, and simple circle facts to solve and prove."]
       ] },
       { key: "data", name: "Data and statistics", checkin: true, stages: [
         ["Sorts objects and reads a simple tally or pictogram described in words."],
         ["Reads and answers questions from tables, bar charts and pictograms."],
         ["Reads and interprets line graphs and timetables and finds the mean of a small set."],
-        ["Chooses a suitable chart, compares sets with mean, median, mode and range, and uses simple probability."]
+        ["Chooses a suitable chart, compares sets with mean, median, mode and range, and uses simple probability."],
+        ["Plans a statistical enquiry, uses grouped data, scatter graphs and correlation, and explains sampling bias.",
+         "Calculates probabilities of combined events with tree diagrams and sample spaces."]
       ] },
       { key: "algebra", name: "Patterns and algebra", checkin: true, stages: [
         ["Continues and makes simple repeating and counting patterns."],
         ["Finds a missing number in a number sentence and describes a number pattern's rule."],
         ["Describes and continues linear sequences and uses simple formulas in words."],
-        ["Uses letters for unknowns, writes and solves simple equations and finds the nth term of a linear sequence."]
+        ["Uses letters for unknowns, writes and solves simple equations and finds the nth term of a linear sequence."],
+        ["Expands and factorises expressions, rearranges formulas, and solves linear equations, simultaneous equations and simple quadratics.",
+         "Plots and interprets straight-line and simple quadratic graphs, including gradient and intercept."]
       ] },
       { key: "reasoning", name: "Problem solving and mathematical reasoning", checkin: true, stages: [
         ["Explains an answer using objects, pictures or words and tries another way when stuck."],
         ["Picks out the important information in a word problem and says which operation fits and why."],
         ["Solves multi-step problems, checks results and explains a method so someone else could follow it."],
-        ["Reasons about general statements (always, sometimes, never true), spots errors and proves simple claims."]
+        ["Reasons about general statements (always, sometimes, never true), spots errors and proves simple claims."],
+        ["Constructs a short algebraic proof and explains why a statement is true for all cases.",
+         "Models a real problem mathematically, states assumptions and judges the limits of the answer."]
       ] }
     ]
   },
@@ -128,7 +147,9 @@ export const SUBJECTS = {
         ["Reads age-appropriate books fluently and accurately, including unfamiliar words.",
          "Uses punctuation to read aloud with meaning and pace."],
         ["Reads complex texts fluently and adjusts reading for purpose (skim, scan, study).",
-         "Reads aloud to an audience with clear expression."]
+         "Reads aloud to an audience with clear expression."],
+        ["Reads demanding non-fiction and literature independently, using skimming, scanning and close reading as the task needs.",
+         "Reads aloud a prepared text to an audience with fluency, pace and emphasis that bring out its meaning."]
       ] },
       { key: "comprehension", name: "Reading comprehension", checkin: true, stages: [
         ["Answers who, what and where questions about a short passage.",
@@ -136,38 +157,46 @@ export const SUBJECTS = {
         ["Finds information in a passage and answers why and how questions.",
          "Makes simple inferences about characters' feelings from what they say and do."],
         ["Infers meaning and gives evidence from the text, summarises main ideas and tells fact from opinion."],
-        ["Analyses how a writer's choices create effect, compares texts and evaluates an argument."]
+        ["Analyses how a writer's choices create effect, compares texts and evaluates an argument."],
+        ["Analyses language, structure and form across a whole text and supports interpretations with well-chosen quotations.",
+         "Compares writers' viewpoints and methods across texts, and evaluates how convincing an argument is."]
       ] },
       { key: "vocabulary", name: "Vocabulary", checkin: true, stages: [
         ["Uses and understands everyday words and simple describing words."],
         ["Works out the meaning of new words from context and uses synonyms and antonyms."],
         ["Uses prefixes, suffixes and roots to understand words and chooses precise vocabulary."],
-        ["Understands figurative language, shades of meaning and subject-specific vocabulary."]
+        ["Understands figurative language, shades of meaning and subject-specific vocabulary."],
+        ["Uses and explains academic and subject vocabulary, connotation and register precisely."]
       ] },
       { key: "grammar", name: "Grammar and punctuation", checkin: true, stages: [
         ["Writes sentences with a capital letter and full stop and joins ideas with 'and'."],
         ["Uses past and present tense correctly and joins clauses with because, when, if and but.",
          "Uses commas in lists, question marks, exclamation marks and apostrophes for contractions."],
         ["Uses paragraphs, fronted adverbials, relative clauses and speech marks correctly."],
-        ["Uses varied sentence structures, the active and passive voice, and semicolons, colons and dashes."]
+        ["Uses varied sentence structures, the active and passive voice, and semicolons, colons and dashes."],
+        ["Controls complex sentences, paragraph cohesion and punctuation for clarity and effect, and explains the grammatical choices made."]
       ] },
       { key: "spelling", name: "Spelling", checkin: true, stages: [
         ["Spells simple phonetic words and common exception words."],
         ["Spells words with common prefixes, suffixes and spelling patterns."],
         ["Spells most words correctly and uses a dictionary or spelling rule to check."],
-        ["Spells complex and subject-specific words and proofreads their own writing."]
+        ["Spells complex and subject-specific words and proofreads their own writing."],
+        ["Spells accurately in extended writing, including technical vocabulary, and edits and proofreads without prompting."]
       ] },
       { key: "writing", name: "Writing composition", checkin: true, stages: [
         ["Writes a few sentences that make sense, in order."],
         ["Writes a short story or account with a beginning, middle and end and some interesting words."],
         ["Plans, drafts and edits writing for a purpose and reader (story, letter, report, instructions)."],
-        ["Writes in a range of forms with a controlled structure, style suited to the audience, and a developed argument."]
+        ["Writes in a range of forms with a controlled structure, style suited to the audience, and a developed argument."],
+        ["Writes an organised essay or argument with a clear thesis, evidence, counter-argument and conclusion.",
+         "Adapts tone, structure and style for different audiences and purposes, such as reports, speeches and narratives."]
       ] },
       { key: "speaking", name: "Speaking and listening", checkin: false, stages: [
         ["Listens to and follows simple instructions and speaks in full sentences."],
         ["Retells and explains ideas clearly and asks relevant questions."],
         ["Gives a short talk, takes part in a discussion and builds on what others say."],
-        ["Presents and debates a point of view with reasons and responds to challenge respectfully."]
+        ["Presents and debates a point of view with reasons and responds to challenge respectfully."],
+        ["Gives a structured presentation, takes part in formal discussion or debate, and responds to questions with evidence."]
       ] }
     ]
   },
@@ -184,31 +213,41 @@ export const SUBJECTS = {
         ["Observes closely, asks simple questions and describes what they notice."],
         ["Suggests how to find something out, makes a simple prediction and says what happened."],
         ["Plans a fair test (changing one thing), records results in a table and draws a conclusion."],
-        ["Identifies variables, explains how to make results reliable and evaluates evidence and its limits."]
+        ["Identifies variables, explains how to make results reliable and evaluates evidence and its limits."],
+        ["Plans a fair investigation with a hypothesis, controls variables and chooses suitable equipment and sample size.",
+         "Analyses results with tables and graphs, identifies anomalies and errors, and evaluates conclusions and improvements."]
       ] },
       { key: "living", name: "Living things and the human body", checkin: true, stages: [
         ["Names parts of the body, common animals and plants and says what living things need."],
         ["Describes life cycles, food chains, healthy eating and how plants grow."],
         ["Classifies living things and explains the digestive, circulatory and skeletal systems at a simple level."],
-        ["Explains cells, adaptation, inheritance, ecosystems and the effects of lifestyle on health."]
+        ["Explains cells, adaptation, inheritance, ecosystems and the effects of lifestyle on health."],
+        ["Explains cell structure and transport, the main body systems, genetics and variation at a simple level.",
+         "Explains photosynthesis, respiration, food chains and webs, and how disease spreads and is prevented."]
       ] },
       { key: "materials", name: "Materials and matter", checkin: true, stages: [
         ["Names everyday materials and describes how they feel and look."],
         ["Compares materials by property (hard, waterproof, magnetic) and links properties to uses."],
         ["Explains solids, liquids and gases, changes of state, dissolving and separating mixtures."],
-        ["Explains particles, reversible and irreversible changes, and simple chemical reactions."]
+        ["Explains particles, reversible and irreversible changes, and simple chemical reactions."],
+        ["Uses atomic structure, the periodic table and simple formulas to explain the properties of elements and compounds.",
+         "Writes word and simple symbol equations for reactions, including acids, bases and rates of reaction."]
       ] },
       { key: "physical", name: "Forces, energy, light, sound and electricity", checkin: true, stages: [
         ["Describes pushes and pulls, light and dark, and loud and quiet sounds."],
         ["Explains magnets, friction, shadows, and how sounds are made by vibrations."],
         ["Explains gravity and air resistance, how we see, and builds and explains simple circuits in words."],
-        ["Explains balanced and unbalanced forces, energy transfer, reflection and refraction, and current and voltage."]
+        ["Explains balanced and unbalanced forces, energy transfer, reflection and refraction, and current and voltage."],
+        ["Calculates speed, acceleration, force, work, power and energy using formulas with correct units.",
+         "Explains waves, simple circuits (series and parallel, Ohm's law) and magnetism, with calculations where appropriate."]
       ] },
       { key: "earth", name: "Earth, space and environment", checkin: true, stages: [
         ["Notices weather, seasons and day and night."],
         ["Describes rocks and soils, the water cycle and caring for the local environment."],
         ["Explains the Earth, Sun and Moon system, day and night, and seasons."],
-        ["Explains the solar system, climate and weather patterns, and human impact on the environment."]
+        ["Explains the solar system, climate and weather patterns, and human impact on the environment."],
+        ["Explains the structure of the Earth, the rock and carbon cycles, and the causes and effects of climate change.",
+         "Evaluates ways of using resources and energy sustainably, including in Pakistan."]
       ] }
     ]
   },
@@ -224,31 +263,37 @@ export const SUBJECTS = {
         ["Continues a repeating pattern of shapes, colours or numbers described in words."],
         ["Finds the rule in a growing number or letter sequence and the missing term."],
         ["Solves sequences with two-step or changing rules and explains the rule."],
-        ["Generalises a pattern into a rule that works for any position and tests it."]
+        ["Generalises a pattern into a rule that works for any position and tests it."],
+        ["Finds and proves general rules for linear, quadratic and recursive patterns, and explains why the rule holds."]
       ] },
       { key: "classification", name: "Classification and comparison", checkin: true, stages: [
         ["Sorts things by one property and finds the odd one out with a reason."],
         ["Sorts by two rules at once and explains analogies (cat is to kitten as dog is to ...)."],
         ["Uses Venn and Carroll diagrams in words and explains more abstract analogies."],
-        ["Builds classification systems and compares several ways of grouping the same set."]
+        ["Builds classification systems and compares several ways of grouping the same set."],
+        ["Uses sets, Venn diagrams and decision trees to organise complex information and justifies the criteria chosen."]
       ] },
       { key: "deduction", name: "Deductive reasoning", checkin: true, stages: [
         ["Follows a simple if-then clue to find an answer."],
         ["Solves logic puzzles with two or three clues and explains each step."],
         ["Solves grid-style puzzles, spots what must, might or cannot be true, and eliminates options."],
-        ["Builds chains of reasoning, spots flawed arguments and justifies a conclusion."]
+        ["Builds chains of reasoning, spots flawed arguments and justifies a conclusion."],
+        ["Identifies premises, conclusions, hidden assumptions and common fallacies in an argument.",
+         "Uses simple formal logic (if-then, and, or, not) to test whether a conclusion follows."]
       ] },
       { key: "spatial", name: "Spatial reasoning", checkin: true, stages: [
         ["Follows and gives simple directions and describes positions."],
         ["Follows step-by-step movement on a grid described in words and imagines simple turns."],
         ["Visualises rotations, reflections and folding, and plans routes."],
-        ["Visualises 3D shapes from descriptions and solves multi-step spatial problems."]
+        ["Visualises 3D shapes from descriptions and solves multi-step spatial problems."],
+        ["Solves problems involving rotations, cross-sections, plans and elevations of 3D shapes, and mental transformations."]
       ] },
       { key: "strategy", name: "Problem-solving strategies", checkin: true, stages: [
         ["Tries a strategy, notices when it is not working and tries another."],
         ["Uses a systematic method such as listing, a table or working backwards."],
         ["Breaks a problem into parts, chooses a strategy and checks the answer makes sense."],
-        ["Compares strategies, explains which is more efficient, and generalises the solution."]
+        ["Compares strategies, explains which is more efficient, and generalises the solution."],
+        ["Tackles unfamiliar, open problems by choosing and adapting strategies, and explains why the solution is complete and correct."]
       ] }
     ]
   },
@@ -265,37 +310,46 @@ export const SUBJECTS = {
         ["Puts the steps of an everyday task in the right order."],
         ["Writes clear step-by-step instructions that someone else can follow exactly."],
         ["Designs an algorithm for a problem and improves it to use fewer steps."],
-        ["Compares algorithms for efficiency and breaks a problem into reusable parts (decomposition)."]
+        ["Compares algorithms for efficiency and breaks a problem into reusable parts (decomposition)."],
+        ["Describes and traces standard algorithms (searching, sorting) and compares their efficiency in simple terms.",
+         "Designs algorithms with flowcharts or pseudocode for problems with several parts."]
       ] },
       { key: "programming", name: "Programming concepts", checkin: true, stages: [
         ["Predicts what a short sequence of commands will do (for example moving a robot)."],
         ["Uses and explains repeat loops and simple if-then choices."],
         ["Uses variables, conditions and loops together in a Scratch-style or block program described in words."],
-        ["Reads and writes short text-based programs with variables, conditions, loops and functions."]
+        ["Reads and writes short text-based programs with variables, conditions, loops and functions."],
+        ["Writes programs in a text language using lists, functions with parameters and input validation.",
+         "Reads unfamiliar code and explains what it does and why."]
       ] },
       { key: "debugging", name: "Debugging", checkin: true, stages: [
         ["Spots a step in the wrong place in a short set of instructions."],
         ["Finds and fixes one bug in a short program and explains what was wrong."],
         ["Tests a program, finds bugs systematically and explains the fix."],
-        ["Debugs logic errors, uses test cases and explains why the fix works."]
+        ["Debugs logic errors, uses test cases and explains why the fix works."],
+        ["Tests programs systematically with normal, boundary and wrong inputs, and fixes syntax, runtime and logic errors."]
       ] },
       { key: "digital_literacy", name: "Digital literacy and data", checkin: true, stages: [
         ["Names common devices and what they are used for."],
         ["Saves, finds and organises work and searches with simple keywords."],
         ["Judges whether online information is reliable and understands how data is collected and used."],
-        ["Understands how the internet, search engines and AI tools work at a simple level and uses them critically."]
+        ["Understands how the internet, search engines and AI tools work at a simple level and uses them critically."],
+        ["Explains how data is stored and sent (binary, networks, encryption basics) and evaluates sources and AI output for accuracy and bias.",
+         "Uses spreadsheets or simple databases to organise, analyse and present data."]
       ] },
       { key: "online_safety", name: "Online safety and responsible use", checkin: true, stages: [
         ["Knows to tell a trusted adult if something online is upsetting or strange."],
         ["Keeps personal information private and understands why passwords matter."],
         ["Recognises scams, unkind behaviour and strangers online and knows what to do."],
-        ["Manages their digital footprint, screen time and respectful behaviour, and uses AI honestly."]
+        ["Manages their digital footprint, screen time and respectful behaviour, and uses AI honestly."],
+        ["Explains privacy, data protection, scams and misinformation, and acts safely and ethically online, including with AI tools."]
       ] },
       { key: "making", name: "Creating digital projects", checkin: false, stages: [
         ["Makes a simple drawing, animation or story with a guided digital tool."],
         ["Plans and builds a short animation or game with a block-based tool."],
         ["Designs, builds, tests and improves a project for an audience."],
-        ["Builds a multi-part project, documents it and explains the design choices."]
+        ["Builds a multi-part project, documents it and explains the design choices."],
+        ["Plans, builds, tests and evaluates a project for a real user, iterating on feedback."]
       ] }
     ]
   },
@@ -312,31 +366,36 @@ export const SUBJECTS = {
         ["Suggests two or three ideas for a simple prompt (uses for a cup)."],
         ["Suggests several ideas, including some that are unusual, and builds on one idea."],
         ["Generates many varied ideas, combines ideas and explains which is most promising."],
-        ["Generates and evaluates ideas against criteria and develops the strongest one in depth."]
+        ["Generates and evaluates ideas against criteria and develops the strongest one in depth."],
+        ["Uses deliberate creative methods (such as constraints, analogy or combining ideas) to generate original ideas, and justifies the chosen one."]
       ] },
       { key: "storytelling", name: "Storytelling and expression", checkin: true, stages: [
         ["Tells or continues a simple story with a character and an event."],
         ["Creates a story with a problem and a solution and describes a setting."],
         ["Creates stories with developed characters, a twist or a different point of view."],
-        ["Shapes a story or piece for a chosen effect, theme or audience."]
+        ["Shapes a story or piece for a chosen effect, theme or audience."],
+        ["Creates a sustained piece (story, script or performance) with a clear structure, voice and intended effect on the audience."]
       ] },
       { key: "design", name: "Design and making", checkin: false, stages: [
         ["Makes something from simple materials and says what it is for."],
         ["Plans a design for a purpose and explains the materials chosen."],
         ["Designs, makes, tests and improves something to solve a real problem."],
-        ["Designs to a brief with constraints, prototypes and evaluates against the brief."]
+        ["Designs to a brief with constraints, prototypes and evaluates against the brief."],
+        ["Works through a full design cycle for a real need: research, specification, prototype, testing and refinement."]
       ] },
       { key: "flexible_thinking", name: "Flexible problem solving", checkin: true, stages: [
         ["Finds another way to do something when the first way does not work."],
         ["Changes part of an idea to make it better and explains why."],
         ["Looks at a problem from someone else's point of view to find a new solution."],
-        ["Questions assumptions in a problem and suggests original, workable solutions."]
+        ["Questions assumptions in a problem and suggests original, workable solutions."],
+        ["Reframes a problem from several viewpoints and combines ideas from different subjects into a workable solution."]
       ] },
       { key: "reflection", name: "Reflecting and improving", checkin: true, stages: [
         ["Says what they like about their own work."],
         ["Says one thing that went well and one thing to change."],
         ["Uses feedback to improve a piece of work and explains the change."],
-        ["Critiques their own and others' work constructively against agreed criteria."]
+        ["Critiques their own and others' work constructively against agreed criteria."],
+        ["Evaluates their own creative process and outcome in depth, using feedback to set specific next steps."]
       ] }
     ]
   },
@@ -353,37 +412,45 @@ export const SUBJECTS = {
         ["Recognises rupee coins and notes and knows that things cost money."],
         ["Works out costs and change and chooses what to buy within an amount."],
         ["Makes a simple budget, compares value for money and understands saving."],
-        ["Plans a budget with income and spending, understands profit, loss and simple interest, and spots unfair deals."]
+        ["Plans a budget with income and spending, understands profit, loss and simple interest, and spots unfair deals."],
+        ["Compares savings, borrowing and payment options, including interest and hidden costs, and plans for a goal over months.",
+         "Explains how small businesses work (costs, pricing, profit) and how to avoid fraud and scams."]
       ] },
       { key: "time_planning", name: "Time and planning", checkin: true, stages: [
         ["Knows the order of the daily routine and what comes next."],
         ["Plans a short task with steps and estimates how long it takes."],
         ["Plans a day or a project with priorities, timings and a checklist."],
-        ["Manages longer projects with deadlines, adjusts a plan when things change and reviews it."]
+        ["Manages longer projects with deadlines, adjusts a plan when things change and reviews it."],
+        ["Plans study and commitments across weeks, prioritises when demands clash, and keeps to the plan or adapts it with reasons."]
       ] },
       { key: "communication", name: "Communication and collaboration", checkin: true, stages: [
         ["Takes turns, shares and says how they feel."],
         ["Listens to others, explains their view and helps solve a small disagreement fairly."],
         ["Works in a team with a role, gives and takes feedback kindly and resolves conflict."],
-        ["Leads or contributes to a group task, negotiates and communicates clearly in writing and speech."]
+        ["Leads or contributes to a group task, negotiates and communicates clearly in writing and speech."],
+        ["Communicates formally and informally as the situation needs (emails, interviews, meetings) and resolves disagreements constructively."]
       ] },
       { key: "health_safety", name: "Health, safety and wellbeing", checkin: true, stages: [
         ["Knows basic hygiene, healthy food and how to stay safe at home and on the road."],
         ["Makes healthy choices and knows what to do in a simple emergency."],
         ["Understands balanced diet, sleep and exercise and recognises and manages feelings."],
-        ["Makes informed choices about health and safety and knows where to find help."]
+        ["Makes informed choices about health and safety and knows where to find help."],
+        ["Explains how sleep, diet, exercise and screen use affect health and learning, and handles risk and peer pressure with clear strategies.",
+         "Knows basic first aid and how to get help in an emergency."]
       ] },
       { key: "self_management", name: "Self-management and responsibility", checkin: false, stages: [
         ["Looks after their own belongings and finishes small jobs with reminders."],
         ["Keeps to a routine and does agreed jobs with few reminders."],
         ["Sets a personal goal, tracks it and takes responsibility for mistakes."],
-        ["Manages their own learning and responsibilities and reflects on how to improve."]
+        ["Manages their own learning and responsibilities and reflects on how to improve."],
+        ["Sets their own learning goals, tracks progress, seeks help when needed and takes responsibility for agreed tasks without reminders."]
       ] },
       { key: "decisions", name: "Everyday decisions and problem solving", checkin: true, stages: [
         ["Makes a simple choice between two options and says why."],
         ["Thinks about what might happen before choosing and asks for help when needed."],
         ["Weighs pros and cons of options in an everyday situation and explains the choice."],
-        ["Makes reasoned decisions considering others, risks and longer-term effects."]
+        ["Makes reasoned decisions considering others, risks and longer-term effects."],
+        ["Weighs options using evidence, values and consequences for themselves and others, and explains the decision made."]
       ] }
     ]
   },
@@ -400,37 +467,43 @@ export const SUBJECTS = {
          "Reads simple joined words aloud."],
         ["Reads joined words and short sentences aloud with growing fluency."],
         ["Reads age-appropriate stories and passages aloud fluently, including unfamiliar words."],
-        ["Reads poetry and longer prose aloud with expression and correct pronunciation."]
+        ["Reads poetry and longer prose aloud with expression and correct pronunciation."],
+        ["Reads classical and modern prose and poetry aloud fluently, with correct pronunciation, pauses and expression."]
       ] },
       { key: "comprehension", name: "Reading comprehension", checkin: true, stages: [
         ["Answers simple who, what and where questions about a very short Urdu passage."],
         ["Finds information in a short story or passage and retells it in their own words."],
         ["Infers meaning, explains a character's feelings and summarises the main idea of a passage."],
-        ["Explains the message of a story, essay or poem and how the writer expresses it."]
+        ["Explains the message of a story, essay or poem and how the writer expresses it."],
+        ["Analyses themes, style and literary devices (tashbeeh, isti'ara) in prose and poetry, and explains a verse in their own words (tashreeh)."]
       ] },
       { key: "vocabulary", name: "Vocabulary and expressions", checkin: true, stages: [
         ["Knows everyday Urdu words for family, home, school, food, colours and numbers."],
         ["Uses synonyms and opposites (mutaradif, mutazad) and common describing words."],
         ["Understands and uses common muhawaray and proverbs in context."],
-        ["Chooses precise, formal or literary vocabulary to suit the purpose."]
+        ["Chooses precise, formal or literary vocabulary to suit the purpose."],
+        ["Uses idioms (muhawaray), proverbs (zarb-ul-amsaal) and formal vocabulary accurately in their own writing."]
       ] },
       { key: "grammar", name: "Grammar (qawaid)", checkin: true, stages: [
         ["Uses singular and plural and masculine and feminine forms in simple sentences."],
         ["Identifies ism, fail and harf and uses past, present and future tense correctly."],
         ["Uses sifat, zameer and correct word order, and punctuates sentences properly."],
-        ["Uses complex sentences, active and passive forms, and corrects grammatical errors."]
+        ["Uses complex sentences, active and passive forms, and corrects grammatical errors."],
+        ["Analyses sentences (tarkeeb), uses all tenses and sentence types correctly, and corrects errors in others' writing."]
       ] },
       { key: "writing", name: "Writing", checkin: true, stages: [
         ["Writes letters and simple joined words correctly."],
         ["Writes simple sentences and a few lines about a picture or a familiar topic."],
         ["Writes a paragraph, a short story, an application or a letter with correct spelling."],
-        ["Writes an essay (mazmoon), a formal letter or a summary with a clear structure and suitable style."]
+        ["Writes an essay (mazmoon), a formal letter or a summary with a clear structure and suitable style."],
+        ["Writes a well-organised essay, application, letter, dialogue or story summary in a suitable style, with few errors."]
       ] },
       { key: "speaking", name: "Speaking and listening", checkin: false, stages: [
         ["Understands simple spoken Urdu instructions and answers in short sentences."],
         ["Speaks about familiar topics and retells a story in Urdu."],
         ["Takes part in conversation and discussion and recites a poem with understanding."],
-        ["Gives a short speech or presentation in Urdu and responds to questions."]
+        ["Gives a short speech or presentation in Urdu and responds to questions."],
+        ["Speaks in a debate or gives a prepared speech in clear, formal Urdu and answers questions on the spot."]
       ] }
     ]
   },
@@ -449,37 +522,43 @@ export const SUBJECTS = {
         ["Recognises the Arabic letters and short vowels and reads simple words from the Qaida."],
         ["Reads from the Quran with correct letters and basic tajweed, with support."],
         ["Recites fluently with the main tajweed rules."],
-        ["Recites with tajweed independently and can name the rule being applied."]
+        ["Recites with tajweed independently and can name the rule being applied."],
+        ["Recites longer passages with tajweed fluently and corrects their own mistakes."]
       ] },
       { key: "memorisation", name: "Memorisation (surahs and duas)", checkin: false, stages: [
         ["Recites short surahs and everyday duas from memory."],
         ["Recites more short surahs and the words of salah from memory."],
         ["Recites longer selected surahs from memory with understanding of their main meaning."],
-        ["Keeps an agreed memorisation plan and revises earlier surahs accurately."]
+        ["Keeps an agreed memorisation plan and revises earlier surahs accurately."],
+        ["Memorises longer surahs or passages on a plan and recites them accurately with revision of earlier memorisation."]
       ] },
       { key: "quran_meaning", name: "Understanding the Quran and Hadith", checkin: true, stages: [
         ["Tells in simple words what a familiar short surah or saying is about."],
         ["Explains the main message of short surahs and well-known hadith."],
         ["Explains the meaning and lessons of selected passages and hadith in their own words."],
-        ["Discusses the context and teachings of selected passages and how they apply to life today."]
+        ["Discusses the context and teachings of selected passages and how they apply to life today."],
+        ["Explains themes of selected surahs and hadith with their context, and how scholars have understood them."]
       ] },
       { key: "beliefs_practices", name: "Beliefs and practices", checkin: true, stages: [
         ["Names the five pillars of Islam and knows what wudu and salah are."],
         ["Describes the steps of wudu and salah and the meaning of the main beliefs (iman)."],
         ["Explains the five pillars, the articles of faith and the purpose of fasting, zakat and Hajj."],
-        ["Explains beliefs and practices in more depth, including their wisdom and the rulings of everyday worship."]
+        ["Explains beliefs and practices in more depth, including their wisdom and the rulings of everyday worship."],
+        ["Explains the main beliefs and pillars in depth, including their purpose, conditions and common questions about them."]
       ] },
       { key: "seerah_history", name: "Seerah and Islamic history", checkin: true, stages: [
         ["Retells simple stories of the Prophet Muhammad (peace be upon him) and other prophets."],
         ["Describes the main events of the Prophet's life in Makkah and Madinah."],
         ["Explains key events and figures of early Islam and what can be learned from them."],
-        ["Explains major periods of Islamic history and contributions of Muslim scholars to science and learning."]
+        ["Explains major periods of Islamic history and contributions of Muslim scholars to science and learning."],
+        ["Explains the key events of the Prophet's life and later Muslim history, including the subcontinent, and what can be learned from them."]
       ] },
       { key: "akhlaq", name: "Character and conduct (akhlaq and adab)", checkin: true, stages: [
         ["Says what kindness, honesty and good manners look like in a simple story."],
         ["Explains the teaching on honesty, respect for parents, sharing and kindness to others with an example."],
         ["Applies teachings on character to a described everyday situation and explains the choice."],
-        ["Discusses how Islamic teachings on justice, rights of others and responsibility apply to real situations."]
+        ["Discusses how Islamic teachings on justice, rights of others and responsibility apply to real situations."],
+        ["Discusses ethical questions using Islamic teaching on honesty, justice, rights of others and the environment, respecting other views."]
       ] }
     ]
   }
@@ -490,7 +569,7 @@ export const STATUSES = ["Not assessed", "Introduced", "Practising", "Nearly sec
 const rank = s => Math.max(0, STATUSES.indexOf(s));
 
 export const stageForLevel = level => {
-  const i = "ABCDEFGH".indexOf(String(level || "").toUpperCase());
+  const i = "ABCDEFGHIJ".indexOf(String(level || "").toUpperCase());
   return i < 0 ? null : Math.floor(i / 2) + 1;
 };
 
