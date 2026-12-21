@@ -14,7 +14,7 @@ import rateLimit from "express-rate-limit";
 import {
   SUBJECTS, LIMITS, MARKS, LEVELS, isMark, ageFrom, startLevel, nextStep, outcomes, summarise, levelLabel,
   TURN_SCHEMA, FIRST_SCHEMA, REPORT_SCHEMA, assessorInstructions, turnInput, firstInput,
-  reportInstructions, reportInput, recordFor, cleanAnswer, localDay, priorContext, RESULTS, SUPPORT_LEVELS, OPTIONAL_SUBJECTS, offered
+  reportInstructions, reportInput, recordFor, cleanAnswer, localDay, priorContext, RESULTS, SUPPORT_LEVELS, OPTIONAL_SUBJECTS, offered, probeText
 } from "./assessment-core.js";
 
 // A framework objective id from the AI is kept only if it is real and in this subject.
@@ -252,11 +252,12 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       }
 
       // One probe per question; after that the AI must mark it.
-      if (turn.action === "probe" && !current.probe && reply) {
-        current.probe = reply;
-        const saved = await saveSession(row, { items, ai_calls: calls, usage, transcript: [...transcript, { role: "assistant", text: reply }] });
+      if (turn.action === "probe" && !current.probe) {
+        const probe = clip(probeText(reply, turn.next_question), 800);
+        current.probe = probe;
+        const saved = await saveSession(row, { items, ai_calls: calls, usage, transcript: [...transcript, { role: "assistant", text: probe }] });
         if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
-        return res.json({ reply: "", question: reply, done: false });
+        return res.json({ reply: "", question: probe, done: false });
       }
 
       current.mark = isMark(turn.mark) ? turn.mark : "not_yet";

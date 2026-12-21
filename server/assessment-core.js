@@ -63,6 +63,17 @@ export const OPTIONAL_SUBJECTS = ["Islamic studies"];
 export const offered = (subjectName, student) => !OPTIONAL_SUBJECTS.includes(subjectName) || (student?.optional_subjects || []).includes(subjectName);
 
 export const isMark = m => MARKS.includes(m);
+
+// What the child sees after action "probe". The model sometimes puts a short
+// thank-you in reply_to_child and the actual question in next_question (seen
+// in the first real-model dry run), which left the child with "Thanks!" and
+// nothing to answer. Always end with a question.
+export function probeText(reply, nextQuestion) {
+  const r = String(reply || "").trim(), q = String(nextQuestion || "").trim();
+  if (r.includes("?")) return r;
+  if (q.includes("?")) return r ? `${r} ${q}` : q;
+  return r ? `${r} How did you work that out?` : "How did you work that out?";
+}
 // Zivora's assessment guidelines: what was the outcome, and how much help was there.
 export const RESULTS = ["correct", "partially_correct", "incorrect", "not_attempted"];
 export const SUPPORT_LEVELS = ["independent", "prompt", "hint", "explanation", "not_yet_able"];
@@ -281,6 +292,8 @@ How you mark (for the parent, never shown to the child):
 - "not_yet" = wrong, "I don't know", or no real attempt.
 - Before marking you may use action "probe" ONCE per question: either ask "How did
   you work that out?" (to tell understanding from guessing) or give one small hint.
+  Put the whole probe, ending with its question, in reply_to_child (for example
+  "Nice! How did you work that out?") and leave next_question empty.
   If you are told the question has already been probed, you must mark it now.
 - Also give result (correct, partially_correct, incorrect, not_attempted) and
   support: independent; prompt (after "how did you work that out?" or a

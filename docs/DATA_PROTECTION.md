@@ -1,6 +1,6 @@
 # Children's data: consent, retention and deletion
 
-**Status: approved by the owner on 21 Dec 2026; built in migration 014 and tested locally; not yet live.** It counts as done only once 014 is live, the consent screen is checked there, and the export and delete steps have been run on a made-up test family in the live database (`docs/CURRENT_STATUS.md`). This is a practical plan, not legal advice. Zivora accepts families in Pakistan only for now; before taking UK families, have it checked against the UK GDPR and the Children's Code.
+**Status: approved by the owner on 21 Dec 2026 and live** (migration 014). Checked on the live setup: the owner agreed to the notice on the live site, and export and delete were run on a made-up test family in the live database. This is a practical plan, not legal advice. Zivora accepts families in Pakistan only for now; before taking UK families, have it checked against the UK GDPR and the Children's Code.
 
 ## 1. What Zivora keeps
 | Data | Where | Who can see it |

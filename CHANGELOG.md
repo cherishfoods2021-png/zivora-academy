@@ -3,6 +3,8 @@
 Newest first. Each entry lists changes people will notice, then technical ones.
 
 ## Unreleased
+- Check-ins: the follow-up after an answer always asks the child a question (a real-model dry run showed it could arrive as just "Thanks!").
+- Consent and retention are live (21 Dec 2026): the owner agreed to the notice on the live site, and export and delete were checked on a made-up family in the live database.
 - Privacy notice and consent (migration 014): parents agree to a plain-words notice before using Zivora (new families on the setup screen, existing parents once before the dashboard); children see a one-line note the first time. Wellbeing alerts at the top of the teacher page and parent dashboard when the AI stopped a session because a child seemed upset; the AI now tells the child to talk to a trusted grown-up and never asks probing questions. Owner-only tools to export or delete a family and to delete records past their retention period (`scripts/family-data.sh`).
 - The audit log (012) and the child-details lock (013) are live on the live database (21 Dec 2026) and checked there.
 - Child details are now set by the learner's teacher or an admin, not parents (migration 013). The birth date and Islamic studies controls show only to the learner's teacher; parents can no longer add or delete children.
