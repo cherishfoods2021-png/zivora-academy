@@ -3,6 +3,7 @@
 Newest first. Each entry lists changes people will notice, then technical ones.
 
 ## Unreleased
+- Mastery Framework v1.1: Stage 5 Secondary (about age 13-15) added to every strand of all nine subjects (76 new objectives; earlier ids unchanged), with check-in levels I and J (migration 016 widens the database's level check). Learners aged 14 start check-ins at I, 15 and over at J; a learner working at Stage 4 can be offered Stage 5 questions, so Mayeda can move up when ready.
 - Observation records (migration 015): parents and teachers record what they saw a child do away from the screen (reading aloud, a practical task), against a framework skill with the help given. It counts toward the skill, but never makes mastery on its own.
 - Check-ins: the follow-up after an answer always asks the child a question (a real-model dry run showed it could arrive as just "Thanks!").
 - Consent and retention are live (21 Dec 2026): the owner agreed to the notice on the live site, and export and delete were checked on a made-up family in the live database.

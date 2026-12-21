@@ -12,7 +12,9 @@ test("starting level follows age, a little below the age band", () => {
   assert.equal(startLevel(9), "D");
   assert.equal(startLevel(12), "G");
   assert.equal(startLevel(4), "A");
-  assert.equal(startLevel(18), "H");
+  assert.equal(startLevel(13), "H");
+  assert.equal(startLevel(14), "I");
+  assert.equal(startLevel(18), "J");
   assert.equal(startLevel(null), "C");
 });
 

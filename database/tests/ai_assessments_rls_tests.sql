@@ -46,3 +46,10 @@ rollback;
 -- Removing a learner removes their check-ins; removing a check-in keeps the record.
 delete from ai_assessments where id='ad000000-0000-0000-0000-0000000000a1';
 select zt('Deleting a check-in keeps the approved assessment record', (select ai_assessment_id from assessment_records where id='e0000000-0000-0000-0000-0000000000d1') is null);
+
+-- 016: levels I and J (Stage 5 Secondary) can be stored; anything past J cannot.
+begin; set local role service_role;
+insert into ai_assessments(student_id,subject,start_level,current_level) values ('5b100000-0000-0000-0000-000000000001','English','I','J');
+select zt('The server can store check-in levels I and J (Stage 5)', (select count(*) from ai_assessments where start_level='I' and current_level='J')=1);
+rollback;
+select zt_blocked('A level past J is refused', $q$insert into ai_assessments(student_id,subject,start_level,current_level) values ('5b100000-0000-0000-0000-000000000001','Science','K','K')$q$);

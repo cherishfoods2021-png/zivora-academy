@@ -7,7 +7,7 @@ import { render } from "../scripts/framework-doc.mjs";
 
 test("framework data is well formed", () => {
   assert.deepEqual(validate(), []);
-  assert.equal(STAGES.length, 4);
+  assert.equal(STAGES.length, 5);
 });
 
 test("nine subjects, matching check-in keys and names; Islamic studies optional", () => {
@@ -27,7 +27,7 @@ test("objective ids are stable and findable", () => {
 });
 
 test("levels map to stages", () => {
-  assert.deepEqual(["A", "B", "C", "D", "E", "F", "G", "H"].map(stageForLevel), [1, 1, 2, 2, 3, 3, 4, 4]);
+  assert.deepEqual(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"].map(stageForLevel), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
   assert.equal(stageForLevel("Z"), null);
 });
 
@@ -87,4 +87,17 @@ test("strand roll-up", () => {
 test("docs/MASTERY_FRAMEWORK.md matches the data", () => {
   const doc = readFileSync(new URL("../docs/MASTERY_FRAMEWORK.md", import.meta.url), "utf8");
   assert.equal(render(doc), doc, "run: node scripts/framework-doc.mjs");
+});
+
+test("v1.1: Stage 5 Secondary (levels I-J) is appended without changing earlier ids", () => {
+  assert.equal(STAGES[4].name, "Secondary");
+  assert.equal(STAGES[4].levels, "IJ");
+  for (const s of Object.values(SUBJECTS)) for (const st of s.strands) assert.equal(st.stages.length, 5, st.key);
+  assert.equal(findObjective("maths.algebra.5.1").stage, 5);
+  assert.equal(findObjective("maths.fractions.3.2").stage, 3);
+  const g = frameworkForAi("maths", "G");
+  assert.ok(g.strands.some(s => s.objectives.some(o => o.id.endsWith(".5.1"))), "a learner at Stage 4 can be offered Stage 5 work");
+  const e = frameworkForAi("maths", "E");
+  assert.ok(!e.strands.some(s => s.objectives.some(o => /\.5\.\d+$/.test(o.id))), "Stage 5 stays out of reach of a Stage 3 learner");
+  assert.deepEqual(frameworkForAi("science", "J").stages.at(-1), "Stage 5 Secondary = levels I-J");
 });

@@ -63,7 +63,7 @@ jobs:
           cache: npm
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.7.0  # pinned: "latest" looks up GitHub releases without a token and hits the rate limit
       - run: npm ci
       - name: Start a local Supabase and apply the migrations
         run: |
