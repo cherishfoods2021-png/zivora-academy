@@ -57,7 +57,7 @@ The export, delete and retention functions (`zivora_export_family`, `zivora_dele
 - Zivora has no email or SMS alerts yet, so the alert is seen when the teacher next opens Zivora.
 
 ## 6. Contact
-The owner (Razwan) is the contact for privacy and safeguarding questions until Zivora has staff, using a Zivora email address rather than a personal one. The notice shows the name and address set in the Railway variables `ZIVORA_CONTACT_NAME` and `ZIVORA_CONTACT_EMAIL`.
+The owner (Razwan) is the contact for privacy and safeguarding questions until Zivora has staff, using a Zivora email address rather than a personal one. The notice shows the name and address set in the Railway variables `ZIVORA_CONTACT_NAME` and `ZIVORA_CONTACT_EMAIL`. For now the owner's own email address is used (decided 21 Dec 2026); change the variable to a Zivora address once the domain is set up. The address lives only in Railway, not in this repository.
 
 ## 7. Who can join
 Families in Pakistan only for now. UK families only after a legal check (UK GDPR and the Children's Code). Joining stays invite-only.
