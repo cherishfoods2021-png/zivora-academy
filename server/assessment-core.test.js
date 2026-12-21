@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   startLevel, ageFrom, nextStep, outcomes, summarise, recordFor, cleanAnswer, localDay, LIMITS,
-  assessorInstructions, turnInput, TURN_SCHEMA, addUsage, priorContext, firstInput, FIRST_SCHEMA, REPORT_SCHEMA
+  assessorInstructions, turnInput, TURN_SCHEMA, addUsage, priorContext, firstInput, FIRST_SCHEMA, REPORT_SCHEMA, probeText
 } from "./assessment-core.js";
 
 const it = (level, mark, n = 0) => ({ n, level, question: "q" + n, answers: ["a"], mark });
@@ -170,4 +170,12 @@ test("check-ins ask the AI for framework objective ids", () => {
   const items = [{ n: 1, level: "C", question: "q", answers: ["a"], mark: null }];
   const turn = JSON.parse(turnInput({ items, level: "C", transcript: [], context: { framework } })[0].content);
   assert.deepEqual(turn.framework, framework);
+});
+
+test("a probe always ends with a question for the child", () => {
+  assert.equal(probeText("Nice! How did you work that out?", ""), "Nice! How did you work that out?");
+  // Seen with the real model: thanks in the reply, the question elsewhere.
+  assert.equal(probeText("Thanks!", "How did you work that out?"), "Thanks! How did you work that out?");
+  assert.equal(probeText("Thanks for giving it a go!", ""), "Thanks for giving it a go! How did you work that out?");
+  assert.equal(probeText("", ""), "How did you work that out?");
 });
