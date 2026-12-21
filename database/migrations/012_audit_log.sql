@@ -1,4 +1,4 @@
--- 011: audit log of changes to learner records.
+-- 012: audit log of changes to learner records.
 --
 -- Every insert, update and delete on the tables that hold learners' records
 -- adds one row here: when, who (the signed-in user, or "server" for changes

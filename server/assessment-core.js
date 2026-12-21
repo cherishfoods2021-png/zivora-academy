@@ -47,8 +47,20 @@ export const SUBJECTS = {
   life: {
     name: "Life skills", topic: "Money, time, planning and everyday decisions",
     guide: "Practical everyday situations in words: money sense in rupees (prices, change, budgeting, comparing value), time and planning a day or a task, following and writing simple instructions, healthy and safe choices, sharing and solving a disagreement fairly, reading a simple timetable or label. Ask what they would do and why; mark the reasoning, not only the final answer. Keep situations familiar to a child in Pakistan."
+  },
+  urdu: {
+    name: "Urdu", topic: "Reading, vocabulary, grammar and writing in Urdu",
+    guide: "Write every question in Urdu script (Nastaliq), with a short English line after it only for a child at Level A-B who seems lost. Reading comprehension of a short original Urdu passage written inside the question (2-4 sentences at A-B, up to 8 at E-H), vocabulary (meanings, mutaradif and mutazad, muhawaray at higher levels), qawaid (singular and plural, masculine and feminine, ism, fail, harf, tenses) and a sentence or two of writing. The child may type in Urdu script or in Roman Urdu: an answer in Roman Urdu counts for meaning, but for spelling and writing objectives mark it partially_correct and say so in the note. Reading aloud and speaking cannot be checked here."
+  },
+  islamic: {
+    name: "Islamic studies", topic: "Knowledge and understanding of Islamic teachings", optional: true,
+    guide: "Knowledge and understanding only: the five pillars, the articles of faith, the steps of wudu and salah, the meaning and message of short surahs and well-known hadith, stories of the prophets and the Seerah, early Islamic history, and what a teaching on character (honesty, kindness, respect for parents, sharing, justice) means in a described everyday situation. Ask what Muslims believe or do, or what a teaching means, never whether the child prays, fasts or believes, and never judge their faith or practice. Do not quote Quran verses or hadith in Arabic from memory: name the surah or the hadith and give its meaning in simple words. Where schools of thought differ, accept any mainstream answer and mark the understanding. Recitation and memorisation cannot be checked here. Be warm and respectful."
   }
 };
+
+// Subjects a family chooses for each learner (students.optional_subjects).
+export const OPTIONAL_SUBJECTS = ["Islamic studies"];
+export const offered = (subjectName, student) => !OPTIONAL_SUBJECTS.includes(subjectName) || (student?.optional_subjects || []).includes(subjectName);
 
 export const isMark = m => MARKS.includes(m);
 // Zivora's assessment guidelines: what was the outcome, and how much help was there.

@@ -1,4 +1,4 @@
--- Tests for 011 (audit log). Same seed as the other test files.
+-- Tests for 012 (audit log). Same seed as the other test files.
 \set QUIET on
 -- A parent changes their child's record: logged with who and what changed.
 begin; select set_config('request.jwt.claim.sub','a1000000-0000-0000-0000-000000000001',true); set local role authenticated;

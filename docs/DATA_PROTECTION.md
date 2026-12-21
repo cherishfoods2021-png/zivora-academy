@@ -9,7 +9,7 @@
 | Child profiles (name, birth date, learning notes, goals) | Supabase | The child's guardians and assigned teacher |
 | Child sign-ins (username, password hash, no email) | Supabase | Guardians manage them; nobody can read the password |
 | Assessments, check-ins, mastery, tutor sessions, pathways, lessons, reports, reflections | Supabase | Guardians and the assigned teacher. Children see only their own reflections and skills, never assessments or labels |
-| Audit log of changes (from migration 011) | Supabase | Guardians, for their own children; platform admin |
+| Audit log of changes (from migration 012) | Supabase | Guardians, for their own children; platform admin |
 | Nightly encrypted backups | GitHub Actions artifacts, 30 days | Only someone with the backup passphrase can open them |
 | Working copy on a signed-in parent's device | The browser's local storage | That device; cleared on sign-out |
 | What a child types to the tutor or in a check-in | Sent to OpenAI to produce the reply | OpenAI processes it. Zivora asks OpenAI not to store responses (`store: false`); OpenAI's own policy governs any short-term abuse monitoring. Not used to train models under OpenAI's API terms |

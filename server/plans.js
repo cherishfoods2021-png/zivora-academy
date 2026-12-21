@@ -10,7 +10,7 @@ import {
   LESSON_SCHEMA, lessonInstructions, lessonInput, nextUnit, cleanDelivery,
   REPORT_SCHEMA, weekOf, reportFacts, reportInstructions, reportInput, learnerFacts
 } from "./plans-core.js";
-import { ageFrom, localDay, startLevel } from "./assessment-core.js";
+import { ageFrom, localDay, startLevel, offered } from "./assessment-core.js";
 import { skillsForAi } from "./mastery-core.js";
 import { frameworkForAi, strandsFromProgress, subjectKeyByName } from "./mastery-framework.js";
 
@@ -41,7 +41,7 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
     return false;
   }
   async function student(id) {
-    const { data } = await adminClient.from("students").select("id,display_name,date_of_birth,learning_notes").eq("id", id).maybeSingle();
+    const { data } = await adminClient.from("students").select("*").eq("id", id).maybeSingle();   // "*": includes optional_subjects once migration 011 is applied
     return data;
   }
   const today = () => localDay(now(), timeZone);
@@ -72,6 +72,7 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
     if (request.error) return res.status(400).json({ error: request.error });
     try {
       const s = await student(studentId);
+      if (!offered(request.subject, s)) return res.status(409).json({ error: `${request.subject} is optional. Turn it on for this learner first (Assessments page).` });
       const [a, sp, ts, mr, prev, last] = await Promise.all([
         adminClient.from("assessment_records").select("assessment_type,assessed_on,assessed_at,teacher_notes,confidence,extra").eq("student_id", studentId).eq("subject", request.subject).order("assessed_at", { ascending: false }).limit(5),
         adminClient.from("skill_progress").select("subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review").eq("student_id", studentId).eq("subject", request.subject).limit(60),

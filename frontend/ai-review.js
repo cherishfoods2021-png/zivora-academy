@@ -45,7 +45,7 @@
     head.append(refresh);
     box = el("div", null, null, { id: "aiCheckIns" });
     card.append(head, el("p", "empty", "Children take check-ins in their own learner space (they sign in at /learner.html). The AI asks the questions, adjusts the level and marks each answer. Children never see marks or results. The learner's teacher checks the marks and approves each result."),
-      el("p", "sub", "Check-ins cover Mathematics, English reading, Logical reasoning, Science, Coding & technology, Creativity and Life skills, all through typed answers. Writing at length, speaking, Urdu and hands-on tasks come later."), box);
+      el("p", "sub", "Check-ins cover Mathematics, English, Logical reasoning, Science, Coding & technology, Creativity, Life skills, Urdu and (if you choose it) Islamic studies, all through typed answers. Reading aloud, speaking, recitation and hands-on tasks come later."), box);
     host.prepend(card);
     return box;
   }
@@ -65,6 +65,27 @@
     });
     row.append(text, input, save, msg);
     return row;
+  }
+
+  // Optional subjects (Islamic studies): the family chooses for each learner.
+  function optionalSubjectsBlock(learners, subjects) {
+    const wrap = el("div", null, null, { id: "optionalSubjects", style: "margin:8px 0 12px" });
+    wrap.append(el("p", "sub", "Optional subjects: Islamic studies is offered in the tutor, check-ins and pathways only for the children you choose. It teaches and checks knowledge and understanding, never a child's faith or practice."));
+    for (const l of learners) for (const subject of subjects) {
+      const label = el("label", null, null, { style: "display:inline-flex;align-items:center;gap:6px;margin:4px 16px 4px 0" });
+      const box = el("input", null, null, { type: "checkbox", "data-optional": l.name + "|" + subject, "aria-label": subject + " for " + l.name });
+      box.checked = (l.optional_subjects || []).includes(subject);
+      const msg = el("span", "sub");
+      box.addEventListener("change", async () => {
+        box.disabled = true;
+        try { await api("POST", "/learners/" + l.id + "/optional-subjects", { subject, on: box.checked }); msg.textContent = box.checked ? "On" : "Off"; }
+        catch (e) { box.checked = !box.checked; msg.textContent = e.message; }
+        box.disabled = false;
+      });
+      label.append(box, document.createTextNode(`${l.name}: ${subject}`), msg);
+      wrap.append(label);
+    }
+    return wrap;
   }
 
   function checkInCard(c, names, autoApprove) {
@@ -168,6 +189,7 @@
         const noTeacher = data.learners.filter(l => !l.canReview).length && data.checkIns.some(c => c.status === "awaiting_review" && !c.canReview);
         if (noTeacher) parts.push(el("p", "sub", "Results are approved by each learner's teacher. They wait here until the teacher reviews them."));
         for (const l of data.learners.filter(l => !l.date_of_birth)) parts.push(birthDateRow(l));
+        if (data.learners.length && (data.optionalSubjects || []).length) parts.push(optionalSubjectsBlock(data.learners, data.optionalSubjects));
       } else if (!data.learners.length) parts.push(el("p", "empty", "No learners are assigned to you yet."));
       const order = { awaiting_review: 0, in_progress: 1, approved: 2, discarded: 3 };
       const list = data.checkIns.slice().sort((a, b) => (order[a.status] - order[b.status]) || (b.started_at > a.started_at ? 1 : -1));

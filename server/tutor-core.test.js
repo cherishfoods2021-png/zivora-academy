@@ -89,7 +89,30 @@ test("every check-in subject has the same name as a tutor subject, so evidence l
     assert.ok(tutorNames.includes(s.name), s.name);
     assert.ok(PLAN_SUBJECTS.includes(s.name), s.name);
   }
-  assert.equal(Object.keys(SUBJECTS).length, 7);
+  assert.equal(Object.keys(SUBJECTS).length, 9);
+  assert.equal(Object.keys(TUTOR_SUBJECTS).length, 9);
+  // Every check-in subject is a Mastery Framework subject with the same key.
+  const { SUBJECTS: FW } = await import("./mastery-framework.js");
+  for (const [k, s] of Object.entries(SUBJECTS)) assert.equal(FW[k]?.name, s.name, k);
+});
+
+test("Islamic studies is offered only to learners whose family turned it on", async () => {
+  const { offered } = await import("./assessment-core.js");
+  assert.equal(offered("Islamic studies", { optional_subjects: [] }), false);
+  assert.equal(offered("Islamic studies", {}), false);      // before migration 011: off
+  assert.equal(offered("Islamic studies", { optional_subjects: ["Islamic studies"] }), true);
+  assert.equal(offered("Urdu", {}), true);
+  assert.equal(offered("Mathematics", null), true);
+});
+
+test("Urdu and Islamic studies carry their own guidance to the tutor and the assessor", async () => {
+  const { assessorInstructions } = await import("./assessment-core.js");
+  const ctx = n => tutorContext({ student: { display_name: "Test" }, age: 9, subject: n });
+  assert.match(tutorInstructions(ctx("Islamic studies")), /never ask whether the child prays/);
+  assert.match(tutorInstructions(ctx("Urdu")), /Roman Urdu/);
+  assert.doesNotMatch(tutorInstructions(ctx("Mathematics")), /About this subject/);
+  assert.match(assessorInstructions("islamic", 9), /never whether the child prays/);
+  assert.match(assessorInstructions("urdu", 9), /Urdu script/);
 });
 
 test("tutor evidence keeps a framework id only for its own subject", () => {

@@ -14,7 +14,7 @@ import rateLimit from "express-rate-limit";
 import {
   SUBJECTS, LIMITS, MARKS, LEVELS, isMark, ageFrom, startLevel, nextStep, outcomes, summarise, levelLabel,
   TURN_SCHEMA, FIRST_SCHEMA, REPORT_SCHEMA, assessorInstructions, turnInput, firstInput,
-  reportInstructions, reportInput, recordFor, cleanAnswer, localDay, priorContext, RESULTS, SUPPORT_LEVELS
+  reportInstructions, reportInput, recordFor, cleanAnswer, localDay, priorContext, RESULTS, SUPPORT_LEVELS, OPTIONAL_SUBJECTS, offered
 } from "./assessment-core.js";
 
 // A framework objective id from the AI is kept only if it is real and in this subject.
@@ -46,7 +46,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
   // The signed-in user must be a learner (a child signed in as themselves).
   async function learner(req, res, next) {
     const { data, error } = await req.userDb.from("students")
-      .select("id,display_name,date_of_birth").eq("profile_id", req.user.id).maybeSingle();
+      .select("*").eq("profile_id", req.user.id).maybeSingle();   // "*": includes optional_subjects once migration 011 is applied
     if (error || !data) return res.status(403).json({ error: "Only a learner can take a check-in." });
     req.student = data;
     next();
@@ -163,7 +163,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       .eq("student_id", req.student.id).order("started_at", { ascending: false }).limit(50);
     const today = localDay(now(), timeZone);
     res.json({
-      subjects: Object.entries(SUBJECTS).map(([key, s]) => {
+      subjects: Object.entries(SUBJECTS).filter(([, s]) => offered(s.name, req.student)).map(([key, s]) => {
         const todays = (data || []).filter(r => r.subject === s.name && localDay(r.started_at, timeZone) === today);
         const open = todays.find(r => r.status === "in_progress");
         return { key, name: s.name, topic: s.topic, inProgress: Boolean(open), available: Boolean(open) || todays.length < LIMITS.perSubjectPerDay };
@@ -174,7 +174,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
   router.post("/start", requireUser, ready, limit, learner, async (req, res) => {
     const key = typeof req.body?.subject === "string" ? req.body.subject : "";
     const subject = SUBJECTS[key];
-    if (!subject) return res.status(400).json({ error: "Choose a subject." });
+    if (!subject || !offered(subject.name, req.student)) return res.status(400).json({ error: "Choose a subject." });
     const today = localDay(now(), timeZone);
     try {
       const { data: rows } = await adminClient.from("ai_assessments").select("*")
@@ -308,7 +308,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       .select("id,student_id,subject,status,age_used,start_level,items,ai_calls,usage,ai_model,end_reason,wellbeing_flag,result,started_at,finished_at,reviewed_at,review_note,assessment_record_id")
       .order("started_at", { ascending: false }).limit(100);
     if (error) return res.status(400).json({ error: "Could not load check-ins." });
-    const { data: students } = await req.userDb.from("students").select("id,display_name,date_of_birth,profile_id").order("created_at");
+    const { data: students } = await req.userDb.from("students").select("*").order("created_at");
     const [{ data: taught }, { data: isAdmin }, { data: fam }] = await Promise.all([
       req.userDb.from("teacher_assignments").select("student_id").eq("teacher_profile_id", req.user.id),
       req.userDb.rpc("zivora_is_admin"),
@@ -318,7 +318,8 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
     const canReview = id => isAdmin === true || mine.has(id);
     res.json({
       ready: Boolean(adminClient && ai), autoApprove, isParent: Boolean(fam && fam.length),
-      learners: (students || []).map(s => ({ id: s.id, name: s.display_name, date_of_birth: s.date_of_birth, hasLogin: Boolean(s.profile_id), canReview: canReview(s.id) })),
+      learners: (students || []).map(s => ({ id: s.id, name: s.display_name, date_of_birth: s.date_of_birth, hasLogin: Boolean(s.profile_id), canReview: canReview(s.id), optional_subjects: s.optional_subjects || [] })),
+      optionalSubjects: OPTIONAL_SUBJECTS,
       checkIns: data.map(r => ({ ...r, canReview: canReview(r.student_id), items: r.items.filter(i => isMark(i.mark)) }))
     });
   });
@@ -384,6 +385,22 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
     const { error } = await req.userDb.from("students").update({ date_of_birth: d }).eq("id", req.params.studentId);
     if (error) return res.status(400).json({ error: "Could not save the birth date." });
     res.json({ date_of_birth: d, start_level: levelLabel(startLevel(ageFrom(d, now()))) });
+  });
+
+  // A parent chooses an optional subject (Islamic studies) for a learner, or
+  // turns it off. Off for everyone until a parent turns it on.
+  router.post("/learners/:studentId/optional-subjects", requireUser, limit, async (req, res) => {
+    if (!isUuid(req.params.studentId)) return res.status(400).json({ error: "Choose a learner." });
+    if (!(await guardianOf(req, res, req.params.studentId))) return;
+    const subject = req.body?.subject, on = req.body?.on;
+    if (!OPTIONAL_SUBJECTS.includes(subject) || typeof on !== "boolean") return res.status(400).json({ error: "Choose a subject and whether it is on." });
+    const { data: s, error: e1 } = await req.userDb.from("students").select("*").eq("id", req.params.studentId).maybeSingle();
+    if (e1 || !s) return res.status(404).json({ error: "Learner not found." });
+    if (!("optional_subjects" in s)) return res.status(503).json({ error: "Optional subjects are not set up on this server yet." });
+    const list = on ? [...new Set([...(s.optional_subjects || []), subject])] : (s.optional_subjects || []).filter(x => x !== subject);
+    const { error } = await req.userDb.from("students").update({ optional_subjects: list }).eq("id", req.params.studentId);
+    if (error) return res.status(400).json({ error: "Could not save the choice." });
+    res.json({ optional_subjects: list });
   });
 
   return router;
