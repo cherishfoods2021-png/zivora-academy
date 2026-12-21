@@ -3,7 +3,7 @@
 // (pathway designer), 3.4 (lesson planner), 3.5 and 12 (reports), 11C
 // (generate or revise a syllabus).
 
-export const PLAN_SUBJECTS = ["Mathematics", "English", "Science", "Logical reasoning", "Coding & technology", "Creativity", "Life skills"];
+export const PLAN_SUBJECTS = ["Mathematics", "English", "Science", "Logical reasoning", "Coding & technology", "Creativity", "Life skills", "Urdu", "Islamic studies"];
 
 // Resources the blueprint lists (section 7). Recommend only when they serve an objective.
 export const RESOURCES = [

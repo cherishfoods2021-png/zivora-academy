@@ -116,7 +116,7 @@ Some strands cannot be assessed through typed answers: reading aloud and fluency
 | Weekly reports: progress per strand with working stage and amount of evidence, never one grade per subject | Built; real-model output not yet reviewed. |
 | Skills recorded before this connection (named in the AI's own words) | Kept as they are and still shown. They are not matched to objective ids automatically; matching them would change learner records and needs a reviewed plan and a fresh backup first. |
 | Recording observations by a parent or teacher | Not built yet. The mastery rule for observations (section 6) is already in place for when it is. |
-| Urdu and Islamic studies in check-ins and the tutor | Not built yet. An Urdu check-in needs Urdu-script input and output tested with the real model first. |
+| Urdu and Islamic studies in check-ins, the tutor and pathways | Built and tested with a stand-in AI; not yet tried with the real model, which matters most for Urdu script. Urdu is offered to every learner. Islamic studies is off for every learner until a parent ticks it for that child on the Assessments page (`students.optional_subjects`, migration 011; only a parent in the family can change it). Each has its own AI guidance: Urdu questions in Urdu script with Roman Urdu answers counting for meaning; Islamic studies teaches and checks knowledge and understanding, never asks about the child's own faith or practice, and does not quote Quran or hadith in Arabic from memory. Recitation, reading aloud and speaking still need observation. |
 | Stage 5 Secondary | Planned (section 10). |
 
 # 9. Changing the framework

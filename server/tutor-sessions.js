@@ -14,7 +14,7 @@ import {
   OPEN_SCHEMA, TURN_SCHEMA, SUMMARY_SCHEMA, openInput, turnInput, summaryInstructions, summaryInput,
   evidenceFrom, evidenceCounts, forChild
 } from "./tutor-core.js";
-import { ageFrom, localDay, startLevel } from "./assessment-core.js";
+import { ageFrom, localDay, startLevel, offered } from "./assessment-core.js";
 import { refreshQuietly } from "./mastery.js";
 import { skillsForAi } from "./mastery-core.js";
 import { frameworkForAi, subjectKeyByName } from "./mastery-framework.js";
@@ -35,7 +35,7 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
   };
   async function learner(req, res, next) {
     const { data, error } = await req.userDb.from("students")
-      .select("id,display_name,date_of_birth,learning_notes").eq("profile_id", req.user.id).maybeSingle();
+      .select("*").eq("profile_id", req.user.id).maybeSingle();   // "*": includes optional_subjects once migration 011 is applied
     if (error || !data) return res.status(403).json({ error: "Only a learner can use the tutor here." });
     req.student = data;
     next();
@@ -124,7 +124,7 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
         open: open ? forChild(open) : null,
         left: Math.max(0, TUTOR_LIMITS.sessionsPerDay - todayCount),
         quick: QUICK,
-        subjects: Object.entries(TUTOR_SUBJECTS).map(([key, s]) => {
+        subjects: Object.entries(TUTOR_SUBJECTS).filter(([, s]) => offered(s.name, req.student)).map(([key, s]) => {
           const last = (data || []).find(r => r.subject === s.name && r.status === "finished");
           return { key, name: s.name, hint: s.hint, next: last?.summary?.for_child || null };
         })
@@ -138,7 +138,7 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
   router.post("/start", requireUser, ready, limit, learner, async (req, res) => {
     const key = typeof req.body?.subject === "string" ? req.body.subject : "";
     const subject = TUTOR_SUBJECTS[key];
-    if (!subject) return res.status(400).json({ error: "Choose a subject." });
+    if (!subject || !offered(subject.name, req.student)) return res.status(400).json({ error: "Choose a subject." });
     try {
       const open = await tidy(req.student);
       if (open && open.subject === subject.name) return res.json(forChild(open));

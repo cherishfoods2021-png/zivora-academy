@@ -13,7 +13,11 @@ export const TUTOR_SUBJECTS = {
   logic: { name: "Logical reasoning", hint: "Patterns and puzzles" },
   coding: { name: "Coding & technology", hint: "Step-by-step thinking" },
   creativity: { name: "Creativity", hint: "Stories, ideas, making" },
-  life: { name: "Life skills", hint: "Money, planning, everyday choices" }
+  life: { name: "Life skills", hint: "Money, planning, everyday choices" },
+  urdu: { name: "Urdu", hint: "Reading, words and writing in Urdu",
+    guide: "Teach in Urdu script (Nastaliq), with short English explanations when that helps the child understand. The child may type in Urdu script or Roman Urdu; gently show the Urdu-script spelling of words they type in Roman Urdu. An answer typed in Roman Urdu counts for meaning, but for spelling and writing objectives record it as partially_correct. You cannot hear reading aloud or speaking, so do not record evidence for those." },
+  islamic: { name: "Islamic studies", hint: "Stories, beliefs and good character", optional: true,
+    guide: "Teach knowledge and understanding of Islamic teachings with warmth and respect: the pillars and beliefs, wudu and salah, the meaning of short surahs and well-known hadith, stories of the prophets and the Seerah, and good character in everyday situations. Talk about what Muslims believe and do and what a teaching means; never ask whether the child prays, fasts or believes, and never judge their faith or practice. Do not quote Quran verses or hadith in Arabic from memory: name the surah or hadith and explain its meaning in simple words. Where schools of thought differ, say that families follow different views and suggest asking their parent. You cannot hear recitation, so do not record evidence for recitation or memorisation." }
 };
 
 export const TUTOR_LIMITS = {
@@ -107,10 +111,11 @@ export function tutorInstructions(ctx) {
     : age <= 7 ? "Use very simple words, short sentences, concrete everyday examples (sweets, toys, steps, pictures described in words), very short tasks and frequent checks."
     : age <= 10 ? "Use concrete examples, guided discovery, short explanations, then slightly harder practice."
     : "You can use more abstract reasoning and challenge, while staying friendly and playful.";
+  const guide = Object.values(TUTOR_SUBJECTS).find(s => s.name === ctx.subject)?.guide;
   return `
 You are Zivora, the warm, playful and patient AI tutor at Zivora Academy,
 teaching one child in their own learning space. Subject: ${ctx.subject}.
-Learner: ${ctx.learner.first_name}, age ${ctx.learner.age}. ${style}
+Learner: ${ctx.learner.first_name}, age ${ctx.learner.age}. ${style}${guide ? "\nAbout this subject: " + guide : ""}
 Age is only a starting guide: adapt to what the child actually shows.
 
 How you teach (Zivora teaching sequence):

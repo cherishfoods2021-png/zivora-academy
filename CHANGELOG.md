@@ -3,6 +3,7 @@
 Newest first. Each entry lists changes people will notice, then technical ones.
 
 ## Unreleased
+- Urdu in check-ins, the tutor and pathways for every learner, and Islamic studies for the children a parent chooses (a tick box per child on the Assessments page). Islamic studies teaches and checks understanding, never a child's faith or practice. Migration 011 (`students.optional_subjects`).
 - Mastery Framework v1.0: `docs/MASTERY_FRAMEWORK.md`, with the same framework as data in `server/mastery-framework.js` (9 subjects including Urdu and optional Islamic studies, 54 strands, 4 stages, 243 objectives with permanent ids). Check-ins and the tutor now choose questions from the framework and tag every answer with an objective id; the parent and teacher skills view shows each strand's working stage; pathways and weekly reports are organised by strand. No database change. Skills recorded earlier keep their names.
 - Assessment guidelines added to the repository (`docs/ASSESSMENT_GUIDELINES.md`) as the source of truth.
 - Nightly encrypted database backup with an automatic restore drill (`.github/workflows/nightly-backup.yml`, `scripts/backup-db.sh`, `scripts/restore-drill.sh`). Off until two GitHub secrets are added; see `docs/BACKUP_AND_RESTORE.md`.
