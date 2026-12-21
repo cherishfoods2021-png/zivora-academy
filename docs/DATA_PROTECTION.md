@@ -1,6 +1,6 @@
 # Children's data: consent, retention and deletion
 
-**Status: DRAFT for the owner's decisions.** Nothing here counts as done until the owner has approved it, the deletion and export steps have been tested on the live setup, and `docs/CURRENT_STATUS.md` says so. This is a practical plan, not legal advice. Before Zivora takes families other than the owner's, have it checked against the law where those families live (for example Pakistan's data protection rules, or the UK GDPR and Children's Code for UK families).
+**Status: approved by the owner on 21 Dec 2026; built in migration 014 and tested locally; not yet live.** It counts as done only once 014 is live, the consent screen is checked there, and the export and delete steps have been run on a made-up test family in the live database (`docs/CURRENT_STATUS.md`). This is a practical plan, not legal advice. Zivora accepts families in Pakistan only for now; before taking UK families, have it checked against the UK GDPR and the Children's Code.
 
 ## 1. What Zivora keeps
 | Data | Where | Who can see it |
@@ -9,6 +9,7 @@
 | Child profiles (name, birth date, learning notes, goals) | Supabase | The child's guardians and assigned teacher |
 | Child sign-ins (username, password hash, no email) | Supabase | Guardians manage them; nobody can read the password |
 | Assessments, check-ins, mastery, tutor sessions, pathways, lessons, reports, reflections | Supabase | Guardians and the assigned teacher. Children see only their own reflections and skills, never assessments or labels |
+| Consent records (from migration 014): who agreed to which notice, when | Supabase | Guardians of the family; platform admin |
 | Audit log of changes (from migration 012) | Supabase | Guardians, for their own children; platform admin |
 | Nightly encrypted backups | GitHub Actions artifacts, 30 days | Only someone with the backup passphrase can open them |
 | Working copy on a signed-in parent's device | The browser's local storage | That device; cleared on sign-out |
@@ -17,19 +18,20 @@
 
 Zivora sends no learner data to advertisers or analytics services.
 
-## 2. Consent (proposed)
-Before a family's first sign-in, the guardian agrees to a short notice that says, in plain words:
+## 2. Consent (approved)
+Before using Zivora, a guardian reads a short notice and agrees to it. New families tick a box on the family setup screen; an existing guardian sees the notice once, before the dashboard opens, and chooses "I agree" or "Sign out". The notice (`frontend/privacy-notice.js`, version `2026-12-21`) says, in plain words:
 - what is collected (the table above, in simple language);
-- that an AI (currently OpenAI) reads the child's answers to teach and assess them, and that a teacher reviews AI results;
-- who can see the records, and that siblings are never compared;
+- that an AI (currently OpenAI) reads the child's answers to teach and assess them, is asked not to store them, does not train on them, and that a teacher reviews AI results before they count;
+- who can see the records (guardians and the assigned teacher), that children never see marks or results, and that siblings are never compared;
 - how long records are kept and how to get a copy or have them deleted (sections 3 and 4);
-- who to contact.
+- what happens if a child seems upset or unsafe (section 5);
+- who to contact (section 6).
 
-The date and wording version the guardian agreed to are stored with the family, so a later change of wording asks again. Children get a one-line, age-appropriate explanation the first time they sign in ("Zivora's helper reads what you type so it can help you learn. Your grown-ups can see your work.").
+The `consents` table records which guardian agreed, for which family, to which wording version, and when (the database's clock). Rows are never edited; they go only when the family is deleted. Changing the notice's wording means a new version, and every guardian is asked again.
 
-**To build once approved:** a consent screen in family setup, plus a `consents` table (family, guardian, wording version, date), with RLS and tests.
+Children see one line the first time they open their learning space on a device: "Zivora's helper reads what you type so it can help you learn. Your grown-ups and your teacher can see your work."
 
-## 3. Retention (proposed)
+## 3. Retention (approved)
 | Data | Keep for |
 |---|---|
 | Learning records of an active family | As long as the family uses Zivora |
@@ -38,20 +40,24 @@ The date and wording version the guardian agreed to are stored with the family, 
 | Backups | 30 days (rolling), so a deleted family is gone from backups within 30 days |
 | A child's sign-in | Removed as soon as a guardian removes it; the records stay with the guardian |
 
-## 4. Guardians' rights (proposed)
-- **Copy:** a guardian can ask for an export of all their children's records (JSON), and receives it within 30 days.
-- **Correction:** guardians can already correct profile details. Assessment evidence is corrected by adding a new record, never by editing the old one (`docs/ASSESSMENT_GUIDELINES.md`).
-- **Deletion:** a guardian can ask for the whole family to be deleted. This deletes the family, its children and every record (database cascade), the sign-in accounts, and the family's audit entries. Backups age out within 30 days.
+When a family leaves, the platform owner sets `family_groups.left_at` (SQL editor: `update public.family_groups set left_at = now() where id = '<family id>';`). `scripts/family-data.sh retention` lists what is due for deletion (families that left over 12 months ago, audit entries over 3 years old); `--apply` deletes it. Run it monthly. The audit log stays append-only; only these owner-only database functions can remove entries from it.
 
-**To build once approved:** admin-run export and delete scripts, tested on a local copy and then on a test family in the live database.
+## 4. Guardians' rights (approved)
+Requests go to the contact in section 6 and are completed within 30 days.
+- **Copy:** `scripts/family-data.sh export <family id>` writes everything Zivora holds about the family as one JSON file (family, guardians, children, every learner record, consents, dashboard records and audit entries). Send it securely and delete your copy.
+- **Correction:** guardians ask the child's teacher, who corrects child details (parents cannot change them directly, migration 013). Assessment evidence is corrected by adding a new record, never by editing the old one (`docs/ASSESSMENT_GUIDELINES.md`).
+- **Deletion:** `scripts/family-data.sh delete <family id>` (asks you to type the family's name) deletes the family, its children and every record, the children's sign-ins, the guardians' accounts (unless they belong to another family, teach elsewhere or are admins), consents and the family's audit entries. Take a backup first. Backups holding the family age out within 30 days.
 
-## 5. Safeguarding
-- The tutor and check-ins already stop and show a wellbeing note to the parent when a child seems upset.
-- **Decision needed:** who is told when a child says something that suggests risk of harm, how fast, and what the AI says to the child at that moment. Until this is decided, the tutor tells the child to talk to their parent, and the parent sees the note.
+The export, delete and retention functions (`zivora_export_family`, `zivora_delete_family`, `zivora_purge_expired`) can be run only by the database owner: not by parents, teachers, children or the server's API key (tested in `database/tests/consent_retention_rls_tests.sql`).
 
-## 6. Decisions needed from the owner
-1. Approve or change the consent wording in section 2.
-2. Approve or change the retention periods in section 3.
-3. Name the contact for privacy and safeguarding questions.
-4. Decide the safeguarding escalation in section 5.
-5. Which countries' families Zivora will accept first, so the right law is checked.
+## 5. Safeguarding (approved)
+- If a child seems upset or unsafe, or says something suggesting they or someone else could be hurt, the tutor or check-in stops. The AI stays calm and kind, tells the child to talk to a trusted grown-up right now and that they did the right thing by saying it. It does not ask about what happened, does not counsel, and does not promise to keep secrets.
+- The AI writes a note for the teacher and parents quoting the child's own words and what it replied.
+- A **wellbeing alert** appears the same day at the top of the teacher page and the parent dashboard (any flag in the last 14 days). The owner, as teacher, talks with the child that day; later the assigned teacher does, and tells the owner.
+- Zivora has no email or SMS alerts yet, so the alert is seen when the teacher next opens Zivora.
+
+## 6. Contact
+The owner (Razwan) is the contact for privacy and safeguarding questions until Zivora has staff, using a Zivora email address rather than a personal one. The notice shows the name and address set in the Railway variables `ZIVORA_CONTACT_NAME` and `ZIVORA_CONTACT_EMAIL`.
+
+## 7. Who can join
+Families in Pakistan only for now. UK families only after a legal check (UK GDPR and the Children's Code). Joining stays invite-only.

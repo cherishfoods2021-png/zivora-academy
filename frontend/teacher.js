@@ -45,6 +45,7 @@
     if (window.ZivoraTutorReview) await window.ZivoraTutorReview.mount($("reviewHost"), token);
     if (window.ZivoraMasteryReview) await window.ZivoraMasteryReview.mount($("reviewHost"), token);
     if (window.ZivoraPlans) await window.ZivoraPlans.mount($("reviewHost"), token);
+    if (window.ZivoraWellbeing) await window.ZivoraWellbeing.mount($("reviewHost"), token);  // goes to the top
   }
 
   function boot() {

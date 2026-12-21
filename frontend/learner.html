@@ -93,7 +93,11 @@
     <button id="learnerSignOut" class="light" type="button">Sign out</button>
   </header>
   <h1 id="hello"></h1>
-  <p class="muted" style="margin-top:0">This is your own learning space. Only you and your parents can see it.</p>
+  <p class="muted" style="margin-top:0">This is your own learning space. Only you, your grown-ups and your teacher can see it.</p>
+  <section class="card" id="childNotice" hidden>
+    <p id="childNoticeText" style="margin:0 0 12px"></p>
+    <button id="childNoticeOk" type="button">Got it</button>
+  </section>
 
   <section class="card" id="tutorCard">
     <h2>Learn with Zivora</h2>
@@ -166,6 +170,7 @@
 
 <script src="/config.js"></script>
 <script src="/vendor/supabase.js"></script>
+<script src="privacy-notice.js"></script>
 <script src="learner.js"></script>
 </body>
 </html>

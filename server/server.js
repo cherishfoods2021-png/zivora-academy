@@ -64,7 +64,11 @@ export function createApp(env = process.env, deps = {}) {
   // Security in the database is what protects each family's records.
   app.get("/config.js", (_req, res) => {
     res.type("application/javascript").set("Cache-Control", "no-store").send(
-      "window.ZIVORA_CONFIG=" + JSON.stringify(cloudConfigured ? { supabaseUrl, supabaseAnonKey: anonKey } : {}) + ";"
+      "window.ZIVORA_CONFIG=" + JSON.stringify(cloudConfigured ? {
+        supabaseUrl, supabaseAnonKey: anonKey,
+        // Shown in the privacy notice (docs/DATA_PROTECTION.md).
+        contactName: process.env.ZIVORA_CONTACT_NAME || "", contactEmail: process.env.ZIVORA_CONTACT_EMAIL || ""
+      } : {}) + ";"
     );
   });
   app.get("/vendor/supabase.js", (_req, res) => {
