@@ -18,6 +18,9 @@
   let studentRows = [];   // the family's students, for the dashboard's learner cards
   let lastSynced = null;
   let accessToken = null;
+  // A one-time link from the academy admin (a new family or teacher) or a new
+  // sign-up link: the person chooses their password before anything else.
+  let linkType = (/[#&]type=(invite|recovery)(&|$)/.exec(location.hash) || [])[1] || null;
   let syncing = false;
   let badge = null;
   let isTeacher = false;  // also the assigned teacher of a learner: show a link to the teacher page
@@ -271,9 +274,10 @@
   // record and learner (see records-core.js). Every other dashboard record
   // group is kept as one row per group in family_app_state.
   async function loadStudents() {
-    const { data, error } = await sb.from("students").select("id,display_name,date_of_birth").eq("family_id", familyId);
+    const { data, error } = await sb.from("students").select("id,display_name,date_of_birth,enrolment_status").eq("family_id", familyId);
     if (error) throw error;
-    studentRows = data;
+    // An archived learner's records are kept, but their card leaves the dashboard.
+    studentRows = data.filter(s => s.enrolment_status !== "withdrawn");
     studentIds = {}; studentNames = {};
     const seen = {};
     for (const s of data) seen[s.display_name] = (seen[s.display_name] || 0) + 1;
@@ -439,11 +443,38 @@
     });
   }
 
+  // ---------- choose a password (from a one-time link) ----------
+  function showSetPassword(errorText) {
+    const p1 = el("input", { type: "password", id: "zivoraNewPassword", autocomplete: "new-password", style: inputStyle });
+    const p2 = el("input", { type: "password", id: "zivoraNewPassword2", autocomplete: "new-password", style: inputStyle });
+    const msg = messageLine();
+    if (errorText) msg.textContent = errorText;
+    const go = el("button", { type: "submit", id: "zivoraSetPassword", style: buttonStyle, text: "Save my password" });
+    const form = el("form", {}, [el("label", { text: "New password (at least 8 characters)" }), p1, el("label", { text: "Type it again" }), p2, go, msg]);
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      if (p1.value.length < 8) { msg.textContent = "Use at least 8 characters."; return; }
+      if (p1.value !== p2.value) { msg.textContent = "The two passwords don't match."; return; }
+      go.disabled = true;
+      const { error } = await sb.auth.updateUser({ password: p1.value });
+      go.disabled = false;
+      if (error) { msg.textContent = "Not saved: " + error.message; return; }
+      linkType = null;
+      history.replaceState(null, "", location.pathname + location.search);
+      start();
+    });
+    showOverlay("Choose your password", "Welcome to Zivora. Choose the password you'll use to sign in from now on.", [form]);
+  }
+
   // ---------- main flow ----------
   async function start() {
     const { data: { session } } = await sb.auth.getSession();
-    if (!session) return showSignIn();
+    if (!session) {
+      if (linkType) { linkType = null; return showSignIn("That link has expired or was already used. Ask the academy for a new one."); }
+      return showSignIn();
+    }
     accessToken = session.access_token;
+    if (linkType) return showSetPassword();
 
     const { data: membership, error } = await sb.from("family_members")
       .select("family_id").eq("profile_id", session.user.id).eq("member_role", "guardian").limit(1);
@@ -456,6 +487,8 @@
       // The academy admin login belongs to no family: its page is the admin page.
       const { data: me } = await sb.from("profiles").select("role").eq("id", session.user.id).limit(1);
       if (roles.isAdmin(me && me[0])) { location.replace("/admin.html"); return; }
+      // A teacher the admin added, even before any learner is linked.
+      if (me && me[0] && me[0].role === "teacher") { location.replace("/teacher.html"); return; }
       // A teacher's account: their page is the teacher review page.
       const { data: taught } = await sb.from("teacher_assignments").select("student_id").eq("teacher_profile_id", session.user.id).limit(1);
       if (taught && taught.length) { location.replace("/teacher.html"); return; }
