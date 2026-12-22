@@ -1064,7 +1064,7 @@ const { error: bNoteErr } = await userB.from("announcements").insert({ title: "M
 check("A parent cannot post an announcement", Boolean(bNoteErr));
 const dPB = await newDevice();
 await dPB.goto(APP);
-await signIn(dPB, "parent.b@example.com");
+await signIn(dPB, "parent.a@example.com");   // parent A agreed to the current notice above
 await dPB.waitForSelector("#academyNotices", { timeout: 20000 });
 check("The parent dashboard shows the academy's announcement", (await dPB.$eval("#academyNotices", d => d.innerText)).includes("Lessons begin at 9 on 4 January."));
 await dPB.browserContext().close();
