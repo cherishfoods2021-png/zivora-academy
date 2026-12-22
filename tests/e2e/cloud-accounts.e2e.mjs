@@ -916,10 +916,10 @@ await dT.browserContext().close();
 
 await dAdm.waitForSelector('tr[data-learner="' + zaraId + '"] select', { timeout: 15000 });
 await dAdm.select('tr[data-learner="' + zaraId + '"] select', newTid);
-await dAdm.waitForFunction(id => document.querySelector('[data-teachers="' + id + '"]')?.innerText.includes("Ms New Teacher"), { timeout: 15000 }, zaraId);
+await dAdm.waitForFunction(id => [...document.querySelectorAll('[data-teachers="' + id + '"] .chip')].some(c => c.textContent.includes("Ms New Teacher")), { timeout: 15000 }, zaraId);
 check("The admin links the teacher to a learner", (await pg("select count(*) from public.teacher_assignments where teacher_profile_id='" + newTid + "' and student_id='" + zaraId + "'")) === "1");
 await dAdm.click('[data-teachers="' + zaraId + '"] [data-remove-teacher="' + newTid + '"]');
-await dAdm.waitForFunction(id => !document.querySelector('[data-teachers="' + id + '"]')?.innerText.includes("Ms New Teacher"), { timeout: 15000 }, zaraId);
+await dAdm.waitForFunction(id => ![...document.querySelectorAll('[data-teachers="' + id + '"] .chip')].some(c => c.textContent.includes("Ms New Teacher")), { timeout: 15000 }, zaraId);
 check("The admin removes the link", (await pg("select count(*) from public.teacher_assignments where teacher_profile_id='" + newTid + "'")) === "0");
 const { error: bLink } = await userB.from("teacher_assignments").insert({ teacher_profile_id: newTid, student_id: zaraId });
 check("A parent cannot link a teacher", Boolean(bLink));
