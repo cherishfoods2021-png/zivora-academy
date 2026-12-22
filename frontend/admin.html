@@ -124,6 +124,24 @@
     <div id="familyList"></div>
   </div>
 
+  <div class="card" id="curriculumCard">
+    <div class="sectionhead"><h2>Curriculum and AI settings</h2><span class="tagline">View only: changes are built and tested before they go live</span></div>
+    <p class="sub" id="curriculumVersion" style="margin:0 0 8px"></p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Subject</th><th>Strands</th><th>Objectives</th><th>AI tutor</th><th>Check-ins</th></tr></thead>
+      <tbody id="subjectRows"></tbody>
+    </table></div>
+    <div class="row" style="align-items:flex-start;margin-top:10px">
+      <div><h3 class="minor">AI models</h3><div id="modelList"></div></div>
+      <div><h3 class="minor">Limits</h3><div id="limitList"></div></div>
+      <div><h3 class="minor">Version history</h3><div id="historyLinks"></div></div>
+    </div>
+    <details style="margin-top:10px"><summary>The AI tutor's instructions (example: a 9-year-old in Mathematics)</summary>
+      <pre id="tutorInstructions" style="white-space:pre-wrap;font-size:13px;background:var(--bg);padding:10px;border-radius:10px;max-height:420px;overflow:auto"></pre>
+    </details>
+    <p class="msg" id="curriculumMsg" role="alert"></p>
+  </div>
+
   <div class="card" id="recordsCard">
     <div class="sectionhead"><h2>Privacy and records</h2><span class="tagline">Who changed what, never the contents</span></div>
     <h3 class="minor">Privacy notice agreements</h3>

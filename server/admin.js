@@ -9,6 +9,7 @@
 // Every request first checks zivora_is_admin() as the signed-in user.
 import express from "express";
 import rateLimit from "express-rate-limit";
+import { curriculumView } from "./curriculum-view.js";
 
 const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i;
 const NAME_MAX = 60;
@@ -76,7 +77,7 @@ export function monthStartIn(timeZone, now = new Date()) {
   return new Date(Date.UTC(+parts.year, +parts.month - 1, 1) - offset).toISOString();
 }
 
-export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = "Asia/Karachi", prices = null, now = () => new Date() }) {
+export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = "Asia/Karachi", prices = null, now = () => new Date(), env = {} }) {
   const router = express.Router();
   const limit = rateLimit({
     windowMs: 60_000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false,
@@ -180,6 +181,9 @@ export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = 
     const [families, students, profiles, invites, checkins, sessions, pathways] = q.map(x => x.data || []);
     res.json({ monthStart, ...summarise({ families, students, profiles, invites, checkins, sessions, pathways }, { monthStart, weekAgo, prices }) });
   });
+
+  // Curriculum and AI settings, view only: what the software uses now.
+  router.get("/curriculum", requireUser, requireAdmin, (_req, res) => res.json(curriculumView(env)));
 
   // Archive (withdrawn) or restore (active) a learner. Records are kept.
   router.post("/learners/:studentId/status", requireUser, ready, requireAdmin, limit, async (req, res) => {

@@ -157,6 +157,42 @@
     ])) : [el("tr", {}, [el("td", { colspan: "5", class: "empty", text: "No changes recorded yet." })])]));
   }
 
+  // ---------- curriculum and AI settings (view only) ----------
+  async function loadCurriculum() {
+    let v;
+    try { v = await api("GET", "/curriculum"); }
+    catch (err) { $("curriculumMsg").textContent = err.message; return; }
+    $("curriculumVersion").textContent = "Zivora version " + v.version + (v.commit ? ", live code " + v.commit.slice(0, 7) : "") +
+      ". To change a subject, objective or the AI's instructions, ask Claude: the change is tested and you approve it before it goes live.";
+    const yes = b => b ? "Yes" : "Not yet";
+    $("subjectRows").replaceChildren(...v.subjects.map(s => el("tr", { "data-subject": s.name }, [
+      el("td", { text: s.name + (s.optional ? " (optional per learner)" : "") }),
+      el("td", { text: s.strands.map(st => st.name).join(", ") }),
+      el("td", { text: String(s.objectives) }),
+      el("td", { text: yes(s.inTutor) }),
+      el("td", { text: yes(s.inCheckins) })
+    ])));
+    const m = v.models;
+    $("modelList").replaceChildren(...[
+      "Tutor: " + m.tutor, "Check-ins: " + m.checkins, "Listening: " + m.listening, "Speaking: " + m.speaking,
+      "Check-in results " + (m.autoApprove ? "count at once (auto-approve is on)" : "wait for the teacher's approval")
+    ].map(t => el("p", { style: "margin:2px 0", text: t })));
+    const t = v.tutor.limits, c = v.checkins.limits;
+    $("limitList").replaceChildren(...[
+      "Tutor: " + t.sessionsPerDay + " sessions a day, up to " + t.maxMinutes + " minutes and " + t.learnerMessages + " messages each",
+      "Check-ins: " + c.perSubjectPerDay + " per subject a day, up to " + c.maxQuestions + " questions and " + c.maxMinutes + " minutes",
+      "Levels: " + Object.entries(v.checkins.levels).map(([k, a]) => k + " " + a).join(", ")
+    ].map(x => el("p", { style: "margin:2px 0", text: x })));
+    const link = (href, text) => el("p", { style: "margin:2px 0" }, [el("a", { href, target: "_blank", rel: "noopener", text })]);
+    const L = v.links;
+    $("historyLinks").replaceChildren(
+      link(L.history, "Changes to the tutor's instructions"), link(L.checkinHistory, "Changes to check-ins"),
+      link(L.frameworkHistory, "Changes to the Mastery Framework"), link(L.framework, "Mastery Framework document"),
+      link(L.blueprint, "AI Agent Blueprint"), link(L.changelog, "Changelog"),
+      el("p", { class: "sub", style: "margin:2px 0", text: "These open on GitHub, signed in to the academy's account." }));
+    $("tutorInstructions").textContent = v.tutor.exampleInstructions;
+  }
+
   // ---------- families and learners ----------
   async function rows(query) {
     const { data, error } = await query;
@@ -179,6 +215,7 @@
     renderFamilies(core.familySummaries(all));
     renderAccounts(core.accountList(all));
     await loadSummary();
+    await loadCurriculum();
     try { await loadRecords(all); } catch (err) { $("dashMsg").textContent = "Could not load the records: " + err.message; }
   }
 
