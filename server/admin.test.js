@@ -62,6 +62,7 @@ test("a parent is refused before any account, link or login change is made", asy
   assert.equal(await call(app, "POST", `/api/admin/learners/${kid}/status`, "parent", { status: "withdrawn" }), 403);
   assert.equal(await call(app, "GET", "/api/admin/summary", "parent"), 403);
   assert.equal(await call(app, "GET", "/api/admin/curriculum", "parent"), 403);
+  assert.equal(await call(app, "GET", "/api/admin/reports", "parent"), 403);
   for (const c of ["listUsers", "generateLink", "updateUserById", "from"]) assert.ok(!calls.includes(c), c);
 });
 

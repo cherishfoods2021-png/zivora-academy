@@ -138,6 +138,33 @@
     </div>
   </div>
 
+  <div class="card" id="reportsCard">
+    <div class="sectionhead"><h2>Reports</h2><span class="tagline">Academy totals by subject and by teacher; no learner is listed or compared</span></div>
+    <form id="reportForm" class="row" style="align-items:flex-end">
+      <div><label for="reportFrom">From</label><input id="reportFrom" type="date"></div>
+      <div><label for="reportTo">To</label><input id="reportTo" type="date"></div>
+      <div style="flex:0"><button id="reportShow" type="submit">Show</button></div>
+    </form>
+    <p class="sub" id="reportSummary" style="margin:8px 0"></p>
+    <h3 class="minor">By subject</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Subject</th><th>Check-ins started</th><th>Check-ins approved</th><th>Levels reached</th><th>Tutor sessions</th><th>Teacher observations</th><th>Lessons planned</th><th>Lessons taught</th></tr></thead>
+      <tbody id="reportSubjects"></tbody>
+    </table></div>
+    <h3 class="minor">Where learners stand now</h3>
+    <p class="sub" style="margin:0 0 6px">Skills at each mastery level today, across all learners.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Subject</th><th>Not assessed</th><th>Introduced</th><th>Practising</th><th>Nearly secure</th><th>Mastered independently</th></tr></thead>
+      <tbody id="reportMastery"></tbody>
+    </table></div>
+    <h3 class="minor">Teacher activity</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Teacher</th><th>Learners linked</th><th>Check-ins approved</th><th>Observations recorded</th><th>Lessons requested</th></tr></thead>
+      <tbody id="reportTeachers"></tbody>
+    </table></div>
+    <p class="msg" id="reportMsg" role="alert"></p>
+  </div>
+
   <div class="card" id="curriculumCard">
     <div class="sectionhead"><h2>Curriculum and AI settings</h2><span class="tagline">View only: changes are built and tested before they go live</span></div>
     <p class="sub" id="curriculumVersion" style="margin:0 0 8px"></p>

@@ -10,6 +10,7 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
 import { curriculumView } from "./curriculum-view.js";
+import { buildReports, reportRange } from "./reports-core.js";
 
 const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i;
 const NAME_MAX = 60;
@@ -184,6 +185,29 @@ export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = 
 
   // Curriculum and AI settings, view only: what the software uses now.
   router.get("/curriculum", requireUser, requireAdmin, (_req, res) => res.json(curriculumView(env)));
+
+  // Reports: totals by subject and by teacher for a date range, and where
+  // learners stand now across the mastery levels. Counts only: no learner is
+  // named, compared or ranked, and no transcripts, marks or notes are read.
+  router.get("/reports", requireUser, ready, requireAdmin, async (req, res) => {
+    const range = reportRange(String(req.query.from || ""), String(req.query.to || ""), now(), timeZone);
+    if (range.error) return res.status(400).json({ error: range.error });
+    const { fromIso, toIso, from, to } = range;
+    const q = await Promise.all([
+      adminClient.from("ai_assessments").select("student_id,subject,status,started_at,reviewed_at,reviewed_by,current_level")
+        .or(`and(started_at.gte.${fromIso},started_at.lte.${toIso}),and(reviewed_at.gte.${fromIso},reviewed_at.lte.${toIso})`),
+      adminClient.from("tutor_sessions").select("student_id,subject,started_at,learner_messages").gte("started_at", fromIso).lte("started_at", toIso),
+      adminClient.from("observations").select("subject,observed_on,recorded_by,recorder_role").gte("observed_on", from).lte("observed_on", to),
+      adminClient.from("lesson_plans").select("subject,status,requested_by,created_at").gte("created_at", fromIso).lte("created_at", toIso),
+      adminClient.from("skill_progress").select("subject,status"),
+      adminClient.from("profiles").select("id,display_name,role"),
+      adminClient.from("teacher_assignments").select("teacher_profile_id")
+    ]);
+    const bad = q.find(x => x.error);
+    if (bad) return res.status(502).json({ error: "Could not load the reports. Please try again." });
+    const [checkins, sessions, observations, lessons, skills, profiles, links] = q.map(x => x.data || []);
+    res.json(buildReports({ checkins, sessions, observations, lessons, skills, profiles, links }, range));
+  });
 
   // Archive (withdrawn) or restore (active) a learner. Records are kept.
   router.post("/learners/:studentId/status", requireUser, ready, requireAdmin, limit, async (req, res) => {
