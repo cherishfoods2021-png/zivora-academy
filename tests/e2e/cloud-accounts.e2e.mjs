@@ -1045,6 +1045,42 @@ await dAdm.waitForFunction(() => document.getElementById("reportMsg").textConten
 check("A reversed date range is refused with a plain message", true);
 rA = await fetch(APP + "/api/admin/reports", { headers: { Authorization: "Bearer " + tokB } });
 check("A parent cannot read the admin reports (403)", rA.status === 403, String(rA.status));
+// Announcements (migration 020): in the app only, by audience.
+async function postNotice(title, body, audience) {
+  await dAdm.type("#announceTitle", title);
+  await dAdm.type("#announceBody", body);
+  await dAdm.select("#announceAudience", audience);
+  await dAdm.click("#announcePost");
+  await dAdm.waitForFunction(t => document.getElementById("announceList").innerText.includes(t), { timeout: 15000 }, title);
+}
+await postNotice("Term starts Monday", "Lessons begin at 9 on 4 January.", "families");
+await postNotice("Planning day", "Teachers meet on Friday at 4.", "teachers");
+check("The admin posts announcements for families and for teachers", (await pg("select count(*) from public.announcements")) === "2");
+const { data: bNotes } = await userB.from("announcements").select("title");
+check("A parent reads only the families announcement", (bNotes || []).map(n => n.title).join() === "Term starts Monday");
+const { data: tNotes } = await tClient.from("announcements").select("title");
+check("A teacher reads only the teachers announcement", (tNotes || []).map(n => n.title).join() === "Planning day");
+const { error: bNoteErr } = await userB.from("announcements").insert({ title: "Mine", body: "Hi", audience: "everyone" });
+check("A parent cannot post an announcement", Boolean(bNoteErr));
+const dPB = await newDevice();
+await dPB.goto(APP);
+await signIn(dPB, "parent.a@example.com");   // parent A agreed to the current notice above
+await dPB.waitForSelector("#academyNotices", { timeout: 20000 });
+check("The parent dashboard shows the academy's announcement", (await dPB.$eval("#academyNotices", d => d.innerText)).includes("Lessons begin at 9 on 4 January."));
+await dPB.browserContext().close();
+const dTN = await newDevice();
+await dTN.goto(APP + "/teacher.html");
+await dTN.waitForSelector("#teacherEmail", { timeout: 15000 });
+await dTN.type("#teacherEmail", "teacher.new@example.com");
+await dTN.type("#teacherPassword", "Teacher-pass-1");
+await dTN.click("#teacherSignIn");
+await dTN.waitForSelector("#academyNotices", { timeout: 20000 });
+const tNoticeText = await dTN.$eval("#academyNotices", d => d.innerText);
+check("The teacher page shows the teachers announcement and not the families one", tNoticeText.includes("Planning day") && !tNoticeText.includes("Term starts Monday"));
+await dTN.browserContext().close();
+await dAdm.click("[data-remove-notice]");
+await dAdm.waitForFunction(() => document.querySelectorAll("#announceList [data-notice]").length === 1, { timeout: 15000 });
+check("The admin removes an announcement", (await pg("select count(*) from public.announcements")) === "1");
 await dAdm.browserContext().close();
 // A parent who opens the admin page gets a notice and no academy records.
 const dPar = await newDevice();

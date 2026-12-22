@@ -546,6 +546,7 @@
     });
     window.addEventListener("pagehide", syncNow);
     window.dispatchEvent(new Event("zivora-cloud-ready"));
+    if (window.ZivoraAnnouncements) window.ZivoraAnnouncements.mount(document.getElementById("overview"), sb).catch(() => {});
   }
 
   // ---------- menu per role ----------

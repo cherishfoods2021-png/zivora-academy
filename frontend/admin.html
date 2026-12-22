@@ -138,6 +138,22 @@
     </div>
   </div>
 
+  <div class="card" id="announcementsCard">
+    <div class="sectionhead"><h2>Announcements</h2><span class="tagline">Shown in the app to families, teachers or both; children don't see them and nothing is emailed</span></div>
+    <form id="announceForm">
+      <div class="row" style="align-items:flex-end">
+        <div><label for="announceTitle">Title</label><input id="announceTitle" type="text" maxlength="120" required></div>
+        <div><label for="announceAudience">For</label><select id="announceAudience"><option value="everyone">Everyone</option><option value="families">Families</option><option value="teachers">Teachers</option></select></div>
+        <div><label for="announceUntil">Show until (optional)</label><input id="announceUntil" type="date"></div>
+      </div>
+      <label for="announceBody">Message</label>
+      <textarea id="announceBody" maxlength="2000" rows="3" required style="width:100%"></textarea>
+      <div style="margin-top:6px"><button id="announcePost" type="submit">Post announcement</button></div>
+    </form>
+    <p class="msg" id="announceMsg" role="alert"></p>
+    <div id="announceList"></div>
+  </div>
+
   <div class="card" id="reportsCard">
     <div class="sectionhead"><h2>Reports</h2><span class="tagline">Academy totals by subject and by teacher; no learner is listed or compared</span></div>
     <form id="reportForm" class="row" style="align-items:flex-end">
