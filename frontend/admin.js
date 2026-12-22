@@ -134,6 +134,29 @@
     );
   }
 
+  // ---------- privacy and records ----------
+  const when = iso => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  async function loadRecords(all) {
+    const [consents, changes] = await Promise.all([
+      rows(sb.from("consents").select("family_id,profile_id,wording_version,agreed_at")),
+      rows(sb.from("audit_log").select("id,at,actor,actor_kind,table_name,action,student_id,family_id,changed_columns").order("at", { ascending: false }).limit(50))
+    ]);
+    const version = (window.ZivoraPrivacy || {}).VERSION || "";
+    const c = core.consentRows({ consents, families: all.families, members: all.members, profiles: all.profiles }, version);
+    $("consentMissing").replaceChildren(c.missing.length
+      ? el("p", { "data-consent-missing": "", style: "margin:2px 0 6px", text: "Not yet agreed to the current wording: " + c.missing.map(m => m.who + " (" + m.family + ")").join(", ") + ". They are asked when they next sign in." })
+      : el("p", { class: "sub", style: "margin:2px 0 6px", text: "Every guardian has agreed to the current wording." }));
+    $("consentRows").replaceChildren(...c.agreed.map(a => el("tr", { "data-consent": "" }, [
+      el("td", { text: a.family }), el("td", { text: a.who }),
+      el("td", { text: a.version + (a.current ? " (current)" : "") }), el("td", { text: day(a.at) })
+    ])));
+    const changeList = core.changeRows(changes, all);
+    $("changeRows").replaceChildren(...(changeList.length ? changeList.map(r => el("tr", { "data-change": String(r.id) }, [
+      el("td", { text: when(r.at) }), el("td", { text: r.who }), el("td", { text: r.what }),
+      el("td", { text: r.learner + (r.family ? (r.learner ? ", " : "") + r.family : "") }), el("td", { text: r.fields })
+    ])) : [el("tr", {}, [el("td", { colspan: "5", class: "empty", text: "No changes recorded yet." })])]));
+  }
+
   // ---------- families and learners ----------
   async function rows(query) {
     const { data, error } = await query;
@@ -156,6 +179,7 @@
     renderFamilies(core.familySummaries(all));
     renderAccounts(core.accountList(all));
     await loadSummary();
+    try { await loadRecords(all); } catch (err) { $("dashMsg").textContent = "Could not load the records: " + err.message; }
   }
 
   function renderFamilies(list) {

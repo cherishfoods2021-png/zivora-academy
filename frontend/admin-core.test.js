@@ -89,3 +89,22 @@ test("only unused invitations are pending", () => {
   ]));
   assert.deepEqual(p, [{ email: "new@example.com", family: "New family", invitedOn: "2026-12-22" }]);
 });
+
+test("the change record says who changed what, never the values", () => {
+  const r = plain(core.changeRows([
+    { id: 2, at: "2026-12-22T10:00:00Z", actor: "t1", actor_kind: "user", table_name: "students", action: "update", student_id: "s1", family_id: "f1", changed_columns: ["date_of_birth"], old_values: { date_of_birth: "2016-03-10" }, new_values: { date_of_birth: "2016-03-11" } },
+    { id: 1, at: "2026-12-21T10:00:00Z", actor: null, actor_kind: "server", table_name: "ai_assessments", action: "insert", student_id: "gone", family_id: "f2" }
+  ], rows));
+  assert.deepEqual(r[0], { id: 2, at: "2026-12-22T10:00:00Z", who: "Ms Noor", what: "Learner details changed", learner: "Ali", family: "Ahmed family", fields: "date_of_birth" });
+  assert.deepEqual(r[1], { id: 1, at: "2026-12-21T10:00:00Z", who: "Zivora server", what: "AI check-in added", learner: "A removed learner", family: "Zahid family", fields: "" });
+  assert.ok(!JSON.stringify(r).includes("2016-03"));
+});
+
+test("privacy agreements show who agreed and which guardians still need to", () => {
+  const c = plain(core.consentRows({ ...rows, consents: [
+    { family_id: "f1", profile_id: "p1", wording_version: "v2", agreed_at: "2026-12-21T10:00:00Z" },
+    { family_id: "f2", profile_id: "p2", wording_version: "v1", agreed_at: "2026-12-01T10:00:00Z" }
+  ] }, "v2"));
+  assert.deepEqual(c.agreed.map(a => [a.family, a.who, a.current]), [["Ahmed family", "Sara Ahmed", true], ["Zahid family", "Omar Zahid", false]]);
+  assert.deepEqual(c.missing, [{ family: "Zahid family", who: "Omar Zahid" }]);
+});
