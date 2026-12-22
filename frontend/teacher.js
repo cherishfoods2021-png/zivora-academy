@@ -36,7 +36,14 @@
     ]);
     if (self && self.length) { location.replace("/learner.html"); return; }
     if (!(taught && taught.length) && isAdmin !== true) {
-      return notice("No learners assigned", "This account isn't the teacher of any learner yet. Ask the Zivora administrator to assign your learners.");
+      // A teacher with timetable sessions but no linked learners yet still sees their timetable.
+      const { data: mySlots } = await sb.from("timetable_slots").select("id").eq("teacher_profile_id", uid).limit(1);
+      if (!(mySlots && mySlots.length) || !window.ZivoraTimetable) {
+        return notice("No learners assigned", "This account isn't the teacher of any learner yet. Ask the Zivora administrator to assign your learners.");
+      }
+      $("toDashboard").hidden = !(fam && fam.length);
+      show("reviewView");
+      return window.ZivoraTimetable.mount($("reviewHost"), sb).catch(() => {});
     }
     $("toDashboard").hidden = !(fam && fam.length);
     show("reviewView");
@@ -46,6 +53,7 @@
     if (window.ZivoraMasteryReview) await window.ZivoraMasteryReview.mount($("reviewHost"), token);
     if (window.ZivoraPlans) await window.ZivoraPlans.mount($("reviewHost"), token);
     if (window.ZivoraWellbeing) await window.ZivoraWellbeing.mount($("reviewHost"), token);  // goes to the top
+    if (window.ZivoraTimetable) await window.ZivoraTimetable.mount($("reviewHost"), sb).catch(() => {});
   }
 
   function boot() {

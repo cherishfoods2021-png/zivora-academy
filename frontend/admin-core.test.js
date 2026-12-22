@@ -108,3 +108,36 @@ test("privacy agreements show who agreed and which guardians still need to", () 
   assert.deepEqual(c.agreed.map(a => [a.family, a.who, a.current]), [["Ahmed family", "Sara Ahmed", true], ["Zahid family", "Omar Zahid", false]]);
   assert.deepEqual(c.missing, [{ family: "Zahid family", who: "Omar Zahid" }]);
 });
+
+test("classes list their learners and a week in day and time order", () => {
+  const c = plain(core.classSummaries({
+    groups: [{ id: "g2", name: "Seniors" }, { id: "g1", name: "Juniors" }],
+    members: [{ group_id: "g1", student_id: "s2" }, { group_id: "g1", student_id: "s1" }],
+    slots: [
+      { id: "t2", group_id: "g1", subject: "English", weekday: 2, starts_at: "10:00:00", minutes: 30, teacher_profile_id: null },
+      { id: "t1", group_id: "g1", subject: "Mathematics", weekday: 1, starts_at: "09:15:00", minutes: 50, teacher_profile_id: "t1" }
+    ],
+    students: rows.students, profiles: rows.profiles
+  }));
+  assert.deepEqual(c.map(g => g.name), ["Juniors", "Seniors"]);
+  assert.deepEqual(c[0].learners.map(l => l.name), ["Ali", "Bilal"]);
+  assert.deepEqual(c[0].slots.map(t => [t.day, t.from, t.to, t.subject, t.teacher]), [["Monday", "09:15", "10:05", "Mathematics", "Ms Noor"], ["Tuesday", "10:00", "10:30", "English", "No teacher"]]);
+  assert.deepEqual(c[1].slots, []);
+});
+
+test("a slot needs a subject, day, time and length, and cannot clash", () => {
+  const existing = [{ group_id: "g1", weekday: 1, starts_at: "09:00:00", minutes: 45, teacher_profile_id: "t1" }];
+  const ok = plain(core.checkSlot({ group_id: "g2", subject: " Science ", weekday: "1", starts_at: "09:45", minutes: "30", teacher_profile_id: "t1" }, existing));
+  assert.deepEqual(ok, { row: { group_id: "g2", subject: "Science", weekday: 1, starts_at: "09:45", minutes: 30, teacher_profile_id: "t1" } });
+  assert.match(core.checkSlot({ group_id: "g1", subject: "Art", weekday: 1, starts_at: "09:30", minutes: 30 }, existing).error, /class already/);
+  assert.match(core.checkSlot({ group_id: "g2", subject: "Art", weekday: 1, starts_at: "09:30", minutes: 30, teacher_profile_id: "t1" }, existing).error, /teacher already/);
+  for (const bad of [{ subject: "" }, { subject: "A", weekday: 8 }, { subject: "A", weekday: 1, starts_at: "9am" }, { subject: "A", weekday: 1, starts_at: "09:00", minutes: 300 }])
+    assert.ok(core.checkSlot({ group_id: "g3", minutes: 30, starts_at: "09:00", weekday: 1, ...bad }, []).error, JSON.stringify(bad));
+});
+
+test("terms and holidays need a name and dates in order", () => {
+  assert.deepEqual(plain(core.checkDates(" Winter break ", "2026-12-24", "2027-01-02")), { row: { name: "Winter break", starts_on: "2026-12-24", ends_on: "2027-01-02" } });
+  assert.ok(core.checkDates("", "2026-12-24", "2026-12-24").error);
+  assert.ok(core.checkDates("X", "2026-12-24", "2026-12-20").error);
+  assert.ok(core.checkDates("X", "24/12/2026", "2026-12-24").error);
+});
