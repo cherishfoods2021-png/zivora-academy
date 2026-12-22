@@ -29,7 +29,54 @@ export function checkInvite(body) {
   return { kind, email, name };
 }
 
-export function adminRoutes({ requireUser, adminClient, appUrl = "" }) {
+// The admin dashboard's numbers, from rows the server read with its own key.
+// Counts and dates only: no child's words, no wellbeing note text, no marks.
+// monthStart: an ISO time for the start of this month (Asia/Karachi);
+// weekAgo: an ISO time seven days ago. prices: optional US dollars per
+// million input / output tokens (from the server's settings), never guessed.
+export function summarise({ families = [], students = [], profiles = [], invites = [], checkins = [], sessions = [], pathways = [] }, { monthStart, weekAgo, prices } = {}) {
+  const nameOf = new Map(students.map(s => [s.id, s.display_name]));
+  const tokens = { input: 0, cached: 0, output: 0, reasoning: 0 };
+  let aiCalls = 0;
+  const add = r => {
+    aiCalls += Number(r.ai_calls) || 0;
+    for (const k of Object.keys(tokens)) tokens[k] += Number(r.usage?.[k]) || 0;
+  };
+  const thisMonth = r => r.started_at >= monthStart;
+  const monthCheckins = checkins.filter(thisMonth), monthSessions = sessions.filter(thisMonth);
+  monthCheckins.forEach(add); monthSessions.forEach(add);
+  const waiting = checkins.filter(c => c.status === "awaiting_review").sort((a, b) => a.started_at.localeCompare(b.started_at));
+  const alerts = [
+    ...checkins.filter(c => c.wellbeing_flag && c.started_at >= weekAgo).map(c => ({ kind: "Check-in", at: c.started_at, student_id: c.student_id })),
+    ...sessions.filter(t => t.wellbeing_flag && t.started_at >= weekAgo).map(t => ({ kind: "Tutor session", at: t.started_at, student_id: t.student_id }))
+  ].sort((a, b) => b.at.localeCompare(a.at)).map(a => ({ kind: a.kind, at: a.at, learner: nameOf.get(a.student_id) || "A learner" }));
+  const role = r => profiles.filter(p => p.role === r).length;
+  let cost = null;
+  if (prices && prices.input > 0 && prices.output > 0) {
+    cost = Math.round(((tokens.input * prices.input) + ((tokens.output + tokens.reasoning) * prices.output)) / 1e4) / 100;
+  }
+  return {
+    families: families.length,
+    learners: { active: students.filter(s => s.enrolment_status !== "withdrawn").length, archived: students.filter(s => s.enrolment_status === "withdrawn").length },
+    accounts: { parents: role("parent"), teachers: role("teacher"), admins: role("admin") },
+    invitesPending: invites.filter(i => !i.used_at).length,
+    checkinsWaiting: { count: waiting.length, oldest: waiting[0]?.started_at || null },
+    pathwaysWaiting: pathways.filter(p => p.status === "draft").length,
+    wellbeingThisWeek: alerts,
+    aiThisMonth: { checkins: monthCheckins.length, tutorSessions: monthSessions.length, aiCalls, tokens, costUsd: cost }
+  };
+}
+
+// The first moment of the current month in a time zone, as an ISO time.
+export function monthStartIn(timeZone, now = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })
+    .formatToParts(now).map(p => [p.type, p.value]));
+  const local = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute, +parts.second);
+  const offset = local - Math.floor(now.getTime() / 1000) * 1000;
+  return new Date(Date.UTC(+parts.year, +parts.month - 1, 1) - offset).toISOString();
+}
+
+export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = "Asia/Karachi", prices = null, now = () => new Date() }) {
   const router = express.Router();
   const limit = rateLimit({
     windowMs: 60_000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false,
@@ -109,6 +156,29 @@ export function adminRoutes({ requireUser, adminClient, appUrl = "" }) {
     const { data, error } = await adminClient.auth.admin.generateLink({ type: "recovery", email, options: redirectTo });
     if (error || !data?.properties?.action_link) return res.status(502).json({ error: "Could not make the link. Please try again." });
     res.json({ email, link: data.properties.action_link });
+  });
+
+  // The admin dashboard: academy totals, what waits for review, wellbeing
+  // alerts this week (learner and time only) and AI use this month.
+  router.get("/summary", requireUser, ready, requireAdmin, async (_req, res) => {
+    const t = now();
+    const monthStart = monthStartIn(timeZone, t);
+    const weekAgo = new Date(t.getTime() - 7 * 864e5).toISOString();
+    const since = monthStart < weekAgo ? monthStart : weekAgo;
+    const q = await Promise.all([
+      adminClient.from("family_groups").select("id"),
+      adminClient.from("students").select("id,display_name,enrolment_status"),
+      adminClient.from("profiles").select("role"),
+      adminClient.from("zivora_invites").select("used_at"),
+      // Every check-in waiting for review, plus anything recent enough to count.
+      adminClient.from("ai_assessments").select("student_id,status,started_at,wellbeing_flag,ai_calls,usage").or("status.eq.awaiting_review,started_at.gte." + since),
+      adminClient.from("tutor_sessions").select("student_id,started_at,wellbeing_flag,ai_calls,usage").gte("started_at", since),
+      adminClient.from("pathway_versions").select("status").eq("status", "draft")
+    ]);
+    const bad = q.find(x => x.error);
+    if (bad) return res.status(502).json({ error: "Could not load the academy's numbers. Please try again." });
+    const [families, students, profiles, invites, checkins, sessions, pathways] = q.map(x => x.data || []);
+    res.json({ monthStart, ...summarise({ families, students, profiles, invites, checkins, sessions, pathways }, { monthStart, weekAgo, prices }) });
   });
 
   // Archive (withdrawn) or restore (active) a learner. Records are kept.

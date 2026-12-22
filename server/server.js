@@ -141,7 +141,12 @@ export function createApp(env = process.env, deps = {}) {
   }));
 
   app.use("/api/voice", voiceRoutes({ requireUser, ai: assessor }));
-  app.use("/api/admin", adminRoutes({ requireUser, adminClient, appUrl: env.ZIVORA_APP_URL || "" }));
+  const aiPrices = Number(env.ZIVORA_AI_PRICE_INPUT) > 0 && Number(env.ZIVORA_AI_PRICE_OUTPUT) > 0
+    ? { input: Number(env.ZIVORA_AI_PRICE_INPUT), output: Number(env.ZIVORA_AI_PRICE_OUTPUT) } : null;
+  app.use("/api/admin", adminRoutes({
+    requireUser, adminClient, appUrl: env.ZIVORA_APP_URL || "",
+    timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", prices: aiPrices, now: deps.now
+  }));
 
   app.use("/api/mastery", masteryRoutes({ requireUser, adminClient }));
   app.use("/api/plans", planRoutes({ requireUser, adminClient, ai: assessor, timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", now: deps.now }));

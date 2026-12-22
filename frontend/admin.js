@@ -99,6 +99,64 @@
     }
   }
 
+  // ---------- dashboard ----------
+  const day = iso => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const fmt = n => Number(n || 0).toLocaleString("en-GB");
+  async function loadSummary() {
+    $("dashMsg").textContent = "";
+    let d;
+    try { d = await api("GET", "/summary"); }
+    catch (err) { $("dashMsg").textContent = err.message; return; }
+    $("dashMonth").textContent = "Month from " + day(d.monthStart);
+    const tile = (n, label, id) => el("div", { class: "tile", "data-tile": id }, [el("b", { text: fmt(n) }), el("span", { text: label })]);
+    $("dashTiles").replaceChildren(
+      tile(d.families, d.families === 1 ? "family" : "families", "families"),
+      tile(d.learners.active, "active learners" + (d.learners.archived ? " (" + d.learners.archived + " archived)" : ""), "learners"),
+      tile(d.accounts.parents, "parent logins", "parents"),
+      tile(d.accounts.teachers, d.accounts.teachers === 1 ? "teacher" : "teachers", "teachers"),
+      tile(d.invitesPending, "families invited, not set up", "invites")
+    );
+    const w = d.checkinsWaiting;
+    $("dashWaiting").replaceChildren(
+      el("p", { "data-dash": "checkins", style: "margin:2px 0" }, [w.count
+        ? fmt(w.count) + " check-in" + (w.count === 1 ? "" : "s") + " to approve, oldest from " + day(w.oldest) + ". "
+        : "No check-ins to approve. ", w.count ? el("a", { href: "/teacher.html", text: "Teacher review" }) : ""]),
+      el("p", { "data-dash": "pathways", style: "margin:2px 0", text: d.pathwaysWaiting ? fmt(d.pathwaysWaiting) + " learning path draft" + (d.pathwaysWaiting === 1 ? "" : "s") + " to approve." : "No learning path drafts waiting." })
+    );
+    $("dashWellbeing").replaceChildren(...(d.wellbeingThisWeek.length
+      ? d.wellbeingThisWeek.map(a => el("p", { "data-dash": "wellbeing", style: "margin:2px 0", text: a.learner + ": " + a.kind.toLowerCase() + " stopped, " + day(a.at) }))
+      : [el("p", { class: "empty", "data-dash": "wellbeing-none", style: "margin:2px 0", text: "None." })]));
+    const ai = d.aiThisMonth;
+    $("dashAi").replaceChildren(
+      el("p", { "data-dash": "ai", style: "margin:2px 0", text: fmt(ai.checkins) + " check-ins and " + fmt(ai.tutorSessions) + " tutor sessions, " + fmt(ai.aiCalls) + " AI calls." }),
+      el("p", { class: "sub", style: "margin:2px 0", text: "Tokens: " + fmt(ai.tokens.input) + " in, " + fmt(ai.tokens.output + ai.tokens.reasoning) + " out." }),
+      el("p", { "data-dash": "cost", style: "margin:2px 0", text: ai.costUsd == null ? "Cost shows once the AI prices are set on Railway." : "About $" + ai.costUsd.toFixed(2) + " so far." })
+    );
+  }
+
+  // ---------- privacy and records ----------
+  const when = iso => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  async function loadRecords(all) {
+    const [consents, changes] = await Promise.all([
+      rows(sb.from("consents").select("family_id,profile_id,wording_version,agreed_at")),
+      rows(sb.from("audit_log").select("id,at,actor,actor_kind,table_name,action,student_id,family_id,changed_columns").order("at", { ascending: false }).limit(50))
+    ]);
+    const version = (window.ZivoraPrivacy || {}).VERSION || "";
+    const c = core.consentRows({ consents, families: all.families, members: all.members, profiles: all.profiles }, version);
+    $("consentMissing").replaceChildren(c.missing.length
+      ? el("p", { "data-consent-missing": "", style: "margin:2px 0 6px", text: "Not yet agreed to the current wording: " + c.missing.map(m => m.who + " (" + m.family + ")").join(", ") + ". They are asked when they next sign in." })
+      : el("p", { class: "sub", style: "margin:2px 0 6px", text: "Every guardian has agreed to the current wording." }));
+    $("consentRows").replaceChildren(...c.agreed.map(a => el("tr", { "data-consent": "" }, [
+      el("td", { text: a.family }), el("td", { text: a.who }),
+      el("td", { text: a.version + (a.current ? " (current)" : "") }), el("td", { text: day(a.at) })
+    ])));
+    const changeList = core.changeRows(changes, all);
+    $("changeRows").replaceChildren(...(changeList.length ? changeList.map(r => el("tr", { "data-change": String(r.id) }, [
+      el("td", { text: when(r.at) }), el("td", { text: r.who }), el("td", { text: r.what }),
+      el("td", { text: r.learner + (r.family ? (r.learner ? ", " : "") + r.family : "") }), el("td", { text: r.fields })
+    ])) : [el("tr", {}, [el("td", { colspan: "5", class: "empty", text: "No changes recorded yet." })])]));
+  }
+
   // ---------- families and learners ----------
   async function rows(query) {
     const { data, error } = await query;
@@ -120,6 +178,8 @@
     renderPending(core.pendingInvites(inv.invites));
     renderFamilies(core.familySummaries(all));
     renderAccounts(core.accountList(all));
+    await loadSummary();
+    try { await loadRecords(all); } catch (err) { $("dashMsg").textContent = "Could not load the records: " + err.message; }
   }
 
   function renderFamilies(list) {

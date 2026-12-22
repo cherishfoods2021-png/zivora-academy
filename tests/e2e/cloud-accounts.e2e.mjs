@@ -936,6 +936,40 @@ check("A parent cannot restore an archived learner", Boolean(bArch) || (await pg
 await dAdm.click('tr[data-learner="' + zaraId + '"] [data-action="restore"]');
 await dAdm.waitForSelector('tr[data-learner="' + zaraId + '"] [data-action="archive"]', { timeout: 15000 });
 check("The admin restores the learner", (await pg("select enrolment_status from public.students where id='" + zaraId + "'")) === "active");
+
+// The admin dashboard (/api/admin/summary): totals, what waits for review, wellbeing alerts, AI use.
+await dAdm.reload();
+await dAdm.waitForSelector('[data-tile="families"]', { timeout: 20000 });
+const tileNum = id => dAdm.$eval('[data-tile="' + id + '"] b', b => Number(b.textContent.replace(/,/g, "")));
+check("The dashboard counts the families", (await tileNum("families")) === Number(await pg("select count(*) from public.family_groups")));
+check("The dashboard counts active learners", (await tileNum("learners")) === Number(await pg("select count(*) from public.students where enrolment_status <> 'withdrawn'")));
+const waitingDb = Number(await pg("select count(*) from public.ai_assessments where status='awaiting_review'"));
+const waitingText = await dAdm.$eval('[data-dash="checkins"]', p => p.textContent);
+check("The dashboard shows the check-ins waiting for approval", waitingDb ? waitingText.startsWith(waitingDb + " check-in") : waitingText.startsWith("No check-ins"), waitingText + " / " + waitingDb);
+const wellText = await dAdm.$eval("#dashWellbeing", d => d.innerText);
+check("Wellbeing alerts this week name the learner, without the child's words", /stopped/.test(wellText) && !/upset/i.test(wellText), wellText);
+check("AI use this month is counted", /^[1-9][\d,]* check-ins and \d+ tutor sessions, [1-9][\d,]* AI calls/.test(await dAdm.$eval('[data-dash="ai"]', p => p.textContent)));
+check("Without prices set, the dashboard doesn't guess a cost", (await dAdm.$eval('[data-dash="cost"]', p => p.textContent)).startsWith("Cost shows once"));
+rA = await fetch(APP + "/api/admin/summary", { headers: { Authorization: "Bearer " + tokB } });
+check("A parent cannot read the academy dashboard (403)", rA.status === 403, String(rA.status));
+
+// Privacy and records (migration 018): agreements, the change record without values, no tutor conversations for the admin.
+await dAdm.waitForSelector("#consentRows [data-consent]", { timeout: 20000 });
+const consentText = await dAdm.$eval("#consentRows", t => t.innerText);
+check("The admin sees who agreed to the privacy notice", consentText.includes("Family A") && consentText.includes("(current)"), consentText.slice(0, 120));
+const changesText = await dAdm.$eval("#changeRows", t => t.innerText);
+check("The admin sees recent changes to learner records", /Learner details (added|changed)/.test(changesText) && (await dAdm.$$("#changeRows [data-change]")).length > 0, changesText.slice(0, 160));
+check("The change record shows fields, never their values", !changesText.includes("2018-04-0"), changesText.slice(0, 160));
+check("The change record leaves out tutor conversations", !changesText.includes("Tutor session"));
+const admClient = createClient(URL_SB, ANON, { auth: { persistSession: false } });
+await admClient.auth.signInWithPassword({ email: "academy.admin@example.com", password: "Test-pass-123" });
+const { data: admTutor } = await admClient.from("tutor_sessions").select("id");
+const tutorTotal = Number(await pg("select count(*) from public.tutor_sessions"));
+check("The admin cannot read children's tutor conversations", tutorTotal > 0 && (admTutor || []).length === 0, tutorTotal + " / " + (admTutor || []).length);
+const { data: admTutorAudit } = await admClient.from("audit_log").select("id").eq("table_name", "tutor_sessions");
+check("The admin cannot read tutor conversations through the change record either", (admTutorAudit || []).length === 0);
+const { data: parentTutor } = await userA.from("tutor_sessions").select("id");
+check("Parents still read their own children's tutor sessions", (parentTutor || []).length > 0);
 await dAdm.browserContext().close();
 // A parent who opens the admin page gets a notice and no academy records.
 const dPar = await newDevice();
