@@ -9,7 +9,7 @@
 .prefgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.prefoption{display:flex;align-items:center;gap:9px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:12px;cursor:pointer}.prefoption:has(input:checked){background:var(--mint);border-color:#9bb9a8}.prefoption input{accent-color:var(--green);width:16px;height:16px}@media(max-width:650px){.prefgrid{grid-template-columns:1fr}}
 </style></head><body><div class="shell"><aside class="side"><div class="brand">ZIVORA</div><div class="tag">ACADEMY · Learn with purpose</div><nav class="nav"><button class="active" data-view="overview">Overview</button><button data-view="students">Students</button><button data-view="parentportal">Parent Dashboard</button><button data-view="learnerportal">Student Portal</button><button data-view="studentspace">Student Space</button><button data-view="tutor">AI Tutor</button><button data-view="personality">Learning Preferences</button><button data-view="discovery">Discovery Centre</button><button data-view="engine">Learning Engine</button><button data-view="practice">Practice & Check</button><button data-view="pathway">Learning Path</button><button data-view="assessments">Assessments</button><button data-view="planner">Planner</button><button data-view="studio">AI Learning Studio</button><button data-view="resources">Resources</button><button data-view="reports">Reports & Backup</button><button data-view="academyhub">Academy Hub</button><button data-view="pilot">Pilot & Feedback</button><button data-view="growthcenter">Growth Centre</button></nav><div class="sidefoot">Academic Foundation<br>Mastery · AI · Life Skills<br><br>Family learning workspace</div></aside>
 <main class="main"><div class="top"><div><div class="eyebrow">Parent workspace</div><h1 class="h1" id="pageTitle">Learning overview</h1><div class="date" id="todayDate">A calm, clear view of learning at Zivora.</div></div><div class="pill">● Family dashboard · Local demo</div></div>
-<section class="view active" id="overview"><div class="grid"><div class="card"><div class="statlabel">Students</div><div class="stat">3</div><div class="sub">Individual learning pathways</div></div><div class="card"><div class="statlabel">Learning areas</div><div class="stat">6</div><div class="sub">Across each pathway</div></div><div class="card"><div class="statlabel">Today's plan</div><div class="stat" id="doneCount">0 / 6</div><div class="sub">Activities completed</div></div><div class="card"><div class="statlabel">Assessment records</div><div class="stat" id="assessmentCount">0</div><div class="sub">Saved in this browser</div></div></div>
+<section class="view active" id="overview"><div class="grid"><div class="card"><div class="statlabel">Students</div><div class="stat" id="studentCount">0</div><div class="sub">Individual learning pathways</div></div><div class="card"><div class="statlabel">Learning areas</div><div class="stat">6</div><div class="sub">Across each pathway</div></div><div class="card"><div class="statlabel">Today's plan</div><div class="stat" id="doneCount">0 / 3</div><div class="sub">Activities completed</div></div><div class="card"><div class="statlabel">Assessment records</div><div class="stat" id="assessmentCount">0</div><div class="sub">Saved in this browser</div></div></div>
 <div class="section"><div class="sectionhead"><h2>Our learners</h2><button class="btn light" onclick="show('students')">View all students</button></div><div class="students" id="studentCards"></div></div>
 <div class="section lower"><div class="card"><div class="sectionhead"><h2>Today's learning checklist</h2><span class="sub">Tick to track today's work</span></div><div id="tasks"></div></div><div class="card"><div class="sectionhead"><h2>Learning resources</h2><button class="btn light" onclick="show('resources')">Explore</button></div><div class="resource"><div>Khan Academy<br><span>Mathematics</span></div><span>↗</span></div><div class="resource"><div>ReadTheory<br><span>English comprehension</span></div><span>↗</span></div><div class="resource"><div>Oak National Academy<br><span>Science</span></div><span>↗</span></div><div class="resource"><div>Code.org<br><span>Coding</span></div><span>↗</span></div><div class="note">Progress bars are intentionally unscored until diagnostic assessments establish each learner's starting point. No placeholder percentage is presented as achievement.</div></div></div></section>
 <section class="view" id="students"><div class="sectionhead"><h2>Student profiles</h2><span class="sub">Select a learner to view their pathway</span></div><div class="students" id="studentDetails"></div><div id="profilePanel" class="card section hidden"></div></section>
@@ -108,7 +108,7 @@
    <div><label class="formlabel">Learner</label><select class="field" id="tutorStudent" onchange="updateTutorStyle();renderTutorChat()"></select></div>
    <div><label class="formlabel">Subject</label><select class="field" id="tutorSubject" onchange="renderTutorChat()"><option>Mathematics</option><option>English</option><option>Science</option><option>Logical Reasoning</option><option>Coding</option><option>Life Skills</option></select></div>
   </div>
-  <div class="note" id="tutorStyleNote">Teaching style: friendly, encouraging and guided. Mayeda and Hoorab share the same familiar interaction style; challenge level can grow without making the experience feel formal.</div>
+  <div class="note" id="tutorStyleNote">Teaching style: friendly, encouraging and guided. Every learner gets the same familiar interaction style; challenge level can grow without making the experience feel formal.</div>
  </div>
  <div class="card section">
   <div class="sectionhead"><h2>Talk or type</h2><span class="sub" id="voiceSupport">Checking voice support…</span></div>
@@ -186,7 +186,7 @@
   <div class="sectionhead"><h2>Student Assessment Room</h2><span class="tagline">Short, self-paced sessions</span></div>
   <p class="empty">A child can complete a short check independently. Progress is saved in this browser, so they can pause and resume. The parent assessment records below remain available for educator observations.</p>
   <div class="formgrid">
-    <div><label class="formlabel" for="selfStudent">Learner</label><select class="field" id="selfStudent"><option value="Mayeda">Mayeda · Age 12</option><option value="Hoorab">Hoorab · Age 9</option><option value="Anamta">Anamta · Age 7</option></select></div>
+    <div><label class="formlabel" for="selfStudent">Learner</label><select class="field" id="selfStudent"></select></div>
     <div><label class="formlabel" for="selfSubject">Learning area</label><select class="field" id="selfSubject"><option>Mathematics</option><option>English</option><option>Science</option><option>Logical reasoning</option></select></div>
   </div>
   <div class="formactions"><button class="btn" type="button" onclick="startSelfAssessment()">Start / Resume 5-minute check</button><button class="btn light" type="button" onclick="showSelfAssessmentHistory()">View completed checks</button></div>
@@ -395,7 +395,7 @@
     <label>Area<select id="pilotIssueArea"><option>Navigation / usability</option><option>Student experience</option><option>Learning content</option><option>AI Tutor</option><option>Assessment / progress</option><option>Technical / device</option><option>Other</option></select></label>
     <label>Priority<select id="pilotIssuePriority"><option>Low</option><option>Medium</option><option>High</option></select></label>
     <label>Status<select id="pilotIssueStatus"><option>Open</option><option>Testing fix</option><option>Resolved</option><option>Won't fix / not needed</option></select></label>
-    <label>Who noticed?<select id="pilotIssueWho"><option>Parent</option><option>Mayeda</option><option>Hoorab</option><option>Anamta</option></select></label>
+    <label>Who noticed?<select id="pilotIssueWho"><option>Parent</option></select></label>
    </div>
    <label style="display:block;margin-top:12px">Issue or improvement idea<textarea id="pilotIssueText" rows="2" required placeholder="What happened? What would make it better?"></textarea></label>
    <div class="formactions"><button class="btn" type="submit">Add to register</button></div>
@@ -458,22 +458,38 @@
 </section>
 
 </main></div>
+<script src="learners-core.js"></script>
 <script>
-const learners=[{name:'Mayeda',age:12,initial:'M',status:'Mathematics assessment paused',focus:'Resume mathematics baseline assessment',subjects:['Mathematics','English','Science','Logical reasoning','Coding','Life skills']},{name:'Hoorab',age:9,initial:'H',status:'Mathematics assessment in progress',focus:'Continue mathematics baseline assessment',subjects:['Mathematics','English','Science','Logical reasoning','Coding','Life skills']},{name:'Anamta',age:7,initial:'A',status:'Baseline assessment pending',focus:'Begin age-appropriate baseline assessment',subjects:['Mathematics','English','Science','Logical reasoning','Coding','Life skills']}];
-const activities=[['Mayeda','Mathematics','Continue baseline assessment'],['Hoorab','Mathematics','Continue baseline assessment'],['Anamta','Mathematics','Short diagnostic activity'],['All learners','Reading','Independent reading'],['All learners','Practical life skills','Hands-on activity'],['All learners','Reflection','Share one thing learned']];
+// The family's own learners, filled in by cloud.js after sign-in (learners-core.js).
+// Nothing about any child is written into this page.
+const learners=[];
+let activities=ZivoraLearnersCore.activitiesFor(learners);
+const ageLabel=s=>ZivoraLearnersCore.ageLabel(s.age);
+function setLearners(list){
+ learners.splice(0,learners.length,...list);
+ activities=ZivoraLearnersCore.activitiesFor(learners);
+ ['discoveryStudent','engineStudent','insightStudent','pathStudent','prefStudent','tutorStudent','currStudent','pilotStudent','growthLearner','characterLearner'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML='';});
+ document.getElementById('selfStudent').innerHTML=learners.map(s=>`<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
+ document.getElementById('pilotIssueWho').innerHTML='<option>Parent</option>'+learners.map(s=>`<option>${escapeHtml(s.name)}</option>`).join('');
+ document.getElementById('studentCount').textContent=learners.length;
+ render();renderReports();initCurriculum();initPortals();
+ const active=document.querySelector('.view.active');if(active)show(active.id);
+}
 const resources=[['Khan Academy','Mathematics','https://www.khanacademy.org/'],['ReadTheory','English comprehension','https://readtheory.org/'],['Oak National Academy','Science','https://www.thenational.academy/'],['Code.org','Coding and computational thinking','https://code.org/'],['British Council LearnEnglish','English language practice','https://learnenglish.britishcouncil.org/'],['National Geographic Kids','Science and world knowledge','https://kids.nationalgeographic.com/']];
 const getRecords=()=>JSON.parse(localStorage.getItem('zivora-assessments')||'[]');
-function render(){document.getElementById('todayDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})+' · Zivora family learning';document.getElementById('studentCards').innerHTML=learners.map((s,i)=>`<div class="card student"><div class="studenttop"><div class="avatar">${s.initial}</div><div><h3>${s.name}</h3><small>Age ${s.age} · Zivora learner</small></div></div><div class="progressrow"><span>${s.status}</span><span>Starting point</span></div><div class="bar"><div class="fill" style="width:0%"></div></div><div class="subjects">${s.subjects.map(x=>`<span class="chip">${x}</span>`).join('')}</div><p class="sub" style="margin:13px 0 9px">Next: ${s.focus}</p><button class="btn light" onclick="openProfile(${i})">Open profile</button></div>`).join('');
-document.getElementById('studentDetails').innerHTML=learners.map((s,i)=>`<div class="card student"><div class="studenttop"><div class="avatar">${s.initial}</div><div><h3>${s.name}</h3><small>Age ${s.age}</small></div></div><p class="sub">${s.status}</p><div class="subjects">${s.subjects.map(x=>`<span class="chip">${x}</span>`).join('')}</div><p class="sub" style="margin:13px 0">Next step: ${s.focus}</p><button class="btn light" onclick="openProfile(${i})">View learning record</button></div>`).join('');
-document.getElementById('tasks').innerHTML=activities.map((a,i)=>`<label class="task"><input type="checkbox" onchange="updateTasks()" ${localStorage['zivora-task-'+i]==='1'?'checked':''}><span class="tasktext"><strong>${a[0]} · ${a[1]}</strong><small>${a[2]}</small></span><span class="status">Planned</span></label>`).join('');updateTasks();
+function render(){document.getElementById('todayDate').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'})+' · Zivora family learning';document.getElementById('studentCards').innerHTML=learners.map((s,i)=>`<div class="card student"><div class="studenttop"><div class="avatar">${escapeHtml(s.initial)}</div><div><h3>${escapeHtml(s.name)}</h3><small>${ageLabel(s)} · Zivora learner</small></div></div><div class="progressrow"><span>${escapeHtml(s.status)}</span><span>Starting point</span></div><div class="bar"><div class="fill" style="width:0%"></div></div><div class="subjects">${s.subjects.map(x=>`<span class="chip">${x}</span>`).join('')}</div><p class="sub" style="margin:13px 0 9px">Next: ${escapeHtml(s.focus)}</p><button class="btn light" onclick="openProfile(${i})">Open profile</button></div>`).join('')||'<p class="empty">No learners to show. Learners appear here once you are signed in to your family account.</p>';
+document.getElementById('studentDetails').innerHTML=learners.map((s,i)=>`<div class="card student"><div class="studenttop"><div class="avatar">${escapeHtml(s.initial)}</div><div><h3>${escapeHtml(s.name)}</h3><small>${ageLabel(s)}</small></div></div><p class="sub">${escapeHtml(s.status)}</p><div class="subjects">${s.subjects.map(x=>`<span class="chip">${x}</span>`).join('')}</div><p class="sub" style="margin:13px 0">Next step: ${escapeHtml(s.focus)}</p><button class="btn light" onclick="openProfile(${i})">View learning record</button></div>`).join('')||'<p class="empty">No learners to show. Learners appear here once you are signed in to your family account.</p>';
+document.getElementById('tasks').innerHTML=activities.map((a,i)=>`<label class="task"><input type="checkbox" onchange="updateTasks()" ${localStorage['zivora-task-'+a.slot]==='1'?'checked':''}><span class="tasktext"><strong>${escapeHtml(a.who)} · ${escapeHtml(a.subject)}</strong><small>${escapeHtml(a.what)}</small></span><span class="status">Planned</span></label>`).join('');updateTasks();
 document.getElementById('plannerRows').innerHTML=['Monday','Tuesday','Wednesday','Thursday','Friday'].map((d,i)=>`<div class="task"><strong style="width:85px">${d}</strong><span class="tasktext"><strong>${['Mathematics + reading','Science + coding','Mathematics + practical skills','Reading + reasoning','Review + creative project'][i]}</strong><small>Suggested rhythm · adapt to individual needs</small></span></div>`).join('');
 document.getElementById('resourceGrid').innerHTML=resources.map(r=>`<div class="card subjectbox"><h3>${r[0]}</h3><p>${r[1]}</p><p style="margin-top:11px"><a href="${r[2]}" target="_blank" rel="noopener" style="color:var(--green);font-weight:650">Open resource ↗</a></p></div>`).join('');
-document.getElementById('aStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('studioStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('masterStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('spaceStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name}</option>`).join('');document.getElementById('quizStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} (age ${s.age})</option>`).join('');document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();renderMastery();}
-function updateTasks(){let n=0;activities.forEach((a,i)=>{let el=document.querySelectorAll('#tasks input')[i];if(el){localStorage['zivora-task-'+i]=el.checked?'1':'0';if(el.checked)n++;}});document.getElementById('doneCount').textContent=n+' / 6';}
-function show(id){if(id==='pilot')renderPilot();if(id==='growthcenter')renderGrowthCentre();if(id==='studentspace')renderStudentSpace();if(id==='parentportal')renderParentPortal();if(id==='learnerportal')renderLearnerPortal();if(id==='academyhub')refreshAcademyHub();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('pageTitle').textContent={overview:'Learning overview',students:'Student profiles',assessments:'Assessment centre',planner:'Learning planner',resources:'Learning resources',reports:'Reports & backup',studentspace:'Student learning space',practice:'Practice & Check',pathway:'Personal learning pathway',tutor:'Zivora AI Tutor',personality:'Learning Preferences',discovery:'Discovery Centre',engine:'Individual Learning Engine',parentportal:'Parent Dashboard',learnerportal:'Student Portal',academyhub:'Academy Hub',pilot:'Family Pilot & Feedback',growthcenter:'Growth Centre'}[id];if(id==='assessments'){renderHistory();initAssessmentInsight();}if(id==='studio')renderMastery();if(id==='practice'){initQuiz();renderQuizHistory();}if(id==='pathway'){initPathway();renderPathway();}if(id==='tutor'){initTutor();}if(id==='personality'){initPreferences();}if(id==='discovery'){initDiscovery();}if(id==='engine'){initLearningEngine();}if(id==='reports')renderReports();}
-function openProfile(i){let s=learners[i],records=getRecords().filter(r=>r.student===s.name);let p=document.getElementById('profilePanel');p.classList.remove('hidden');p.innerHTML=`<div class="profilehead"><div class="avatar">${s.initial}</div><div><h2 style="margin:0">${s.name}</h2><span class="sub">Age ${s.age} · Learning profile</span></div></div><p class="empty">${s.focus}. Use assessment records to build this learner's pathway over time.</p><hr class="mutedline"><h3 style="font-size:14px">Recorded assessments (${records.length})</h3>${records.length?records.map(r=>`<div class="task"><span class="tasktext"><strong>${r.subject} · ${r.topic||r.type}</strong><small>${r.date} · ${r.type} · ${r.confidence}</small></span><b>${r.score===''?'—':r.score+'%'}</b></div>`).join(''):'<p class="empty">No assessment records yet.</p>'}<div class="formactions"><button class="btn" onclick="show('assessments');document.getElementById('aStudent').value='${i}'">Add assessment</button><button class="btn ghost" onclick="document.getElementById('profilePanel').classList.add('hidden')">Close profile</button></div>`;p.scrollIntoView({behavior:'smooth',block:'start'});}
+document.getElementById('aStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)}</option>`).join('');document.getElementById('studioStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)}</option>`).join('');document.getElementById('masterStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)}</option>`).join('');document.getElementById('spaceStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)}</option>`).join('');document.getElementById('quizStudent').innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} (${ageLabel(s)})</option>`).join('');document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();renderMastery();}
+function updateTasks(){let n=0;activities.forEach((a,i)=>{let el=document.querySelectorAll('#tasks input')[i];if(el){localStorage['zivora-task-'+a.slot]=el.checked?'1':'0';if(el.checked)n++;}});document.getElementById('doneCount').textContent=n+' / '+activities.length;}
+// Every other view needs a learner to work with.
+const VIEWS_WITHOUT_LEARNERS=['overview','students','planner','resources','reports','academyhub'];
+function show(id){if(!learners.length&&!VIEWS_WITHOUT_LEARNERS.includes(id))id='overview';if(id==='pilot')renderPilot();if(id==='growthcenter')renderGrowthCentre();if(id==='studentspace')renderStudentSpace();if(id==='parentportal')renderParentPortal();if(id==='learnerportal')renderLearnerPortal();if(id==='academyhub')refreshAcademyHub();document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===id));document.getElementById('pageTitle').textContent={overview:'Learning overview',students:'Student profiles',assessments:'Assessment centre',planner:'Learning planner',resources:'Learning resources',reports:'Reports & backup',studentspace:'Student learning space',practice:'Practice & Check',pathway:'Personal learning pathway',tutor:'Zivora AI Tutor',personality:'Learning Preferences',discovery:'Discovery Centre',engine:'Individual Learning Engine',parentportal:'Parent Dashboard',learnerportal:'Student Portal',academyhub:'Academy Hub',pilot:'Family Pilot & Feedback',growthcenter:'Growth Centre'}[id];if(id==='assessments'){renderHistory();initAssessmentInsight();}if(id==='studio')renderMastery();if(id==='practice'){initQuiz();renderQuizHistory();}if(id==='pathway'){initPathway();renderPathway();}if(id==='tutor'){initTutor();}if(id==='personality'){initPreferences();}if(id==='discovery'){initDiscovery();}if(id==='engine'){initLearningEngine();}if(id==='reports')renderReports();}
+function openProfile(i){let s=learners[i],records=getRecords().filter(r=>r.student===s.name);let p=document.getElementById('profilePanel');p.classList.remove('hidden');p.innerHTML=`<div class="profilehead"><div class="avatar">${escapeHtml(s.initial)}</div><div><h2 style="margin:0">${escapeHtml(s.name)}</h2><span class="sub">${ageLabel(s)} · Learning profile</span></div></div><p class="empty">${escapeHtml(s.focus)}. Use assessment records to build this learner's pathway over time.</p><hr class="mutedline"><h3 style="font-size:14px">Recorded assessments (${records.length})</h3>${records.length?records.map(r=>`<div class="task"><span class="tasktext"><strong>${r.subject} · ${r.topic||r.type}</strong><small>${r.date} · ${r.type} · ${r.confidence}</small></span><b>${r.score===''?'—':r.score+'%'}</b></div>`).join(''):'<p class="empty">No assessment records yet.</p>'}<div class="formactions"><button class="btn" onclick="show('assessments');document.getElementById('aStudent').value='${i}'">Add assessment</button><button class="btn ghost" onclick="document.getElementById('profilePanel').classList.add('hidden')">Close profile</button></div>`;p.scrollIntoView({behavior:'smooth',block:'start'});}
 document.getElementById('assessmentForm').addEventListener('submit',e=>{e.preventDefault();let records=getRecords();records.unshift({id:Date.now(),student:learners[+document.getElementById('aStudent').value].name,subject:document.getElementById('aSubject').value,date:document.getElementById('aDate').value,score:document.getElementById('aScore').value,type:document.getElementById('aType').value,confidence:document.getElementById('aConfidence').value,topic:document.getElementById('aTopic').value.trim(),notes:document.getElementById('aNotes').value.trim()});localStorage.setItem('zivora-assessments',JSON.stringify(records));e.target.reset();document.getElementById('aDate').value=new Date().toISOString().slice(0,10);renderHistory();document.getElementById('assessmentCount').textContent=records.length;alert('Assessment saved in this browser.');});
-function renderHistory(){let r=getRecords();document.getElementById('assessmentCount').textContent=r.length;document.getElementById('assessmentHistory').innerHTML=r.length?`<table><thead><tr><th>Date</th><th>Student</th><th>Subject</th><th>Topic</th><th>Type</th><th>Score</th><th>Support</th><th></th></tr></thead><tbody>${r.map(x=>`<tr><td>${x.date}</td><td>${x.student}</td><td>${x.subject}</td><td>${escapeHtml(x.topic||'—')}</td><td>${x.type}</td><td>${x.score===''?'—':x.score+'%'}</td><td>${x.confidence}</td><td><button class="btn danger" onclick="deleteRecord(${x.id})">Delete</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No assessments recorded yet. Add the first assessment using the form above.</p>';}
+function renderHistory(){let r=getRecords();document.getElementById('assessmentCount').textContent=r.length;document.getElementById('assessmentHistory').innerHTML=r.length?`<table><thead><tr><th>Date</th><th>Student</th><th>Subject</th><th>Topic</th><th>Type</th><th>Score</th><th>Support</th><th></th></tr></thead><tbody>${r.map(x=>`<tr><td>${x.date}</td><td>${escapeHtml(x.student)}</td><td>${x.subject}</td><td>${escapeHtml(x.topic||'—')}</td><td>${x.type}</td><td>${x.score===''?'—':x.score+'%'}</td><td>${x.confidence}</td><td><button class="btn danger" onclick="deleteRecord(${x.id})">Delete</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">No assessments recorded yet. Add the first assessment using the form above.</p>';}
 function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function deleteRecord(id){if(!confirm('Delete this assessment record?'))return;localStorage.setItem('zivora-assessments',JSON.stringify(getRecords().filter(x=>x.id!==id)));renderHistory();}
 function exportAssessments(){let rows=getRecords();if(!rows.length){alert('There are no assessment records to export yet.');return;}let cols=['date','student','subject','topic','type','score','confidence','notes'];let csv=[cols.join(','),...rows.map(r=>cols.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='zivora-assessments.csv';a.click();URL.revokeObjectURL(a.href);}
@@ -489,11 +505,11 @@ function renderReports(){
   const scored=ar.filter(x=>x.score!==''&&x.score!==null&&x.score!==undefined);
   const avg=scored.length?Math.round(scored.reduce((n,x)=>n+Number(x.score),0)/scored.length)+'%':'Not enough scored records';
   const mastered=mr.filter(x=>x.status==='Mastered independently').length;
-  return `<div class="task"><span class="avatar">${s.initial}</span><span class="tasktext"><strong>${s.name} · Age ${s.age}</strong><small>${ar.length} assessment(s) · ${mr.length} skill record(s) · ${mastered} independently mastered</small></span><span class="status">Average: ${avg}</span></div>`;
+  return `<div class="task"><span class="avatar">${escapeHtml(s.initial)}</span><span class="tasktext"><strong>${escapeHtml(s.name)} · ${ageLabel(s)}</strong><small>${ar.length} assessment(s) · ${mr.length} skill record(s) · ${mastered} independently mastered</small></span><span class="status">Average: ${avg}</span></div>`;
  }).join('');
 }
 function downloadBackup(){
- const payload={product:'Zivora Academy local backup',version:1,createdAt:new Date().toISOString(),assessments:getRecords(),mastery:getMastery(),reflections:getStudentReflections(),quizResults:getQuizResults(),tasks:activities.map((a,i)=>({index:i,done:localStorage.getItem('zivora-task-'+i)==='1'}))};
+ const payload={product:'Zivora Academy local backup',version:1,createdAt:new Date().toISOString(),assessments:getRecords(),mastery:getMastery(),reflections:getStudentReflections(),quizResults:getQuizResults(),tasks:activities.map(a=>({index:a.slot,done:localStorage.getItem('zivora-task-'+a.slot)==='1'}))};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='zivora-academy-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function restoreBackup(event){
@@ -501,7 +517,7 @@ function restoreBackup(event){
  const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result);if(!data||!Array.isArray(data.assessments)||!Array.isArray(data.mastery))throw new Error('This does not look like a Zivora backup.');if(!confirm('Restore this backup? Current assessment and mastery records will be replaced.'))return;localStorage.setItem('zivora-assessments',JSON.stringify(data.assessments));localStorage.setItem('zivora-mastery',JSON.stringify(data.mastery));localStorage.setItem('zivora-reflections',JSON.stringify(Array.isArray(data.reflections)?data.reflections:[]));localStorage.setItem('zivora-quiz-results',JSON.stringify(Array.isArray(data.quizResults)?data.quizResults:[]));if(Array.isArray(data.tasks))data.tasks.forEach(t=>localStorage.setItem('zivora-task-'+t.index,t.done?'1':'0'));render();renderHistory();renderMastery();renderReports();alert('Zivora backup restored.');}catch(err){alert('Could not restore backup: '+err.message);}finally{event.target.value='';}};reader.readAsText(file);
 }
 
-function buildLesson(){const i=+document.getElementById('studioStudent').value,s=learners[i],subject=document.getElementById('studioSubject').value,topic=document.getElementById('studioTopic').value.trim()||'a core '+subject.toLowerCase()+' skill',len=document.getElementById('studioLength').value;const age=s.age;let explain=`Explain ${topic} using a simple example suited to age ${age}. Ask the learner to describe the idea in their own words.`;let practice=subject==='Mathematics'?['Solve one simple example together.','Try a similar question without help.','Explain how you chose the operation.','Create your own example.','Check the answer using another method.']:subject==='English'?['Read a short passage or model text.','Identify the main idea.','Find two supporting details.','Explain one unfamiliar word from context.','Write or say a short response in your own words.']:subject==='Science'?['Observe an object, picture or simple demonstration.','Describe what you notice.','Make a prediction and explain why.','Test or research the idea safely.','Share one conclusion and one new question.']:['Introduce the goal with a real-life example.','Model the first step aloud.','Try a small task together.','Complete a challenge independently.','Reflect on what worked and what was difficult.'];document.getElementById('lessonOutput').classList.remove('hidden');document.getElementById('lessonOutput').innerHTML=`<div class="sectionhead"><h2>${escapeHtml(s.name)} · ${escapeHtml(topic)}</h2><span class="tagline">${len} · ${escapeHtml(subject)}</span></div><h3 style="font-size:13px">1. Learning intention</h3><p>By the end, ${s.name} will be able to demonstrate and explain: <b>${escapeHtml(topic)}</b>.</p><h3 style="font-size:13px">2. Teach and model · 5 minutes</h3><p>${escapeHtml(explain)}</p><h3 style="font-size:13px">3. Guided and independent practice</h3><ol>${practice.map(x=>`<li style="margin:7px 0">${x}</li>`).join('')}</ol><h3 style="font-size:13px">4. Check for understanding</h3><p>Ask: “Can you explain this without my help?” Then give a fresh example to check transfer, not memorisation.</p><label class="formlabel">Parent reflection (optional)</label><textarea id="lessonReflection" class="field" rows="2" placeholder="What was easy? What needs another lesson?"></textarea><button class="btn light" onclick="document.getElementById('masterSkill').value=document.getElementById('studioTopic').value||'${subject}';document.getElementById('masterStudent').value='${i}';document.getElementById('masterEvidence').value=document.getElementById('lessonReflection').value;document.getElementById('masterStatus').value='Practising';document.getElementById('masterSkill').scrollIntoView({behavior:'smooth'});">Send reflection to mastery record</button><div class="note">Educator check: adapt difficulty based on the learner's response. Do not mark mastery from completion alone.</div>`;}
+function buildLesson(){const i=+document.getElementById('studioStudent').value,s=learners[i],subject=document.getElementById('studioSubject').value,topic=document.getElementById('studioTopic').value.trim()||'a core '+subject.toLowerCase()+' skill',len=document.getElementById('studioLength').value;const age=s.age;let explain=`Explain ${topic} using a simple example suited to age ${age}. Ask the learner to describe the idea in their own words.`;let practice=subject==='Mathematics'?['Solve one simple example together.','Try a similar question without help.','Explain how you chose the operation.','Create your own example.','Check the answer using another method.']:subject==='English'?['Read a short passage or model text.','Identify the main idea.','Find two supporting details.','Explain one unfamiliar word from context.','Write or say a short response in your own words.']:subject==='Science'?['Observe an object, picture or simple demonstration.','Describe what you notice.','Make a prediction and explain why.','Test or research the idea safely.','Share one conclusion and one new question.']:['Introduce the goal with a real-life example.','Model the first step aloud.','Try a small task together.','Complete a challenge independently.','Reflect on what worked and what was difficult.'];document.getElementById('lessonOutput').classList.remove('hidden');document.getElementById('lessonOutput').innerHTML=`<div class="sectionhead"><h2>${escapeHtml(s.name)} · ${escapeHtml(topic)}</h2><span class="tagline">${len} · ${escapeHtml(subject)}</span></div><h3 style="font-size:13px">1. Learning intention</h3><p>By the end, ${escapeHtml(s.name)} will be able to demonstrate and explain: <b>${escapeHtml(topic)}</b>.</p><h3 style="font-size:13px">2. Teach and model · 5 minutes</h3><p>${escapeHtml(explain)}</p><h3 style="font-size:13px">3. Guided and independent practice</h3><ol>${practice.map(x=>`<li style="margin:7px 0">${x}</li>`).join('')}</ol><h3 style="font-size:13px">4. Check for understanding</h3><p>Ask: “Can you explain this without my help?” Then give a fresh example to check transfer, not memorisation.</p><label class="formlabel">Parent reflection (optional)</label><textarea id="lessonReflection" class="field" rows="2" placeholder="What was easy? What needs another lesson?"></textarea><button class="btn light" onclick="document.getElementById('masterSkill').value=document.getElementById('studioTopic').value||'${subject}';document.getElementById('masterStudent').value='${i}';document.getElementById('masterEvidence').value=document.getElementById('lessonReflection').value;document.getElementById('masterStatus').value='Practising';document.getElementById('masterSkill').scrollIntoView({behavior:'smooth'});">Send reflection to mastery record</button><div class="note">Educator check: adapt difficulty based on the learner's response. Do not mark mastery from completion alone.</div>`;}
 function getMastery(){return JSON.parse(localStorage.getItem('zivora-mastery')||'[]')}
 function saveMastery(){let student=learners[+document.getElementById('masterStudent').value].name,subject=document.getElementById('masterSubject').value,skill=document.getElementById('masterSkill').value.trim();if(!skill){alert('Please enter a skill first.');return;}let rows=getMastery();rows.unshift({id:Date.now(),student,subject,skill,status:document.getElementById('masterStatus').value,evidence:document.getElementById('masterEvidence').value.trim(),date:new Date().toISOString().slice(0,10)});localStorage.setItem('zivora-mastery',JSON.stringify(rows));document.getElementById('masterSkill').value='';document.getElementById('masterEvidence').value='';renderMastery();}
 function renderMastery(){let rows=getMastery();let el=document.getElementById('masteryList');if(!el)return;el.innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr><th>Date</th><th>Learner</th><th>Subject</th><th>Skill</th><th>Status</th><th>Evidence</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.date}</td><td>${escapeHtml(r.student)}</td><td>${escapeHtml(r.subject)}</td><td>${escapeHtml(r.skill)}</td><td>${escapeHtml(r.status)}</td><td>${escapeHtml(r.evidence||'—')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No mastery observations recorded yet.</p>';}
@@ -519,7 +535,7 @@ function renderStudentSpace(){
  document.getElementById('spaceGoal').textContent=s.focus;
  const key='zivora-mission-'+s.name+'-'+new Date().toISOString().slice(0,10);
  const done=JSON.parse(localStorage.getItem(key)||'[]');
- document.getElementById('spaceMissions').innerHTML=missions.map((m,i)=>`<label class="task"><input type="checkbox" ${done.includes(i)?'checked':''} onchange="toggleMission('${s.name}',${i},this.checked)"><span class="tasktext"><strong>${escapeHtml(m[0])}</strong><small>${escapeHtml(m[1])}</small></span><span class="status">${done.includes(i)?'Done':'To do'}</span></label>`).join('');
+ document.getElementById('spaceMissions').innerHTML=missions.map((m,i)=>`<label class="task"><input type="checkbox" ${done.includes(i)?'checked':''} onchange="toggleMission(${escapeHtml(JSON.stringify(s.name))},${i},this.checked)"><span class="tasktext"><strong>${escapeHtml(m[0])}</strong><small>${escapeHtml(m[1])}</small></span><span class="status">${done.includes(i)?'Done':'To do'}</span></label>`).join('');
  const rows=getStudentReflections().filter(r=>r.student===s.name);
  document.getElementById('spaceHistory').innerHTML=rows.length?`<table><thead><tr><th>Date</th><th>What I learned</th><th>Challenge</th><th>Feeling</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.date}</td><td>${escapeHtml(r.learned||'—')}</td><td>${escapeHtml(r.challenge||'—')}</td><td>${escapeHtml(r.feeling)}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Your saved reflections will appear here.</p>';
 }
@@ -634,7 +650,7 @@ const quizBank={
 let activeQuiz=null;
 function initQuiz(){
  const sel=document.getElementById('quizStudent');if(!sel)return;
- if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} (age ${s.age})</option>`).join('');
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} (${ageLabel(s)})</option>`).join('');
  renderQuizHistory();
 }
 function quizBand(age){return age<=8?'young':age<=10?'middle':'older'}
@@ -671,7 +687,7 @@ function renderQuizHistory(){
 const DISCOVERY_KEY='zivora-discovery-journal-v1';
 function initDiscovery(){
  const sel=document.getElementById('discoveryStudent');
- if(!sel.options.length) sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(!sel.options.length) sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
  refreshDiscovery();
 }
 function refreshDiscovery(){
@@ -710,7 +726,7 @@ function startDiscovery(type){
   const mission=missions[Math.floor(Math.random()*missions.length)];
   body=`<h3>Today's mission</h3><div class="note">${mission}</div><p>Try it safely and ask an adult for help when needed. Afterwards, explain what worked and what you would change next time.</p><textarea class="field" id="lifeNote" rows="3" placeholder="My plan was... What I learned..."></textarea><button class="btn" onclick="completeDiscovery('Life skills mission')">Save mission</button>`;
  }
- document.getElementById('discoveryActivity').innerHTML=`<div class="sectionhead"><h2 style="font-size:17px;margin:0">${type}</h2><span class="tagline">${s.name} · ${age} years</span></div>${body}`;
+ document.getElementById('discoveryActivity').innerHTML=`<div class="sectionhead"><h2 style="font-size:17px;margin:0">${type}</h2><span class="tagline">${escapeHtml(s.name)} · ${ageLabel(s)}</span></div>${body}`;
 }
 function checkDiscoveryMath(answer){
  const v=Number(document.getElementById('discoveryAnswer').value), f=document.getElementById('discoveryFeedback');
@@ -764,7 +780,7 @@ function renderSmartMatch(){
 
 function initLearningEngine(){
  const sel=document.getElementById('engineStudent');if(!sel)return;
- if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
  renderLearningEngine();
 }
 function renderLearningEngine(){
@@ -790,7 +806,7 @@ function renderLearningEngine(){
  });
  const attempts=quizzes.length, records=assessments.length, independent=mastery.filter(x=>x.status==='Mastered independently').length;
  document.getElementById('engineOverview').innerHTML=[
-  ['Age',s.age],['Assessment records',records],['Practice attempts',attempts],['Independently mastered skills',independent]
+  ['Age',s.age??'Not set'],['Assessment records',records],['Practice attempts',attempts],['Independently mastered skills',independent]
  ].map(x=>`<div class="card"><div class="statlabel">${x[0]}</div><div class="stat">${x[1]}</div></div>`).join('');
  document.getElementById('engineEvidence').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Subject</th><th>Latest result</th><th>Evidence</th><th>Recommended next step</th></tr></thead><tbody>${evidence.map(e=>`<tr><td><strong>${e.subject}</strong></td><td>${e.score===null?'Not scored':e.score+'%'}</td><td>${e.q?'Practice check':e.a?'Assessment':'None recorded'}${e.ms.length?' · '+e.ms.length+' mastery notes':''}</td><td><strong>${e.state}</strong><br>${e.action}</td></tr>`).join('')}</tbody></table></div>`;
  const priority=evidence.filter(e=>e.state.startsWith('Priority')||e.state.startsWith('Evidence needed')||e.state.startsWith('Developing'));
@@ -832,7 +848,7 @@ function beginGuidedLesson(){
   ['4 · Try independently','Offer a similar question or task. Ask the learner to describe their thinking, not just give the result.'],
   ['5 · Reflect','Ask: “What makes more sense now?” and “What would you like to practise next?”']
  ];
- document.getElementById('guidedLessonOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · Age ${s.age} · ${escapeHtml(subject)}</strong><br>Topic: ${escapeHtml(topic)}<br>Goal: ${escapeHtml(goal)}<br>Suggested duration: ${escapeHtml(mins)}<br>Activity preferences: ${escapeHtml(method)}</div>`+
+ document.getElementById('guidedLessonOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · ${ageLabel(s)} · ${escapeHtml(subject)}</strong><br>Topic: ${escapeHtml(topic)}<br>Goal: ${escapeHtml(goal)}<br>Suggested duration: ${escapeHtml(mins)}<br>Activity preferences: ${escapeHtml(method)}</div>`+
  content.map(x=>`<div class="task"><span class="tasktext"><strong>${x[0]}</strong><small>${escapeHtml(x[1])}</small></span></div>`).join('')+
  `<div class="note">Tutor reminder: keep the tone warm and playful for every learner. Adjust the complexity, vocabulary and pace to the learner’s understanding — not the friendliness of the interaction.</div>`;
 }
@@ -858,7 +874,7 @@ function renderTutorSessionHistory(){
 
 function initAssessmentInsight(){
  const sel=document.getElementById('insightStudent');if(!sel)return;
- if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
 }
 function generateAssessmentInsight(){
  const s=learners[+(document.getElementById('insightStudent').value||0)];
@@ -884,7 +900,7 @@ function generateAssessmentInsight(){
  const challengeLabel=document.getElementById('insightChallenge').selectedOptions[0].textContent;
  const latest=getRecords().filter(r=>r.student===s.name&&r.subject.toLowerCase()===subject.toLowerCase()).sort((a,b)=>(b.id||0)-(a.id||0))[0];
  const history=latest?`<p class="sub">Latest saved assessment: ${escapeHtml(latest.topic||subject)}${latest.score!==''&&latest.score!=null?' · '+escapeHtml(String(latest.score))+'%':''}. Treat this as one piece of evidence, not a complete picture.</p>`:'<p class="sub">No saved assessment for this subject yet. Record observations after the follow-up.</p>';
- document.getElementById('insightOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · age ${s.age} · ${escapeHtml(subject)} · ${escapeHtml(topic)}</strong><br>Observed challenge: ${escapeHtml(challengeLabel)}</div>${history}<h3 style="font-size:14px">Try these follow-up questions</h3><ol>${bank[challenge].map(q=>`<li style="margin:9px 0">${escapeHtml(q)}</li>`).join('')}</ol><h3 style="font-size:14px">Suggested teaching response</h3><p>${escapeHtml(strategies[challenge])}</p><p class="note">Ask one question at a time. Give thinking time. The goal is to understand the learner’s reasoning, not to test speed or label ability.</p>`;
+ document.getElementById('insightOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · ${ageLabel(s)} · ${escapeHtml(subject)} · ${escapeHtml(topic)}</strong><br>Observed challenge: ${escapeHtml(challengeLabel)}</div>${history}<h3 style="font-size:14px">Try these follow-up questions</h3><ol>${bank[challenge].map(q=>`<li style="margin:9px 0">${escapeHtml(q)}</li>`).join('')}</ol><h3 style="font-size:14px">Suggested teaching response</h3><p>${escapeHtml(strategies[challenge])}</p><p class="note">Ask one question at a time. Give thinking time. The goal is to understand the learner’s reasoning, not to test speed or label ability.</p>`;
 }
 
 </script>
@@ -905,7 +921,7 @@ const pilotChecklistItems=[
 function pilotRead(k){try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return []}}
 function renderPilot(){
  const s=document.getElementById('pilotStudent');
- if(s && !s.options.length) s.innerHTML=learners.map((x,i)=>`<option value="${i}">${x.name}</option>`).join('');
+ if(s && !s.options.length) s.innerHTML=learners.map((x,i)=>`<option value="${i}">${escapeHtml(x.name)}</option>`).join('');
  document.getElementById('pilotDate').value ||= new Date().toISOString().slice(0,10);
  const sessions=pilotRead(PILOT_SESSION_KEY), issues=pilotRead(PILOT_ISSUE_KEY);
  document.getElementById('pilotStats').innerHTML=[
@@ -1015,7 +1031,7 @@ document.getElementById('characterReflectionForm').addEventListener('submit',e=>
 <script>
 function initPathway(){
  const sel=document.getElementById('pathStudent');
- if(sel && !sel.options.length) sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(sel && !sel.options.length) sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
 }
 function renderPathway(){
  const sel=document.getElementById('pathStudent'); if(!sel)return;
@@ -1032,7 +1048,7 @@ function renderPathway(){
   const q=latestFor(subject),a=latestAssessment(subject);
   let label='Baseline check suggested',tone='status',action=`Start with a short, low-pressure ${subject.toLowerCase()} check to see what is already secure.`;
   if(q){
-   if(q.score>=80){label='Ready to extend';action=`Ask ${learner.name} to explain the method, then try a slightly harder or real-world challenge.`;}
+   if(q.score>=80){label='Ready to extend';action=`Ask ${escapeHtml(learner.name)} to explain the method, then try a slightly harder or real-world challenge.`;}
    else if(q.score>=60){label='Practise and review';action=`Review the missed questions and practise one similar example before repeating the check.`;}
    else{label='Revisit foundations';action=`Teach the underlying idea with a concrete example, practise together, then check again on a different day.`;}
   }else if(a){
@@ -1055,7 +1071,7 @@ function copyPathPlan(){
 
 function initDiscovery(){
  const sel=document.getElementById('discoveryStudent');
- if(!sel.options.length) sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(!sel.options.length) sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
  refreshDiscovery();
 }
 function refreshDiscovery(){
@@ -1093,7 +1109,7 @@ function startDiscovery(type){
   const mission=missions[Math.floor(Math.random()*missions.length)];
   body=`<h3>Today's mission</h3><div class="note">${mission}</div><p>Try it safely and ask an adult for help when needed. Afterwards, explain what worked and what you would change next time.</p><textarea class="field" id="lifeNote" rows="3" placeholder="My plan was... What I learned..."></textarea><button class="btn" onclick="completeDiscovery('Life skills mission')">Save mission</button>`;
  }
- document.getElementById('discoveryActivity').innerHTML=`<div class="sectionhead"><h2 style="font-size:17px;margin:0">${type}</h2><span class="tagline">${s.name} · ${age} years</span></div>${body}`;
+ document.getElementById('discoveryActivity').innerHTML=`<div class="sectionhead"><h2 style="font-size:17px;margin:0">${type}</h2><span class="tagline">${escapeHtml(s.name)} · ${ageLabel(s)}</span></div>${body}`;
 }
 function checkDiscoveryMath(answer){
  const v=Number(document.getElementById('discoveryAnswer').value), f=document.getElementById('discoveryFeedback');
@@ -1147,7 +1163,7 @@ function renderSmartMatch(){
 
 function initLearningEngine(){
  const sel=document.getElementById('engineStudent');if(!sel)return;
- if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
  renderLearningEngine();
 }
 function renderLearningEngine(){
@@ -1173,7 +1189,7 @@ function renderLearningEngine(){
  });
  const attempts=quizzes.length, records=assessments.length, independent=mastery.filter(x=>x.status==='Mastered independently').length;
  document.getElementById('engineOverview').innerHTML=[
-  ['Age',s.age],['Assessment records',records],['Practice attempts',attempts],['Independently mastered skills',independent]
+  ['Age',s.age??'Not set'],['Assessment records',records],['Practice attempts',attempts],['Independently mastered skills',independent]
  ].map(x=>`<div class="card"><div class="statlabel">${x[0]}</div><div class="stat">${x[1]}</div></div>`).join('');
  document.getElementById('engineEvidence').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Subject</th><th>Latest result</th><th>Evidence</th><th>Recommended next step</th></tr></thead><tbody>${evidence.map(e=>`<tr><td><strong>${e.subject}</strong></td><td>${e.score===null?'Not scored':e.score+'%'}</td><td>${e.q?'Practice check':e.a?'Assessment':'None recorded'}${e.ms.length?' · '+e.ms.length+' mastery notes':''}</td><td><strong>${e.state}</strong><br>${e.action}</td></tr>`).join('')}</tbody></table></div>`;
  const priority=evidence.filter(e=>e.state.startsWith('Priority')||e.state.startsWith('Evidence needed')||e.state.startsWith('Developing'));
@@ -1215,7 +1231,7 @@ function beginGuidedLesson(){
   ['4 · Try independently','Offer a similar question or task. Ask the learner to describe their thinking, not just give the result.'],
   ['5 · Reflect','Ask: “What makes more sense now?” and “What would you like to practise next?”']
  ];
- document.getElementById('guidedLessonOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · Age ${s.age} · ${escapeHtml(subject)}</strong><br>Topic: ${escapeHtml(topic)}<br>Goal: ${escapeHtml(goal)}<br>Suggested duration: ${escapeHtml(mins)}<br>Activity preferences: ${escapeHtml(method)}</div>`+
+ document.getElementById('guidedLessonOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · ${ageLabel(s)} · ${escapeHtml(subject)}</strong><br>Topic: ${escapeHtml(topic)}<br>Goal: ${escapeHtml(goal)}<br>Suggested duration: ${escapeHtml(mins)}<br>Activity preferences: ${escapeHtml(method)}</div>`+
  content.map(x=>`<div class="task"><span class="tasktext"><strong>${x[0]}</strong><small>${escapeHtml(x[1])}</small></span></div>`).join('')+
  `<div class="note">Tutor reminder: keep the tone warm and playful for every learner. Adjust the complexity, vocabulary and pace to the learner’s understanding — not the friendliness of the interaction.</div>`;
 }
@@ -1241,7 +1257,7 @@ function renderTutorSessionHistory(){
 
 function initAssessmentInsight(){
  const sel=document.getElementById('insightStudent');if(!sel)return;
- if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
 }
 function generateAssessmentInsight(){
  const s=learners[+(document.getElementById('insightStudent').value||0)];
@@ -1267,7 +1283,7 @@ function generateAssessmentInsight(){
  const challengeLabel=document.getElementById('insightChallenge').selectedOptions[0].textContent;
  const latest=getRecords().filter(r=>r.student===s.name&&r.subject.toLowerCase()===subject.toLowerCase()).sort((a,b)=>(b.id||0)-(a.id||0))[0];
  const history=latest?`<p class="sub">Latest saved assessment: ${escapeHtml(latest.topic||subject)}${latest.score!==''&&latest.score!=null?' · '+escapeHtml(String(latest.score))+'%':''}. Treat this as one piece of evidence, not a complete picture.</p>`:'<p class="sub">No saved assessment for this subject yet. Record observations after the follow-up.</p>';
- document.getElementById('insightOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · age ${s.age} · ${escapeHtml(subject)} · ${escapeHtml(topic)}</strong><br>Observed challenge: ${escapeHtml(challengeLabel)}</div>${history}<h3 style="font-size:14px">Try these follow-up questions</h3><ol>${bank[challenge].map(q=>`<li style="margin:9px 0">${escapeHtml(q)}</li>`).join('')}</ol><h3 style="font-size:14px">Suggested teaching response</h3><p>${escapeHtml(strategies[challenge])}</p><p class="note">Ask one question at a time. Give thinking time. The goal is to understand the learner’s reasoning, not to test speed or label ability.</p>`;
+ document.getElementById('insightOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · ${ageLabel(s)} · ${escapeHtml(subject)} · ${escapeHtml(topic)}</strong><br>Observed challenge: ${escapeHtml(challengeLabel)}</div>${history}<h3 style="font-size:14px">Try these follow-up questions</h3><ol>${bank[challenge].map(q=>`<li style="margin:9px 0">${escapeHtml(q)}</li>`).join('')}</ol><h3 style="font-size:14px">Suggested teaching response</h3><p>${escapeHtml(strategies[challenge])}</p><p class="note">Ask one question at a time. Give thinking time. The goal is to understand the learner’s reasoning, not to test speed or label ability.</p>`;
 }
 
 </script>
@@ -1276,7 +1292,7 @@ function generateAssessmentInsight(){
 let tutorRecognition=null,tutorLastReply='';
 function initTutor(){
  const sel=document.getElementById('tutorStudent');
- if(sel&&!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(sel&&!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
  updateTutorStyle();
  loadTutorConnection();
  renderTutorChat();
@@ -1388,7 +1404,7 @@ function stopTutorSpeech(){if('speechSynthesis'in window)speechSynthesis.cancel(
 
 function initDiscovery(){
  const sel=document.getElementById('discoveryStudent');
- if(!sel.options.length) sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(!sel.options.length) sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
  refreshDiscovery();
 }
 function refreshDiscovery(){
@@ -1426,7 +1442,7 @@ function startDiscovery(type){
   const mission=missions[Math.floor(Math.random()*missions.length)];
   body=`<h3>Today's mission</h3><div class="note">${mission}</div><p>Try it safely and ask an adult for help when needed. Afterwards, explain what worked and what you would change next time.</p><textarea class="field" id="lifeNote" rows="3" placeholder="My plan was... What I learned..."></textarea><button class="btn" onclick="completeDiscovery('Life skills mission')">Save mission</button>`;
  }
- document.getElementById('discoveryActivity').innerHTML=`<div class="sectionhead"><h2 style="font-size:17px;margin:0">${type}</h2><span class="tagline">${s.name} · ${age} years</span></div>${body}`;
+ document.getElementById('discoveryActivity').innerHTML=`<div class="sectionhead"><h2 style="font-size:17px;margin:0">${type}</h2><span class="tagline">${escapeHtml(s.name)} · ${ageLabel(s)}</span></div>${body}`;
 }
 function checkDiscoveryMath(answer){
  const v=Number(document.getElementById('discoveryAnswer').value), f=document.getElementById('discoveryFeedback');
@@ -1480,7 +1496,7 @@ function renderSmartMatch(){
 
 function initLearningEngine(){
  const sel=document.getElementById('engineStudent');if(!sel)return;
- if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
  renderLearningEngine();
 }
 function renderLearningEngine(){
@@ -1506,7 +1522,7 @@ function renderLearningEngine(){
  });
  const attempts=quizzes.length, records=assessments.length, independent=mastery.filter(x=>x.status==='Mastered independently').length;
  document.getElementById('engineOverview').innerHTML=[
-  ['Age',s.age],['Assessment records',records],['Practice attempts',attempts],['Independently mastered skills',independent]
+  ['Age',s.age??'Not set'],['Assessment records',records],['Practice attempts',attempts],['Independently mastered skills',independent]
  ].map(x=>`<div class="card"><div class="statlabel">${x[0]}</div><div class="stat">${x[1]}</div></div>`).join('');
  document.getElementById('engineEvidence').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Subject</th><th>Latest result</th><th>Evidence</th><th>Recommended next step</th></tr></thead><tbody>${evidence.map(e=>`<tr><td><strong>${e.subject}</strong></td><td>${e.score===null?'Not scored':e.score+'%'}</td><td>${e.q?'Practice check':e.a?'Assessment':'None recorded'}${e.ms.length?' · '+e.ms.length+' mastery notes':''}</td><td><strong>${e.state}</strong><br>${e.action}</td></tr>`).join('')}</tbody></table></div>`;
  const priority=evidence.filter(e=>e.state.startsWith('Priority')||e.state.startsWith('Evidence needed')||e.state.startsWith('Developing'));
@@ -1548,7 +1564,7 @@ function beginGuidedLesson(){
   ['4 · Try independently','Offer a similar question or task. Ask the learner to describe their thinking, not just give the result.'],
   ['5 · Reflect','Ask: “What makes more sense now?” and “What would you like to practise next?”']
  ];
- document.getElementById('guidedLessonOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · Age ${s.age} · ${escapeHtml(subject)}</strong><br>Topic: ${escapeHtml(topic)}<br>Goal: ${escapeHtml(goal)}<br>Suggested duration: ${escapeHtml(mins)}<br>Activity preferences: ${escapeHtml(method)}</div>`+
+ document.getElementById('guidedLessonOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · ${ageLabel(s)} · ${escapeHtml(subject)}</strong><br>Topic: ${escapeHtml(topic)}<br>Goal: ${escapeHtml(goal)}<br>Suggested duration: ${escapeHtml(mins)}<br>Activity preferences: ${escapeHtml(method)}</div>`+
  content.map(x=>`<div class="task"><span class="tasktext"><strong>${x[0]}</strong><small>${escapeHtml(x[1])}</small></span></div>`).join('')+
  `<div class="note">Tutor reminder: keep the tone warm and playful for every learner. Adjust the complexity, vocabulary and pace to the learner’s understanding — not the friendliness of the interaction.</div>`;
 }
@@ -1574,7 +1590,7 @@ function renderTutorSessionHistory(){
 
 function initAssessmentInsight(){
  const sel=document.getElementById('insightStudent');if(!sel)return;
- if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
 }
 function generateAssessmentInsight(){
  const s=learners[+(document.getElementById('insightStudent').value||0)];
@@ -1600,7 +1616,7 @@ function generateAssessmentInsight(){
  const challengeLabel=document.getElementById('insightChallenge').selectedOptions[0].textContent;
  const latest=getRecords().filter(r=>r.student===s.name&&r.subject.toLowerCase()===subject.toLowerCase()).sort((a,b)=>(b.id||0)-(a.id||0))[0];
  const history=latest?`<p class="sub">Latest saved assessment: ${escapeHtml(latest.topic||subject)}${latest.score!==''&&latest.score!=null?' · '+escapeHtml(String(latest.score))+'%':''}. Treat this as one piece of evidence, not a complete picture.</p>`:'<p class="sub">No saved assessment for this subject yet. Record observations after the follow-up.</p>';
- document.getElementById('insightOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · age ${s.age} · ${escapeHtml(subject)} · ${escapeHtml(topic)}</strong><br>Observed challenge: ${escapeHtml(challengeLabel)}</div>${history}<h3 style="font-size:14px">Try these follow-up questions</h3><ol>${bank[challenge].map(q=>`<li style="margin:9px 0">${escapeHtml(q)}</li>`).join('')}</ol><h3 style="font-size:14px">Suggested teaching response</h3><p>${escapeHtml(strategies[challenge])}</p><p class="note">Ask one question at a time. Give thinking time. The goal is to understand the learner’s reasoning, not to test speed or label ability.</p>`;
+ document.getElementById('insightOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · ${ageLabel(s)} · ${escapeHtml(subject)} · ${escapeHtml(topic)}</strong><br>Observed challenge: ${escapeHtml(challengeLabel)}</div>${history}<h3 style="font-size:14px">Try these follow-up questions</h3><ol>${bank[challenge].map(q=>`<li style="margin:9px 0">${escapeHtml(q)}</li>`).join('')}</ol><h3 style="font-size:14px">Suggested teaching response</h3><p>${escapeHtml(strategies[challenge])}</p><p class="note">Ask one question at a time. Give thinking time. The goal is to understand the learner’s reasoning, not to test speed or label ability.</p>`;
 }
 
 </script>
@@ -1610,7 +1626,7 @@ const PREF_KEY='zivora_learning_preferences_v1';
 function readPreferences(){try{return JSON.parse(localStorage.getItem(PREF_KEY)||'{}')}catch(e){return {}}}
 function initPreferences(){
  const sel=document.getElementById('prefStudent');
- if(sel&&!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(sel&&!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
  loadPreferences();
 }
 function loadPreferences(){
@@ -1645,7 +1661,7 @@ function resetPreferences(){
 
 function initDiscovery(){
  const sel=document.getElementById('discoveryStudent');
- if(!sel.options.length) sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(!sel.options.length) sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
  refreshDiscovery();
 }
 function refreshDiscovery(){
@@ -1683,7 +1699,7 @@ function startDiscovery(type){
   const mission=missions[Math.floor(Math.random()*missions.length)];
   body=`<h3>Today's mission</h3><div class="note">${mission}</div><p>Try it safely and ask an adult for help when needed. Afterwards, explain what worked and what you would change next time.</p><textarea class="field" id="lifeNote" rows="3" placeholder="My plan was... What I learned..."></textarea><button class="btn" onclick="completeDiscovery('Life skills mission')">Save mission</button>`;
  }
- document.getElementById('discoveryActivity').innerHTML=`<div class="sectionhead"><h2 style="font-size:17px;margin:0">${type}</h2><span class="tagline">${s.name} · ${age} years</span></div>${body}`;
+ document.getElementById('discoveryActivity').innerHTML=`<div class="sectionhead"><h2 style="font-size:17px;margin:0">${type}</h2><span class="tagline">${escapeHtml(s.name)} · ${ageLabel(s)}</span></div>${body}`;
 }
 function checkDiscoveryMath(answer){
  const v=Number(document.getElementById('discoveryAnswer').value), f=document.getElementById('discoveryFeedback');
@@ -1737,7 +1753,7 @@ function renderSmartMatch(){
 
 function initLearningEngine(){
  const sel=document.getElementById('engineStudent');if(!sel)return;
- if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
  renderLearningEngine();
 }
 function renderLearningEngine(){
@@ -1763,7 +1779,7 @@ function renderLearningEngine(){
  });
  const attempts=quizzes.length, records=assessments.length, independent=mastery.filter(x=>x.status==='Mastered independently').length;
  document.getElementById('engineOverview').innerHTML=[
-  ['Age',s.age],['Assessment records',records],['Practice attempts',attempts],['Independently mastered skills',independent]
+  ['Age',s.age??'Not set'],['Assessment records',records],['Practice attempts',attempts],['Independently mastered skills',independent]
  ].map(x=>`<div class="card"><div class="statlabel">${x[0]}</div><div class="stat">${x[1]}</div></div>`).join('');
  document.getElementById('engineEvidence').innerHTML=`<div class="tablewrap"><table><thead><tr><th>Subject</th><th>Latest result</th><th>Evidence</th><th>Recommended next step</th></tr></thead><tbody>${evidence.map(e=>`<tr><td><strong>${e.subject}</strong></td><td>${e.score===null?'Not scored':e.score+'%'}</td><td>${e.q?'Practice check':e.a?'Assessment':'None recorded'}${e.ms.length?' · '+e.ms.length+' mastery notes':''}</td><td><strong>${e.state}</strong><br>${e.action}</td></tr>`).join('')}</tbody></table></div>`;
  const priority=evidence.filter(e=>e.state.startsWith('Priority')||e.state.startsWith('Evidence needed')||e.state.startsWith('Developing'));
@@ -1805,7 +1821,7 @@ function beginGuidedLesson(){
   ['4 · Try independently','Offer a similar question or task. Ask the learner to describe their thinking, not just give the result.'],
   ['5 · Reflect','Ask: “What makes more sense now?” and “What would you like to practise next?”']
  ];
- document.getElementById('guidedLessonOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · Age ${s.age} · ${escapeHtml(subject)}</strong><br>Topic: ${escapeHtml(topic)}<br>Goal: ${escapeHtml(goal)}<br>Suggested duration: ${escapeHtml(mins)}<br>Activity preferences: ${escapeHtml(method)}</div>`+
+ document.getElementById('guidedLessonOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · ${ageLabel(s)} · ${escapeHtml(subject)}</strong><br>Topic: ${escapeHtml(topic)}<br>Goal: ${escapeHtml(goal)}<br>Suggested duration: ${escapeHtml(mins)}<br>Activity preferences: ${escapeHtml(method)}</div>`+
  content.map(x=>`<div class="task"><span class="tasktext"><strong>${x[0]}</strong><small>${escapeHtml(x[1])}</small></span></div>`).join('')+
  `<div class="note">Tutor reminder: keep the tone warm and playful for every learner. Adjust the complexity, vocabulary and pace to the learner’s understanding — not the friendliness of the interaction.</div>`;
 }
@@ -1831,7 +1847,7 @@ function renderTutorSessionHistory(){
 
 function initAssessmentInsight(){
  const sel=document.getElementById('insightStudent');if(!sel)return;
- if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${s.name} · age ${s.age}</option>`).join('');
+ if(!sel.options.length)sel.innerHTML=learners.map((s,i)=>`<option value="${i}">${escapeHtml(s.name)} · ${ageLabel(s)}</option>`).join('');
 }
 function generateAssessmentInsight(){
  const s=learners[+(document.getElementById('insightStudent').value||0)];
@@ -1857,7 +1873,7 @@ function generateAssessmentInsight(){
  const challengeLabel=document.getElementById('insightChallenge').selectedOptions[0].textContent;
  const latest=getRecords().filter(r=>r.student===s.name&&r.subject.toLowerCase()===subject.toLowerCase()).sort((a,b)=>(b.id||0)-(a.id||0))[0];
  const history=latest?`<p class="sub">Latest saved assessment: ${escapeHtml(latest.topic||subject)}${latest.score!==''&&latest.score!=null?' · '+escapeHtml(String(latest.score))+'%':''}. Treat this as one piece of evidence, not a complete picture.</p>`:'<p class="sub">No saved assessment for this subject yet. Record observations after the follow-up.</p>';
- document.getElementById('insightOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · age ${s.age} · ${escapeHtml(subject)} · ${escapeHtml(topic)}</strong><br>Observed challenge: ${escapeHtml(challengeLabel)}</div>${history}<h3 style="font-size:14px">Try these follow-up questions</h3><ol>${bank[challenge].map(q=>`<li style="margin:9px 0">${escapeHtml(q)}</li>`).join('')}</ol><h3 style="font-size:14px">Suggested teaching response</h3><p>${escapeHtml(strategies[challenge])}</p><p class="note">Ask one question at a time. Give thinking time. The goal is to understand the learner’s reasoning, not to test speed or label ability.</p>`;
+ document.getElementById('insightOutput').innerHTML=`<div class="note"><strong>${escapeHtml(s.name)} · ${ageLabel(s)} · ${escapeHtml(subject)} · ${escapeHtml(topic)}</strong><br>Observed challenge: ${escapeHtml(challengeLabel)}</div>${history}<h3 style="font-size:14px">Try these follow-up questions</h3><ol>${bank[challenge].map(q=>`<li style="margin:9px 0">${escapeHtml(q)}</li>`).join('')}</ol><h3 style="font-size:14px">Suggested teaching response</h3><p>${escapeHtml(strategies[challenge])}</p><p class="note">Ask one question at a time. Give thinking time. The goal is to understand the learner’s reasoning, not to test speed or label ability.</p>`;
 }
 
 
@@ -1944,7 +1960,7 @@ function renderParentPortal(){
   const assess=assessments.filter(x=>x.student===s.name).length;
   const attempts=practice.filter(x=>x.student===s.name).length;
   const reflection=getRows(LEARNER_REFLECTION_KEY).filter(x=>x.student===s.name)[0];
-  return `<div class="mini"><h3>${escapeHtml(s.name)} <small>· Age ${s.age}</small></h3><p>${escapeHtml(s.status)}</p><strong>${secure} / ${skills.length}</strong><span>skills marked Secure</span><p class="sub">${assess} assessment records · ${attempts} practice attempts</p>${reflection?`<p class="sub">Latest reflection: ${escapeHtml(reflection.feeling)}</p>`:''}<button class="btn light" onclick="openLearnerInPortal('${s.name}')">View learner portal</button></div>`;
+  return `<div class="mini"><h3>${escapeHtml(s.name)} <small>· ${ageLabel(s)}</small></h3><p>${escapeHtml(s.status)}</p><strong>${secure} / ${skills.length}</strong><span>skills marked Secure</span><p class="sub">${assess} assessment records · ${attempts} practice attempts</p>${reflection?`<p class="sub">Latest reflection: ${escapeHtml(reflection.feeling)}</p>`:''}<button class="btn light" onclick="openLearnerInPortal(${escapeHtml(JSON.stringify(s.name))})">View learner portal</button></div>`;
  }).join('');
  const attention=document.getElementById('ppAttention');
  const due=curriculum.filter(x=>x.reviewDate&&x.reviewDate<=new Date().toISOString().slice(0,10)&&x.stage!=='Secure');
@@ -1963,7 +1979,7 @@ function openLearnerInPortal(name){
 }
 function renderLearnerPortal(){
  const sel=document.getElementById('lpLearner');if(!sel)return;
- const s=learners[+(sel.value||0)];
+ const s=learners[+(sel.value||0)];if(!s)return;
  const skills=getRows('zivora-curriculum-v17').filter(x=>x.student===s.name);
  const secure=skills.filter(x=>x.stage==='Secure').length;
  const reflection=getRows(LEARNER_REFLECTION_KEY).find(x=>x.student===s.name);
@@ -2046,68 +2062,68 @@ function refreshAcademyHub(){
 // V22: self-paced student assessment sessions. Local-browser prototype only.
 const selfAssessmentBank = {
   "Mathematics": {
-    "Mayeda": [
+    "older": [
       ["A jacket costs Rs. 2,400 and is discounted by 25%. What is the sale price?", ["Rs. 1,600","Rs. 1,800","Rs. 2,000","Rs. 2,200"], 1, "Percentages and money"],
       ["Solve: 3/4 + 2/3", ["5/7","17/12","6/7","1 1/4"], 1, "Fraction operations"],
       ["A car travels 150 km in 2.5 hours. What is its average speed?", ["50 km/h","55 km/h","60 km/h","65 km/h"], 2, "Rate and proportion"]
     ],
-    "Hoorab": [
+    "middle": [
       ["What is 3/4 of 20?", ["12","15","16","18"], 1, "Fractions of quantities"],
       ["A book has 128 pages. You read 37. How many remain?", ["81","91","101","111"], 1, "Subtraction"],
       ["Which number is a multiple of both 4 and 6?", ["16","18","24","28"], 2, "Multiples"]
     ],
-    "Anamta": [
+    "young": [
       ["What is 8 + 7?", ["13","14","15","16"], 2, "Addition"],
       ["There are 12 apples. 5 are eaten. How many are left?", ["6","7","8","9"], 1, "Subtraction"],
       ["Which shape has 3 sides?", ["Square","Circle","Triangle","Rectangle"], 2, "Shapes"]
     ]
   },
   "English": {
-    "Mayeda": [
+    "older": [
       ["Choose the sentence with correct punctuation.", ["where are you going.","Where are you going?","Where are you going.","where are you going?"], 1, "Punctuation"],
       ["In 'The old bridge creaked under the heavy truck', which word is an adjective?", ["bridge","creaked","old","under"], 2, "Grammar and vocabulary"],
       ["What does 'reluctant' most nearly mean?", ["Eager","Unwilling","Certain","Cheerful"], 1, "Vocabulary"]
     ],
-    "Hoorab": [
+    "middle": [
       ["Choose the correct word: 'She ___ to the library yesterday.'", ["go","goes","went","going"], 2, "Past tense"],
       ["Which word means the opposite of 'ancient'?", ["Old","Modern","Historic","Early"], 1, "Vocabulary"],
       ["Which sentence is a question?", ["I like stories.","Please sit down.","Where is my pencil?","What a lovely day!"], 2, "Sentence types"]
     ],
-    "Anamta": [
+    "young": [
       ["Which word rhymes with 'light'?", ["Late","Night","Lot","Let"], 1, "Phonics and rhyme"],
       ["Choose the correct sentence.", ["He are happy.","He is happy.","He am happy.","He be happy."], 1, "Sentence structure"],
       ["Which word names an animal?", ["Quickly","Rabbit","Blue","Under"], 1, "Word classes"]
     ]
   },
   "Science": {
-    "Mayeda": [
+    "older": [
       ["Which process allows green plants to make food using light?", ["Respiration","Photosynthesis","Evaporation","Digestion"], 1, "Photosynthesis"],
       ["Which statement best describes a fair test?", ["Change many variables","Change one variable and keep others controlled","Skip measurements","Only record expected results"], 1, "Scientific method"],
       ["Which is a renewable energy source?", ["Coal","Natural gas","Solar energy","Petrol"], 2, "Energy"]
     ],
-    "Hoorab": [
+    "middle": [
       ["Which part of a plant mainly absorbs water?", ["Flower","Roots","Leaves","Fruit"], 1, "Plant structure"],
       ["What happens to liquid water when it evaporates?", ["It becomes a gas","It becomes ice","It disappears completely","It becomes soil"], 0, "States of matter"],
       ["Which force pulls objects towards Earth?", ["Friction","Magnetism","Gravity","Electricity"], 2, "Forces"]
     ],
-    "Anamta": [
+    "young": [
       ["Which part of the body helps you breathe?", ["Lungs","Stomach","Knee","Hand"], 0, "Human body"],
       ["Which one is a living thing?", ["Stone","Chair","Tree","Cup"], 2, "Living things"],
       ["What do plants need to grow?", ["Only darkness","Water and light","Plastic","Smoke"], 1, "Plant needs"]
     ]
   },
   "Logical reasoning": {
-    "Mayeda": [
+    "older": [
       ["Find the next number: 2, 6, 12, 20, 30, ...", ["36","40","42","44"], 2, "Number patterns"],
       ["All tulips are flowers. Some flowers are yellow. Which must be true?", ["All tulips are yellow","Some tulips are yellow","All tulips are flowers","No flowers are tulips"], 2, "Deduction"],
       ["If today is Wednesday, what day will it be in 10 days?", ["Friday","Saturday","Sunday","Monday"], 1, "Time reasoning"]
     ],
-    "Hoorab": [
+    "middle": [
       ["Find the next number: 5, 10, 15, 20, ...", ["22","24","25","30"], 2, "Number patterns"],
       ["Which item does not belong: apple, banana, carrot, mango?", ["Apple","Banana","Carrot","Mango"], 2, "Classification"],
       ["Sara is taller than Ali. Ali is taller than Noor. Who is shortest?", ["Sara","Ali","Noor","Cannot tell"], 2, "Ordering"]
     ],
-    "Anamta": [
+    "young": [
       ["What comes next: circle, square, circle, square, ...?", ["Triangle","Circle","Star","Rectangle"], 1, "Pattern recognition"],
       ["Which one is different: cat, dog, cow, spoon?", ["Cat","Dog","Cow","Spoon"], 3, "Classification"],
       ["You have 2 red blocks and 1 blue block. How many blocks altogether?", ["2","3","4","5"], 1, "Counting and reasoning"]
@@ -2117,11 +2133,13 @@ const selfAssessmentBank = {
 function selfKey(student, subject){return 'zivora-self-assessment-'+student+'-'+subject;}
 function startSelfAssessment(){
   const student=document.getElementById('selfStudent').value, subject=document.getElementById('selfSubject').value;
-  const bank=(selfAssessmentBank[subject]||{})[student]||[];
-  if(!bank.length){alert('No questions are available for this selection yet.');return;}
+  const learner=learners.find(s=>s.name===student);if(!learner)return;
   const key=selfKey(student,subject);
   let state; try{state=JSON.parse(localStorage.getItem(key)||'null')}catch(e){state=null}
-  if(!state||state.status==='completed')state={student,subject,index:0,answers:{},startedAt:new Date().toISOString(),status:'in-progress'};
+  if(!state||state.status==='completed')state={student,subject,band:quizBand(learner.age),index:0,answers:{},startedAt:new Date().toISOString(),status:'in-progress'};
+  if(!state.band)state.band=quizBand(learner.age);
+  const bank=(selfAssessmentBank[subject]||{})[state.band]||[];
+  if(!bank.length){alert('No questions are available for this selection yet.');return;}
   renderSelfQuestion(state,bank);
 }
 function renderSelfQuestion(state,bank){
@@ -2139,14 +2157,14 @@ function saveSelfPause(){
 function selfPrevious(){
   const s=window.currentSelfAssessment;if(!s)return;
   const selected=document.querySelector('input[name="selfAnswer"]:checked');if(selected)s.answers[s.index]=Number(selected.value);
-  s.index=Math.max(0,s.index-1);renderSelfQuestion(s,selfAssessmentBank[s.subject][s.student]);
+  s.index=Math.max(0,s.index-1);renderSelfQuestion(s,selfAssessmentBank[s.subject][s.band]);
 }
 function selfNext(){
   const s=window.currentSelfAssessment;if(!s)return;
   const selected=document.querySelector('input[name="selfAnswer"]:checked');
   if(selected)s.answers[s.index]=Number(selected.value);
   else if(s.answers[s.index]===undefined){alert('Please choose an answer, or save and pause.');return;}
-  const bank=selfAssessmentBank[s.subject][s.student];
+  const bank=selfAssessmentBank[s.subject][s.band];
   if(s.index<bank.length-1){s.index++;renderSelfQuestion(s,bank);return;}
   let score=0;bank.forEach((q,i)=>{if(s.answers[i]===q[2])score++;});
   const result={id:Date.now(),student:s.student,subject:s.subject,date:new Date().toISOString().slice(0,10),type:'Student self-check',score:Math.round(score/bank.length*100),correct:score,total:bank.length,topics:bank.map(q=>q[3]),answers:s.answers,completedAt:new Date().toISOString()};
