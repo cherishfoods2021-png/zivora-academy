@@ -833,6 +833,53 @@ await d7.click("#zivoraAgree");
 await d7.waitForFunction(() => document.querySelector("#zivoraCloudBadge")?.textContent.includes("Saved"), { timeout: 20000 });
 check("Agreeing records it and opens the dashboard", (await pg("select count(*) from public.consents where profile_id='" + aId + "'")) === "1");
 
+// --- The academy admin login, kept outside every family (owner decision 22 Dec 2026)
+const admId = await mkUser("academy.admin@example.com");
+await pg("insert into public.profiles(id,display_name,role,organisation_id) select '" + admId + "','Academy admin','admin',organisation_id from public.profiles where id='" + aId + "'");
+const dAdm = await newDevice();
+await dAdm.goto(APP);
+await signIn(dAdm, "academy.admin@example.com");
+await dAdm.waitForSelector("#familyList [data-family]", { timeout: 20000 });
+check("The admin login, in no family, opens the admin page and is not asked to set up a family",
+  new URL(dAdm.url()).pathname === "/admin.html" && (await pg("select count(*) from public.family_members where profile_id='" + admId + "'")) === "0");
+const famText = await dAdm.$eval("#familyList", n => n.innerText);
+check("The admin page lists every family with its learners and guardians",
+  famText.includes("Family A") && famText.includes("Family B") && famText.includes("Anamta") && famText.includes("Family A parent"), famText.slice(0, 200));
+check("A learner's name is shown as text, never run as page code", famText.includes("Bilal O'Test <b>") && !(await dAdm.$("#familyList td b")));
+const accText = await dAdm.$eval("#accountRows", n => n.innerText);
+check("The accounts list shows the admin with no family and leaves out children's logins",
+  /Academy admin\s+admin\s+None/.test(accText) && !accText.includes("student"), accText);
+const famB = await pg("select id from public.family_groups where name='Family B'");
+await dAdm.type('form[data-add-learner="' + famB + '"] input[type=text]', "Zara Test");
+await dAdm.$eval('form[data-add-learner="' + famB + '"] input[type=date]', i => { i.value = "2018-04-05"; });
+await dAdm.click('form[data-add-learner="' + famB + '"] button[type=submit]');
+await dAdm.waitForFunction(() => document.getElementById("familyList").innerText.includes("Zara Test"), { timeout: 15000 });
+const zara = await pg("select id || '|' || coalesce(date_of_birth::text,'') from public.students where display_name='Zara Test' and family_id='" + famB + "'");
+check("The admin adds a learner to a family, with a birth date", zara.endsWith("|2018-04-05"), zara);
+const zaraId = zara.split("|")[0];
+await dAdm.$eval('tr[data-learner="' + zaraId + '"] input[type=date]', i => { i.value = "2018-04-06"; });
+await dAdm.evaluate(id => document.querySelector('tr[data-learner="' + id + '"] button').click(), zaraId);
+await sleep(2500);
+check("The admin changes a learner's birth date", (await pg("select date_of_birth from public.students where id='" + zaraId + "'")) === "2018-04-06");
+check("The admin page has no button that deletes a learner", await dAdm.$$eval("#familyList button", bs => bs.every(b => !/delete|remove/i.test(b.textContent))));
+check("The admin page links to teacher review", Boolean(await dAdm.$('a[href="/teacher.html"]')));
+await dAdm.browserContext().close();
+// A parent who opens the admin page gets a notice and no academy records.
+const dPar = await newDevice();
+await dPar.goto(APP + "/admin.html");
+await dPar.waitForSelector("#adminEmail", { timeout: 15000 });
+await dPar.type("#adminEmail", "parent.b@example.com");
+await dPar.type("#adminPassword", "Test-pass-123");
+await dPar.click("#adminSignIn");
+await dPar.waitForFunction(() => !document.getElementById("noticeView").hidden, { timeout: 15000 });
+check("A parent who opens the admin page sees only a notice, not the families",
+  (await dPar.$eval("#noticeTitle", n => n.textContent)).includes("academy admin") && (await dPar.$$("#familyList [data-family]")).length === 0);
+await dPar.browserContext().close();
+const { data: bFam } = await userB.from("family_groups").select("name");
+check("A parent still reads only their own family through the database", (bFam || []).map(f => f.name).join() === "Family B", JSON.stringify(bFam));
+const { error: bAdd } = await userB.from("students").insert({ family_id: famB, display_name: "Not allowed" });
+check("A parent still cannot add a learner (admin only)", Boolean(bAdd) && (await pg("select count(*) from public.students where display_name='Not allowed'")) === "0");
+
 check("No script errors on any page", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();
 const failed = results.filter(x => !x[0]).length;

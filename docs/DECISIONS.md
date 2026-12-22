@@ -4,6 +4,7 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 
 | Date | Decision | Why / notes |
 |---|---|---|
+| 2026-12-22 | The academy admin login is separate from the owner's parent login and belongs to no family. The owner's own login becomes a parent (and stays his children's teacher); the admin login uses its own admin page. | "separate my admin account from parent account", then "Admin outside family". The old prototype and owner tabs no longer show to anyone while no admin is a family guardian. |
 | 2026-12-22 | The three children's cards move out of the dashboard page into the owner's family's own data, so a new family never sees them. | "Move them to our data". `frontend/learners-core.js`. |
 | 2026-12-21 | Voice chat is a main feature of the academy: children talk with the AI tutor (and answer check-ins aloud) in English and Urdu, to practise speaking and so that writing difficulties don't hide what they know. | `docs/VOICE.md`. Built before the Odoo link ("Voice before Odoo"). |
 | 2026-12-21 | A Listen button reads any question or explanation aloud, in English or Urdu. | `docs/VOICE.md`. |
