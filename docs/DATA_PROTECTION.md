@@ -8,7 +8,7 @@
 | Parent and teacher accounts (email, name, password hash) | Supabase, Mumbai (ap-south-1) | The person themselves; platform admin |
 | Child profiles (name, birth date, learning notes, goals) | Supabase | The child's guardians and assigned teacher |
 | Child sign-ins (username, password hash, no email) | Supabase | Guardians manage them; nobody can read the password |
-| Assessments, check-ins, mastery, tutor sessions, pathways, lessons, reports, reflections | Supabase | Guardians and the assigned teacher. Children see only their own reflections and skills, never assessments or labels. The platform admin can read these too, except tutor sessions (the child's conversations with the tutor), which since migration 018 only the guardians and the assigned teacher read |
+| Assessments, check-ins, mastery, tutor sessions, pathways, lessons, reports, reflections | Supabase | Guardians and the assigned teacher. Children see only their own reflections and skills, never assessments or labels. The platform admin can read these too, except tutor sessions (the child's conversations with the tutor), which since migration 018 only the guardians and the assigned teacher read; the admin reports count tutor sessions (date, subject, number of messages) without showing any conversation |
 | Observations of a child (from migration 015) | Supabase | Guardians and the assigned teacher; never the child |
 | Consent records (from migration 014): who agreed to which notice, when | Supabase | Guardians of the family; platform admin |
 | Audit log of changes (from migration 012) | Supabase | Guardians, for their own children; platform admin, except entries about tutor sessions (migration 018) |

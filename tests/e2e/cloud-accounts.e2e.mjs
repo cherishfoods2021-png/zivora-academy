@@ -1031,6 +1031,20 @@ check("The admin reads the AI tutor's instructions", (await dAdm.$eval("#tutorIn
 check("The curriculum view has nothing to edit", (await dAdm.$$("#curriculumCard input, #curriculumCard textarea, #curriculumCard select, #curriculumCard button")).length === 0);
 rA = await fetch(APP + "/api/admin/curriculum", { headers: { Authorization: "Bearer " + tokB } });
 check("A parent cannot read the admin curriculum view (403)", rA.status === 403, String(rA.status));
+// Reports: totals only, nobody named or ranked.
+await dAdm.waitForSelector('#reportSubjects [data-report-subject="Mathematics"]', { timeout: 20000 });
+const mathsRow = await dAdm.$$eval('#reportSubjects [data-report-subject="Mathematics"] td', tds => tds.map(t => t.textContent));
+check("The report counts the maths check-ins and approvals", Number(mathsRow[1]) >= 1 && Number(mathsRow[2]) >= 1, mathsRow.join("|"));
+const kidNames = (await pg("select string_agg(display_name, '|') from public.students")).split("|");
+const reportText = await dAdm.$eval("#reportsCard", d => d.innerText);
+check("The reports name no learner", kidNames.filter(n => n.length >= 3).every(n => !reportText.includes(n)), kidNames.join());
+await dAdm.$eval("#reportFrom", i => { i.value = "2026-12-10"; });
+await dAdm.$eval("#reportTo", i => { i.value = "2026-12-01"; });
+await dAdm.click("#reportShow");
+await dAdm.waitForFunction(() => document.getElementById("reportMsg").textContent.includes("before the start date"), { timeout: 15000 });
+check("A reversed date range is refused with a plain message", true);
+rA = await fetch(APP + "/api/admin/reports", { headers: { Authorization: "Bearer " + tokB } });
+check("A parent cannot read the admin reports (403)", rA.status === 403, String(rA.status));
 await dAdm.browserContext().close();
 // A parent who opens the admin page gets a notice and no academy records.
 const dPar = await newDevice();

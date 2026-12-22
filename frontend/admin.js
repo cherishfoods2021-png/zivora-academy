@@ -157,6 +157,38 @@
     ])) : [el("tr", {}, [el("td", { colspan: "5", class: "empty", text: "No changes recorded yet." })])]));
   }
 
+  // ---------- reports (totals only) ----------
+  async function loadReports() {
+    const from = $("reportFrom").value, to = $("reportTo").value;
+    const qs = new URLSearchParams();
+    if (from) qs.set("from", from);
+    if (to) qs.set("to", to);
+    $("reportMsg").textContent = "";
+    let r;
+    try { r = await api("GET", "/reports" + (qs.toString() ? "?" + qs : "")); }
+    catch (err) { $("reportMsg").textContent = err.message; return; }
+    $("reportFrom").value = r.from; $("reportTo").value = r.to;
+    const T = r.totals;
+    $("reportSummary").textContent = r.activeLearners + (r.activeLearners === 1 ? " learner" : " learners") +
+      " used the tutor or check-ins from " + r.from + " to " + r.to + ": " + T.tutorSessions + " tutor sessions, " +
+      T.checkinsApproved + " check-ins approved, " + T.observations + " teacher observations, " + T.lessonsDelivered + " lessons taught.";
+    const td = t => el("td", { text: String(t) });
+    const empty = (cols, text) => [el("tr", {}, [el("td", { colspan: String(cols), class: "empty", text })])];
+    const levels = l => Object.keys(l).sort().map(k => k + " " + l[k]).join(", ") || "None";
+    $("reportSubjects").replaceChildren(...(r.bySubject.length ? r.bySubject.map(s => el("tr", { "data-report-subject": s.subject }, [
+      td(s.subject), td(s.checkinsStarted), td(s.checkinsApproved), td(levels(s.levels)), td(s.tutorSessions),
+      td(s.observations), td(s.lessonsPlanned), td(s.lessonsDelivered)
+    ])) : empty(8, "Nothing recorded in these dates.")));
+    $("reportMastery").replaceChildren(...(r.mastery.length ? r.mastery.map(m => el("tr", { "data-mastery": m.subject }, [
+      td(m.subject), ...["Not assessed", "Introduced", "Practising", "Nearly secure", "Mastered independently"].map(k => td(m.counts[k] || 0))
+    ])) : empty(6, "No skills tracked yet.")));
+    $("reportTeachers").replaceChildren(...(r.teachers.length ? r.teachers.map(t => el("tr", { "data-report-teacher": t.name }, [
+      td(t.name + (t.role === "admin" ? " (admin)" : t.role === "parent" ? " (parent)" : "")), td(t.learners),
+      td(t.checkinsApproved), td(t.observations), td(t.lessonsRequested)
+    ])) : empty(5, "No teacher activity yet.")));
+  }
+  $("reportForm").addEventListener("submit", e => { e.preventDefault(); loadReports(); });
+
   // ---------- curriculum and AI settings (view only) ----------
   async function loadCurriculum() {
     let v;
@@ -216,6 +248,7 @@
     renderAccounts(core.accountList(all));
     await loadSummary();
     await loadCurriculum();
+    await loadReports();
     try { await loadRecords(all); } catch (err) { $("dashMsg").textContent = "Could not load the records: " + err.message; }
     if (window.ZivoraAdminTimetable) {
       try { await window.ZivoraAdminTimetable.load({ sb, core, el, students, profiles, teacherChoices, reload: load }); }
