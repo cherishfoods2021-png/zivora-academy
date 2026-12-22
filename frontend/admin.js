@@ -99,6 +99,41 @@
     }
   }
 
+  // ---------- dashboard ----------
+  const day = iso => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const fmt = n => Number(n || 0).toLocaleString("en-GB");
+  async function loadSummary() {
+    $("dashMsg").textContent = "";
+    let d;
+    try { d = await api("GET", "/summary"); }
+    catch (err) { $("dashMsg").textContent = err.message; return; }
+    $("dashMonth").textContent = "Month from " + day(d.monthStart);
+    const tile = (n, label, id) => el("div", { class: "tile", "data-tile": id }, [el("b", { text: fmt(n) }), el("span", { text: label })]);
+    $("dashTiles").replaceChildren(
+      tile(d.families, d.families === 1 ? "family" : "families", "families"),
+      tile(d.learners.active, "active learners" + (d.learners.archived ? " (" + d.learners.archived + " archived)" : ""), "learners"),
+      tile(d.accounts.parents, "parent logins", "parents"),
+      tile(d.accounts.teachers, d.accounts.teachers === 1 ? "teacher" : "teachers", "teachers"),
+      tile(d.invitesPending, "families invited, not set up", "invites")
+    );
+    const w = d.checkinsWaiting;
+    $("dashWaiting").replaceChildren(
+      el("p", { "data-dash": "checkins", style: "margin:2px 0" }, [w.count
+        ? fmt(w.count) + " check-in" + (w.count === 1 ? "" : "s") + " to approve, oldest from " + day(w.oldest) + ". "
+        : "No check-ins to approve. ", w.count ? el("a", { href: "/teacher.html", text: "Teacher review" }) : ""]),
+      el("p", { "data-dash": "pathways", style: "margin:2px 0", text: d.pathwaysWaiting ? fmt(d.pathwaysWaiting) + " learning path draft" + (d.pathwaysWaiting === 1 ? "" : "s") + " to approve." : "No learning path drafts waiting." })
+    );
+    $("dashWellbeing").replaceChildren(...(d.wellbeingThisWeek.length
+      ? d.wellbeingThisWeek.map(a => el("p", { "data-dash": "wellbeing", style: "margin:2px 0", text: a.learner + ": " + a.kind.toLowerCase() + " stopped, " + day(a.at) }))
+      : [el("p", { class: "empty", "data-dash": "wellbeing-none", style: "margin:2px 0", text: "None." })]));
+    const ai = d.aiThisMonth;
+    $("dashAi").replaceChildren(
+      el("p", { "data-dash": "ai", style: "margin:2px 0", text: fmt(ai.checkins) + " check-ins and " + fmt(ai.tutorSessions) + " tutor sessions, " + fmt(ai.aiCalls) + " AI calls." }),
+      el("p", { class: "sub", style: "margin:2px 0", text: "Tokens: " + fmt(ai.tokens.input) + " in, " + fmt(ai.tokens.output + ai.tokens.reasoning) + " out." }),
+      el("p", { "data-dash": "cost", style: "margin:2px 0", text: ai.costUsd == null ? "Cost shows once the AI prices are set on Railway." : "About $" + ai.costUsd.toFixed(2) + " so far." })
+    );
+  }
+
   // ---------- families and learners ----------
   async function rows(query) {
     const { data, error } = await query;
@@ -120,6 +155,7 @@
     renderPending(core.pendingInvites(inv.invites));
     renderFamilies(core.familySummaries(all));
     renderAccounts(core.accountList(all));
+    await loadSummary();
   }
 
   function renderFamilies(list) {
