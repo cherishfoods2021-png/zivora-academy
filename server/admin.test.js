@@ -8,7 +8,10 @@ test("an invitation needs a kind, a full email and a name", () => {
     { kind: "family", email: "sara@example.com", name: "Ahmed family" });
   assert.deepEqual(checkInvite({ kind: "teacher", email: "noor@example.com", name: "Ms Noor" }),
     { kind: "teacher", email: "noor@example.com", name: "Ms Noor" });
+  assert.deepEqual(checkInvite({ kind: "admin", email: "fin@example.com", name: "Mr Finance", level: "finance" }),
+    { kind: "admin", email: "fin@example.com", name: "Mr Finance", level: "finance" });
   for (const bad of [
+    { kind: "admin", email: "a@example.com", name: "X", level: "super" },
     { kind: "admin", email: "a@example.com", name: "X" },
     { kind: "family", email: "not-an-email", name: "X" },
     { kind: "family", email: "a@example.com", name: " " },
@@ -20,16 +23,21 @@ test("an invitation needs a kind, a full email and a name", () => {
 
 // A fake Supabase: "parent" is signed in but not an admin; "admin" is.
 function fakeClient(calls) {
-  return () => ({
+  return (_url, _key, opts) => ({
     auth: {
-      getUser: async t => ["parent", "admin"].includes(t) ? { data: { user: { id: t } } } : { error: new Error("bad") },
+      getUser: async t => ["parent", "admin", "academic"].includes(t) ? { data: { user: { id: t } } } : { error: new Error("bad") },
       admin: {
         listUsers: async () => { calls.push("listUsers"); return { data: { users: [{ email: "taken@example.com", last_sign_in_at: "2026-12-01" }] } }; },
         generateLink: async () => { calls.push("generateLink"); return { data: { user: { id: "u1" }, properties: { action_link: "https://sb.test/verify?t=1" } } }; },
         updateUserById: async () => { calls.push("updateUserById"); return {}; }
       }
     },
-    rpc: async name => { calls.push(name); return { data: false }; },
+    rpc: async name => {
+      calls.push(name);
+      // "academic" is an academy-wide admin below owner level.
+      const academic = opts?.global?.headers?.Authorization === "Bearer academic";
+      return { data: academic ? (name === "zivora_is_admin" ? true : "academic") : false };
+    },
     from: () => { calls.push("from"); return { insert: async () => ({}), select: () => ({ order: async () => ({ data: [] }) }) }; }
   });
 }
@@ -63,6 +71,7 @@ test("a parent is refused before any account, link or login change is made", asy
   assert.equal(await call(app, "GET", "/api/admin/summary", "parent"), 403);
   assert.equal(await call(app, "GET", "/api/admin/curriculum", "parent"), 403);
   assert.equal(await call(app, "GET", "/api/admin/reports", "parent"), 403);
+  assert.equal(await call(app, "GET", "/api/admin/admins", "parent"), 403);
   for (const c of ["listUsers", "generateLink", "updateUserById", "from"]) assert.ok(!calls.includes(c), c);
 });
 
@@ -116,4 +125,16 @@ test("AI use counts this month only, with cost only when prices are set", () => 
   assert.deepEqual(s.aiThisMonth, { checkins: 2, tutorSessions: 1, aiCalls: 12, tokens: { input: 5500, cached: 500, output: 550, reasoning: 50 }, costUsd: null });
   const priced = summarise(rows, { ...when, prices: { input: 2, output: 8 } });
   assert.equal(priced.aiThisMonth.costUsd, 0.02); // 5500*2 + 600*8 = 15800 per million -> $0.0158
+});
+
+test("only an owner admin manages admin logins", async () => {
+  const calls = [];
+  const app = createApp(env, { createClient: fakeClient(calls), openai: null });
+  const other = "a0210000-0000-0000-0000-000000000009";
+  for (const who of ["parent", "academic"]) {
+    assert.equal(await call(app, "GET", "/api/admin/admins", who), 403, who);
+    assert.equal(await call(app, "POST", `/api/admin/admins/${other}/level`, who, { level: "owner" }), 403, who);
+  }
+  assert.equal(await call(app, "POST", "/api/admin/invites", "academic", { kind: "admin", email: "new@example.com", name: "New", level: "owner" }), 403);
+  assert.ok(!calls.includes("generateLink") && !calls.includes("listUsers"), calls.join());
 });

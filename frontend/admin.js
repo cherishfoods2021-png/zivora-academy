@@ -157,6 +157,48 @@
     ])) : [el("tr", {}, [el("td", { colspan: "5", class: "empty", text: "No changes recorded yet." })])]));
   }
 
+  // ---------- admin logins and levels (owner admins only) ----------
+  const LEVEL_NAMES = { owner: "Owner", academic: "Academic", finance: "Finance" };
+  let myLevel = null;
+  async function loadAdmins() {
+    $("adminsCard").hidden = myLevel !== "owner";
+    if (myLevel !== "owner") return;
+    let r;
+    try { r = await api("GET", "/admins"); }
+    catch (err) { $("adminsMsg").textContent = err.message; return; }
+    const myId = (await sb.auth.getSession()).data.session?.user?.id;
+    $("adminRows").replaceChildren(...r.admins.map(a => {
+      const cell = el("td");
+      if (a.id === myId) cell.append(document.createTextNode(LEVEL_NAMES[a.level] + " (you)"));
+      else {
+        const pick = el("select", { "aria-label": "Level for " + a.name, "data-admin-level": a.id });
+        for (const [v, t] of Object.entries(LEVEL_NAMES)) { const o = el("option", { value: v, text: t }); if (v === a.level) o.selected = true; pick.append(o); }
+        pick.addEventListener("change", async () => {
+          $("adminsMsg").textContent = "";
+          try { await api("POST", "/admins/" + a.id + "/level", { level: pick.value }); $("adminsMsg").textContent = a.name + " is now " + LEVEL_NAMES[pick.value].toLowerCase() + "."; }
+          catch (err) { $("adminsMsg").textContent = err.message; pick.value = a.level; }
+          await loadAdmins();
+        });
+        cell.append(pick);
+      }
+      return el("tr", { "data-admin": a.id }, [el("td", { text: a.name }), el("td", { text: a.email }), cell, el("td", { text: a.signedIn ? "Yes" : "Not yet" })]);
+    }));
+  }
+  $("addAdminForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    $("adminsMsg").textContent = "";
+    $("addAdmin").disabled = true;
+    try {
+      const name = $("adminInviteName").value.trim();
+      const r = await api("POST", "/invites", { kind: "admin", email: $("adminInviteEmail").value, name, level: $("adminInviteLevel").value });
+      showLink(name + " (" + r.email + ")", r.link);
+      $("adminInviteEmail").value = ""; $("adminInviteName").value = "";
+      $("adminsMsg").textContent = "The sign-up link is in Invite people above. Send it to them yourself.";
+      await loadAdmins();
+    } catch (err) { $("adminsMsg").textContent = err.message; }
+    $("addAdmin").disabled = false;
+  });
+
   // ---------- announcements (in the app only) ----------
   const todayHere = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   async function loadAnnouncements() {
@@ -286,6 +328,7 @@
     await loadSummary();
     await loadCurriculum();
     await loadReports();
+    await loadAdmins();
     await loadAnnouncements();
     try { await loadRecords(all); } catch (err) { $("dashMsg").textContent = "Could not load the records: " + err.message; }
     if (window.ZivoraAdminTimetable) {
@@ -417,9 +460,14 @@
   async function start() {
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return show("signInView");
-    const { data: me } = await sb.from("profiles").select("role").eq("id", session.user.id).limit(1);
+    const { data: me } = await sb.from("profiles").select("role,admin_level").eq("id", session.user.id).limit(1);
     if (!core.isAdmin(me && me[0])) {
       return notice("This page is for the academy admin", "You're signed in with a parent, teacher or learner login. Use the parent dashboard instead.");
+    }
+    myLevel = me[0].admin_level || null;
+    if (myLevel === "finance") {
+      // Finance admins read no child's records; fees are built next.
+      return notice("Finance admin", "Your login is a finance admin. Fees will show here once they are built. You can't see families' or children's records.");
     }
     show("adminView");
     try { await load(); }
