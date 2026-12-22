@@ -934,6 +934,22 @@ check("A parent cannot restore an archived learner", Boolean(bArch) || (await pg
 await dAdm.click('tr[data-learner="' + zaraId + '"] [data-action="restore"]');
 await dAdm.waitForSelector('tr[data-learner="' + zaraId + '"] [data-action="archive"]', { timeout: 15000 });
 check("The admin restores the learner", (await pg("select enrolment_status from public.students where id='" + zaraId + "'")) === "active");
+
+// The admin dashboard (/api/admin/summary): totals, what waits for review, wellbeing alerts, AI use.
+await dAdm.reload();
+await dAdm.waitForSelector('[data-tile="families"]', { timeout: 20000 });
+const tileNum = id => dAdm.$eval('[data-tile="' + id + '"] b', b => Number(b.textContent.replace(/,/g, "")));
+check("The dashboard counts the families", (await tileNum("families")) === Number(await pg("select count(*) from public.family_groups")));
+check("The dashboard counts active learners", (await tileNum("learners")) === Number(await pg("select count(*) from public.students where enrolment_status <> 'withdrawn'")));
+const waitingDb = Number(await pg("select count(*) from public.ai_assessments where status='awaiting_review'"));
+const waitingText = await dAdm.$eval('[data-dash="checkins"]', p => p.textContent);
+check("The dashboard shows the check-ins waiting for approval", waitingDb ? waitingText.startsWith(waitingDb + " check-in") : waitingText.startsWith("No check-ins"), waitingText + " / " + waitingDb);
+const wellText = await dAdm.$eval("#dashWellbeing", d => d.innerText);
+check("Wellbeing alerts this week name the learner, without the child's words", /stopped/.test(wellText) && !/upset/i.test(wellText), wellText);
+check("AI use this month is counted", /^[1-9][\d,]* check-ins and \d+ tutor sessions, [1-9][\d,]* AI calls/.test(await dAdm.$eval('[data-dash="ai"]', p => p.textContent)));
+check("Without prices set, the dashboard doesn't guess a cost", (await dAdm.$eval('[data-dash="cost"]', p => p.textContent)).startsWith("Cost shows once"));
+rA = await fetch(APP + "/api/admin/summary", { headers: { Authorization: "Bearer " + tokB } });
+check("A parent cannot read the academy dashboard (403)", rA.status === 403, String(rA.status));
 await dAdm.browserContext().close();
 // A parent who opens the admin page gets a notice and no academy records.
 const dPar = await newDevice();

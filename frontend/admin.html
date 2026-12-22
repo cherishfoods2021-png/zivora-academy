@@ -39,6 +39,11 @@
   .chip button { background:transparent; color:var(--green); padding:0 6px; font-size:15px; }
   tr.archived td { color:var(--muted); }
   td select { width:auto; padding:4px 6px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:13px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+  .tile { background:var(--soft); border-radius:12px; padding:10px 12px; }
+  .tile b { display:block; font-size:24px; color:var(--deep); }
+  .tile span { font-size:13px; color:var(--muted); }
+  h3.minor { font-size:15px; margin:6px 0 4px; }
   .hidden, [hidden] { display:none !important; }
 </style>
 </head>
@@ -76,6 +81,17 @@
   </header>
   <h1>Academy admin</h1>
   <p class="empty" style="margin-top:0">Families, their learners and the academy's accounts. This login belongs to no family, so it has no family dashboard of its own.</p>
+
+  <div class="card" id="dashboardCard">
+    <div class="sectionhead"><h2>The academy today</h2><span class="tagline" id="dashMonth"></span></div>
+    <div class="tiles" id="dashTiles"></div>
+    <div class="row" style="align-items:flex-start;margin-top:8px">
+      <div><h3 class="minor">Waiting for review</h3><div id="dashWaiting"></div></div>
+      <div><h3 class="minor">Wellbeing alerts, last 7 days</h3><div id="dashWellbeing"></div></div>
+      <div><h3 class="minor">AI use this month</h3><div id="dashAi"></div></div>
+    </div>
+    <p class="msg" id="dashMsg" role="alert"></p>
+  </div>
 
   <div class="card">
     <div class="sectionhead"><h2>Invite people</h2><span class="tagline">They choose their own password</span></div>
