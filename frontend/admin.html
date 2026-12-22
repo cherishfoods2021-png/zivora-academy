@@ -124,6 +124,22 @@
     <div id="familyList"></div>
   </div>
 
+  <div class="card" id="recordsCard">
+    <div class="sectionhead"><h2>Privacy and records</h2><span class="tagline">Who changed what, never the contents</span></div>
+    <h3 class="minor">Privacy notice agreements</h3>
+    <div id="consentMissing"></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Family</th><th>Guardian</th><th>Wording</th><th>Agreed</th></tr></thead>
+      <tbody id="consentRows"></tbody>
+    </table></div>
+    <h3 class="minor" style="margin-top:14px">Recent changes to learner records</h3>
+    <p class="sub" style="margin:0 0 6px">The latest 50 changes. Tutor conversations are left out: only the learner's parents and teacher can see those.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>When</th><th>Who</th><th>What</th><th>Learner</th><th>Fields</th></tr></thead>
+      <tbody id="changeRows"></tbody>
+    </table></div>
+  </div>
+
   <div class="card">
     <div class="sectionhead"><h2>Accounts</h2><span class="tagline">Children's logins are listed under their family</span></div>
     <div class="tablewrap"><table>
@@ -135,6 +151,7 @@
 </main>
 <script src="/config.js"></script>
 <script src="/vendor/supabase.js"></script>
+<script src="privacy-notice.js"></script>
 <script src="admin-core.js"></script>
 <script src="admin.js"></script>
 </body>

@@ -77,6 +77,47 @@
     return invites.filter(i => !i.used_at).map(i => ({ email: i.email, family: i.family_name, invitedOn: (i.created_at || "").slice(0, 10) }));
   }
 
+  // The change record (audit log, migration 012) in plain words. Only who,
+  // when, what kind of record and which fields: never the values.
+  const TABLE_LABEL = {
+    students: "Learner details", assessment_records: "Assessment", mastery_records: "Mastery record",
+    learner_reflections: "Reflection", learning_sessions: "Learning session", ai_assessments: "AI check-in",
+    tutor_sessions: "Tutor session", skill_progress: "Skill progress", pathway_versions: "Learning path",
+    lesson_plans: "Lesson plan", progress_reports: "Progress report", teacher_assignments: "Teacher link",
+    learner_logins: "Learner login", family_members: "Family member", family_app_state: "Dashboard records"
+  };
+  const ACTION_LABEL = { insert: "added", update: "changed", delete: "removed" };
+  function changeRows(entries = [], { profiles = [], students = [], families = [] } = {}) {
+    const person = new Map(profiles.map(p => [p.id, p.display_name]));
+    const learner = new Map(students.map(s => [s.id, s.display_name]));
+    const family = new Map(families.map(f => [f.id, f.name]));
+    return entries.map(e => ({
+      id: e.id,
+      at: e.at,
+      who: e.actor ? (person.get(e.actor) || "Another account") : (e.actor_kind === "server" ? "Zivora server" : "Database"),
+      what: (TABLE_LABEL[e.table_name] || e.table_name) + " " + (ACTION_LABEL[e.action] || e.action),
+      learner: e.student_id ? (learner.get(e.student_id) || "A removed learner") : "",
+      family: e.family_id ? (family.get(e.family_id) || "") : "",
+      fields: e.action === "update" && Array.isArray(e.changed_columns) ? e.changed_columns.join(", ") : ""
+    }));
+  }
+
+  // Who agreed to the privacy notice, and which guardians still need to agree
+  // to the current wording.
+  function consentRows({ consents = [], families = [], members = [], profiles = [] } = {}, version) {
+    const person = new Map(profiles.map(p => [p.id, p.display_name]));
+    const famName = new Map(families.map(f => [f.id, f.name]));
+    const agreed = consents.slice().sort((a, b) => b.agreed_at.localeCompare(a.agreed_at)).map(c => ({
+      family: famName.get(c.family_id) || "Unknown family", who: person.get(c.profile_id) || "Unnamed account",
+      version: c.wording_version, at: c.agreed_at, current: c.wording_version === version
+    }));
+    const missing = members.filter(m => m.member_role === "guardian")
+      .filter(m => !consents.some(c => c.family_id === m.family_id && c.profile_id === m.profile_id && c.wording_version === version))
+      .map(m => ({ family: famName.get(m.family_id) || "Unknown family", who: person.get(m.profile_id) || "Unnamed account" }))
+      .sort((a, b) => byName(a.family, b.family));
+    return { agreed, missing };
+  }
+
   // A new learner typed by the admin -> the students row to insert, or an error.
   function checkNewLearner(name, dateOfBirth, today) {
     const n = String(name || "").trim();
@@ -91,7 +132,7 @@
     return { row: { display_name: n, date_of_birth: d || null } };
   }
 
-  const api = { isAdmin, ageFrom, familySummaries, accountList, teacherOptions, pendingInvites, checkNewLearner, NAME_MAX };
+  const api = { isAdmin, ageFrom, familySummaries, accountList, teacherOptions, pendingInvites, changeRows, consentRows, checkNewLearner, NAME_MAX };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZivoraAdminCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

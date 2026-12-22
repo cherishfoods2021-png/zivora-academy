@@ -4,6 +4,7 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 
 | Date | Decision | Why / notes |
 |---|---|---|
+| 2026-12-22 | The academy admin does not read children's tutor conversations; only the learner's guardians and assigned teacher do. The admin page gains people management, a dashboard, and a privacy-and-records view (built in that order). | Owner asked for all three admin pieces "in sequence" after a comparison with a suggested 13-module admin portal. Migration 018. Admin levels, classes, curriculum and AI settings, fees and announcements are not built yet. |
 | 2026-12-22 | The academy admin login is separate from the owner's parent login and belongs to no family. The owner's own login becomes a parent (and stays his children's teacher); the admin login uses its own admin page. | "separate my admin account from parent account", then "Admin outside family". The old prototype and owner tabs no longer show to anyone while no admin is a family guardian. |
 | 2026-12-22 | The three children's cards move out of the dashboard page into the owner's family's own data, so a new family never sees them. | "Move them to our data". `frontend/learners-core.js`. |
 | 2026-12-21 | Voice chat is a main feature of the academy: children talk with the AI tutor (and answer check-ins aloud) in English and Urdu, to practise speaking and so that writing difficulties don't hide what they know. | `docs/VOICE.md`. Built before the Odoo link ("Voice before Odoo"). |
