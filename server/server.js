@@ -145,7 +145,7 @@ export function createApp(env = process.env, deps = {}) {
     ? { input: Number(env.ZIVORA_AI_PRICE_INPUT), output: Number(env.ZIVORA_AI_PRICE_OUTPUT) } : null;
   app.use("/api/admin", adminRoutes({
     requireUser, adminClient, appUrl: env.ZIVORA_APP_URL || "",
-    timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", prices: aiPrices, now: deps.now
+    timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", prices: aiPrices, now: deps.now, env
   }));
 
   app.use("/api/mastery", masteryRoutes({ requireUser, adminClient }));

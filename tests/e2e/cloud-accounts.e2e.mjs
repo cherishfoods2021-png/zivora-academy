@@ -1024,6 +1024,13 @@ await dTT.click("#teacherSignIn");
 await dTT.waitForSelector("#myTimetable", { timeout: 20000 });
 check("The teacher page shows My timetable with the next holiday", (await dTT.$eval("#myTimetable", d => d.innerText)).includes("Monday 09:00 to 09:45: Mathematics, Juniors") && (await dTT.$eval("#myTimetable", d => d.innerText)).includes("Winter break"));
 await dTT.browserContext().close();
+// Curriculum and AI settings, view only.
+await dAdm.waitForSelector('#subjectRows [data-subject="Mathematics"]', { timeout: 20000 });
+check("The admin sees the nine framework subjects", (await dAdm.$$("#subjectRows [data-subject]")).length === 9);
+check("The admin reads the AI tutor's instructions", (await dAdm.$eval("#tutorInstructions", p => p.textContent)).includes("You are Zivora"));
+check("The curriculum view has nothing to edit", (await dAdm.$$("#curriculumCard input, #curriculumCard textarea, #curriculumCard select, #curriculumCard button")).length === 0);
+rA = await fetch(APP + "/api/admin/curriculum", { headers: { Authorization: "Bearer " + tokB } });
+check("A parent cannot read the admin curriculum view (403)", rA.status === 403, String(rA.status));
 await dAdm.browserContext().close();
 // A parent who opens the admin page gets a notice and no academy records.
 const dPar = await newDevice();
