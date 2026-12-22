@@ -124,6 +124,20 @@
     <div id="familyList"></div>
   </div>
 
+  <div class="card" id="timetableCard">
+    <div class="sectionhead"><h2>Classes and timetable</h2><span class="tagline">Parents see their own children's classes; teachers see the sessions they teach</span></div>
+    <form id="newClassForm" class="row" style="align-items:flex-end">
+      <div><label for="newClassName">New class</label><input id="newClassName" type="text" maxlength="60" placeholder="For example: Juniors" required></div>
+      <div style="flex:0"><button id="addClass" type="submit">Add class</button></div>
+    </form>
+    <p class="msg" id="classMsg" role="alert"></p>
+    <div id="classList"></div>
+    <div class="row" style="align-items:flex-start;margin-top:12px">
+      <div><h3 class="minor">Terms</h3><div id="termList"></div><form id="termForm" data-kind="term"></form></div>
+      <div><h3 class="minor">Holidays</h3><div id="holidayList"></div><form id="holidayForm" data-kind="holiday"></form></div>
+    </div>
+  </div>
+
   <div class="card" id="recordsCard">
     <div class="sectionhead"><h2>Privacy and records</h2><span class="tagline">Who changed what, never the contents</span></div>
     <h3 class="minor">Privacy notice agreements</h3>
@@ -153,6 +167,7 @@
 <script src="/vendor/supabase.js"></script>
 <script src="privacy-notice.js"></script>
 <script src="admin-core.js"></script>
+<script src="admin-timetable.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>

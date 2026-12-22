@@ -970,6 +970,60 @@ const { data: admTutorAudit } = await admClient.from("audit_log").select("id").e
 check("The admin cannot read tutor conversations through the change record either", (admTutorAudit || []).length === 0);
 const { data: parentTutor } = await userA.from("tutor_sessions").select("id");
 check("Parents still read their own children's tutor sessions", (parentTutor || []).length > 0);
+
+// Classes and timetable (migration 019).
+await dAdm.type("#newClassName", "Juniors");
+await dAdm.click("#addClass");
+await dAdm.waitForSelector("#classList [data-class]", { timeout: 15000 });
+const classId = await dAdm.$eval("#classList [data-class]", d => d.dataset.class);
+check("The admin adds a class", (await pg("select name from public.class_groups where id='" + classId + "'")) === "Juniors");
+for (const kid of [zaraId, anamta]) {
+  await dAdm.select('[data-class="' + classId + '"] select[aria-label^="Add a learner"]', kid);
+  await dAdm.waitForSelector('[data-class="' + classId + '"] [data-member="' + kid + '"]', { timeout: 15000 });
+}
+check("The admin puts learners from two families in the class", (await pg("select count(*) from public.class_group_members where group_id='" + classId + "'")) === "2");
+const slotForm = '[data-add-slot="' + classId + '"]';
+await dAdm.type(slotForm + ' input[aria-label="Subject"]', "Mathematics");
+await dAdm.select(slotForm + ' select[aria-label="Day"]', "1");
+await dAdm.$eval(slotForm + ' input[aria-label="Start time"]', i => { i.value = "09:00"; });
+await dAdm.select(slotForm + ' select[aria-label="Teacher"]', newTid);
+await dAdm.click(slotForm + ' button[type=submit]');
+await dAdm.waitForSelector('[data-slots="' + classId + '"] [data-slot]', { timeout: 15000 });
+check("The admin adds a weekly session with a teacher", (await dAdm.$eval('[data-slots="' + classId + '"]', d => d.innerText)).includes("Monday 09:00 to 09:45: Mathematics (Ms New Teacher)"));
+await dAdm.type(slotForm + ' input[aria-label="Subject"]', "English");
+await dAdm.select(slotForm + ' select[aria-label="Day"]', "1");
+await dAdm.$eval(slotForm + ' input[aria-label="Start time"]', i => { i.value = "09:30"; });
+await dAdm.click(slotForm + ' button[type=submit]');
+await dAdm.waitForFunction(() => document.getElementById("classMsg").textContent.includes("already has a session"), { timeout: 15000 });
+check("A clashing session for the same class is refused", (await pg("select count(*) from public.timetable_slots where group_id='" + classId + "'")) === "1");
+const hForm = "#holidayForm";
+await dAdm.type(hForm + ' input[type=text]', "Winter break");
+await dAdm.$eval(hForm + ' input[aria-label="From"]', i => { i.value = "2030-12-24"; });
+await dAdm.$eval(hForm + ' input[aria-label="To"]', i => { i.value = "2031-01-02"; });
+await dAdm.click(hForm + " button[type=submit]");
+await dAdm.waitForFunction(() => document.getElementById("holidayList").innerText.includes("Winter break"), { timeout: 15000 });
+check("The admin adds a holiday", (await pg("select ends_on from public.holidays where name='Winter break'")) === "2031-01-02");
+const { data: bMembers } = await userB.from("class_group_members").select("student_id");
+const { data: aMembers } = await userA.from("class_group_members").select("student_id");
+check("Each family sees only its own child in the shared class", (bMembers || []).map(m => m.student_id).join() === zaraId && (aMembers || []).map(m => m.student_id).join() === anamta);
+const { data: bSlots } = await userB.from("timetable_slots").select("subject");
+check("A parent sees their child's class timetable", (bSlots || []).map(x => x.subject).join() === "Mathematics");
+const { error: bClass } = await userB.from("class_groups").insert({ name: "Mine" });
+check("A parent cannot add a class", Boolean(bClass));
+const tClient = createClient(URL_SB, ANON, { auth: { persistSession: false } });
+await tClient.auth.signInWithPassword({ email: "teacher.new@example.com", password: "Teacher-pass-1" });
+const { data: tSlots } = await tClient.from("timetable_slots").select("subject");
+const { data: tMembers } = await tClient.from("class_group_members").select("student_id");
+check("The teacher reads their session but no learners they don't teach", (tSlots || []).length === 1 && (tMembers || []).length === 0);
+const dTT = await newDevice();
+await dTT.goto(APP + "/teacher.html");
+await dTT.waitForSelector("#teacherEmail", { timeout: 15000 });
+await dTT.type("#teacherEmail", "teacher.new@example.com");
+await dTT.type("#teacherPassword", "Teacher-pass-1");
+await dTT.click("#teacherSignIn");
+await dTT.waitForSelector("#myTimetable", { timeout: 20000 });
+check("The teacher page shows My timetable with the next holiday", (await dTT.$eval("#myTimetable", d => d.innerText)).includes("Monday 09:00 to 09:45: Mathematics, Juniors") && (await dTT.$eval("#myTimetable", d => d.innerText)).includes("Winter break"));
+await dTT.browserContext().close();
 await dAdm.browserContext().close();
 // A parent who opens the admin page gets a notice and no academy records.
 const dPar = await newDevice();

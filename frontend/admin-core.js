@@ -118,6 +118,59 @@
     return { agreed, missing };
   }
 
+  // ---------- classes, timetable and calendar (migration 019) ----------
+  const DAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const SUBJECT_NAMES = ["Mathematics", "English", "Science", "Logical reasoning", "Coding", "Creativity", "Life skills", "Urdu", "Islamic studies"];
+  const hhmm = t => String(t || "").slice(0, 5);
+  function endTime(start, minutes) {
+    const [h, m] = hhmm(start).split(":").map(Number);
+    const total = h * 60 + m + Number(minutes || 0);
+    return String(Math.floor(total / 60) % 24).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
+  }
+  // Rows from class_groups, class_group_members, timetable_slots, students and
+  // profiles -> one entry per class, by name, with its learners and its week.
+  function classSummaries({ groups = [], members = [], slots = [], students = [], profiles = [] }) {
+    const learner = new Map(students.map(s => [s.id, s.display_name]));
+    const person = new Map(profiles.map(p => [p.id, p.display_name]));
+    return groups.slice().sort((a, b) => byName(a.name, b.name)).map(g => ({
+      id: g.id, name: g.name,
+      learners: members.filter(m => m.group_id === g.id)
+        .map(m => ({ id: m.student_id, name: learner.get(m.student_id) || "A learner" })).sort((a, b) => byName(a.name, b.name)),
+      slots: slots.filter(t => t.group_id === g.id)
+        .sort((a, b) => a.weekday - b.weekday || hhmm(a.starts_at).localeCompare(hhmm(b.starts_at)))
+        .map(t => ({ id: t.id, day: DAYS[t.weekday], weekday: t.weekday, subject: t.subject, from: hhmm(t.starts_at), to: endTime(t.starts_at, t.minutes),
+          teacher: t.teacher_profile_id ? (person.get(t.teacher_profile_id) || "A teacher") : "No teacher" }))
+    }));
+  }
+  // A slot typed by the admin -> the row to insert, or an error. Clashes with
+  // the same class or the same teacher at an overlapping time are refused.
+  function checkSlot(input, existing = []) {
+    const subject = String(input.subject || "").trim();
+    if (!subject) return { error: "Choose a subject." };
+    if (subject.length > 60) return { error: "Keep the subject under 60 letters." };
+    const weekday = Number(input.weekday);
+    if (!(weekday >= 1 && weekday <= 7)) return { error: "Choose a day." };
+    if (!/^\d{2}:\d{2}$/.test(String(input.starts_at || ""))) return { error: "Choose a start time." };
+    const minutes = Number(input.minutes);
+    if (!(minutes >= 5 && minutes <= 240)) return { error: "A session lasts 5 to 240 minutes." };
+    const mins = t => { const [h, m] = hhmm(t).split(":").map(Number); return h * 60 + m; };
+    const start = mins(input.starts_at), end = start + minutes;
+    const overlap = existing.find(t => t.weekday === weekday && mins(t.starts_at) < end && start < mins(t.starts_at) + t.minutes &&
+      (t.group_id === input.group_id || (input.teacher_profile_id && t.teacher_profile_id === input.teacher_profile_id)));
+    if (overlap) return { error: overlap.group_id === input.group_id ? "This class already has a session then." : "That teacher already teaches then." };
+    return { row: { group_id: input.group_id, subject, weekday, starts_at: input.starts_at, minutes, teacher_profile_id: input.teacher_profile_id || null } };
+  }
+  // A term or holiday typed by the admin.
+  function checkDates(name, startsOn, endsOn) {
+    const n = String(name || "").trim();
+    if (!n) return { error: "Type a name." };
+    if (n.length > 60) return { error: "Keep the name under 60 letters." };
+    const d = /^\d{4}-\d{2}-\d{2}$/;
+    if (!d.test(startsOn || "") || !d.test(endsOn || "")) return { error: "Choose both dates." };
+    if (endsOn < startsOn) return { error: "The end date is before the start date." };
+    return { row: { name: n, starts_on: startsOn, ends_on: endsOn } };
+  }
+
   // A new learner typed by the admin -> the students row to insert, or an error.
   function checkNewLearner(name, dateOfBirth, today) {
     const n = String(name || "").trim();
@@ -132,7 +185,7 @@
     return { row: { display_name: n, date_of_birth: d || null } };
   }
 
-  const api = { isAdmin, ageFrom, familySummaries, accountList, teacherOptions, pendingInvites, changeRows, consentRows, checkNewLearner, NAME_MAX };
+  const api = { isAdmin, ageFrom, familySummaries, accountList, teacherOptions, pendingInvites, changeRows, consentRows, classSummaries, checkSlot, checkDates, endTime, DAYS, SUBJECT_NAMES, checkNewLearner, NAME_MAX };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZivoraAdminCore = api;
 })(typeof window !== "undefined" ? window : globalThis);
