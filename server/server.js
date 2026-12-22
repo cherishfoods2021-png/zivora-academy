@@ -18,6 +18,7 @@ import { masteryRoutes } from "./mastery.js";
 import { planRoutes } from "./plans.js";
 import { providerFromEnv } from "./ai-provider.js";
 import { voiceRoutes } from "./voice.js";
+import { adminRoutes } from "./admin.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -35,8 +36,9 @@ export function createApp(env = process.env, deps = {}) {
   const authClient = cloudConfigured
     ? makeClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })
     : null;
-  // Server-only key, used for one thing: creating and removing learner
-  // sign-in accounts that a parent asks for. Never sent to the browser.
+  // Server-only key: creates and removes learner sign-in accounts a parent
+  // asks for, and the sign-up links and learner logins the academy admin
+  // manages (server/admin.js). Never sent to the browser.
   const adminClient = cloudConfigured && env.SUPABASE_SERVICE_ROLE_KEY
     ? makeClient(supabaseUrl, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
     : null;
@@ -139,6 +141,7 @@ export function createApp(env = process.env, deps = {}) {
   }));
 
   app.use("/api/voice", voiceRoutes({ requireUser, ai: assessor }));
+  app.use("/api/admin", adminRoutes({ requireUser, adminClient, appUrl: env.ZIVORA_APP_URL || "" }));
 
   app.use("/api/mastery", masteryRoutes({ requireUser, adminClient }));
   app.use("/api/plans", planRoutes({ requireUser, adminClient, ai: assessor, timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", now: deps.now }));

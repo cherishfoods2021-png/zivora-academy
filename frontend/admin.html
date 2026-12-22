@@ -35,6 +35,10 @@
   td input[type=date] { width:auto; display:inline-block; padding:4px 6px; }
   .msg { min-height:1.4em; color:#a33; margin:8px 0 0; }
   .ok { color:var(--green); }
+  .chip { display:inline-flex; align-items:center; gap:4px; background:var(--soft); color:var(--green); border-radius:20px; padding:2px 4px 2px 10px; margin:0 4px 4px 0; font-size:13px; }
+  .chip button { background:transparent; color:var(--green); padding:0 6px; font-size:15px; }
+  tr.archived td { color:var(--muted); }
+  td select { width:auto; padding:4px 6px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:13px; }
   .hidden, [hidden] { display:none !important; }
 </style>
 </head>
@@ -74,6 +78,32 @@
   <p class="empty" style="margin-top:0">Families, their learners and the academy's accounts. This login belongs to no family, so it has no family dashboard of its own.</p>
 
   <div class="card">
+    <div class="sectionhead"><h2>Invite people</h2><span class="tagline">They choose their own password</span></div>
+    <div class="row">
+      <form id="inviteFamilyForm" style="flex:1;min-width:260px">
+        <h3 style="margin:0;font-size:16px">A new family</h3>
+        <label for="familyEmail">Parent's email</label><input id="familyEmail" type="email" required>
+        <label for="familyName">Family name</label><input id="familyName" type="text" maxlength="60" required>
+        <p style="margin:10px 0 0"><button id="inviteFamily" type="submit">Make sign-up link</button></p>
+      </form>
+      <form id="addTeacherForm" style="flex:1;min-width:260px">
+        <h3 style="margin:0;font-size:16px">A teacher</h3>
+        <label for="teacherEmail">Teacher's email</label><input id="teacherEmail" type="email" required>
+        <label for="teacherName">Teacher's name</label><input id="teacherName" type="text" maxlength="60" required>
+        <p style="margin:10px 0 0"><button id="addTeacher" type="submit">Make sign-up link</button></p>
+      </form>
+    </div>
+    <p class="msg" id="inviteMsg" role="alert"></p>
+    <div id="linkBox" hidden style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px">
+      <p style="margin:0 0 6px" id="linkFor"></p>
+      <div class="row"><div><input id="linkText" type="text" readonly aria-label="Sign-up link"></div><div style="flex:0"><button id="copyLink" type="button" class="light">Copy</button></div></div>
+      <p class="sub" style="margin:6px 0 0">Send this link to them yourself, by WhatsApp or email. It works once, within 24 hours. When they open it they choose their own password.</p>
+    </div>
+    <h3 style="margin:16px 0 4px;font-size:16px">Families invited but not set up yet</h3>
+    <div id="pendingList"></div>
+  </div>
+
+  <div class="card">
     <div class="sectionhead"><h2>Families</h2><span class="tagline" id="familyCount"></span></div>
     <div id="familyList"></div>
   </div>
@@ -84,7 +114,7 @@
       <thead><tr><th>Name</th><th>Role</th><th>Guardian of</th><th>Teaches</th></tr></thead>
       <tbody id="accountRows"></tbody>
     </table></div>
-    <p class="sub">New accounts and role changes are made in Supabase (see the setup notes), not from this page.</p>
+    <p class="sub">Role changes are made in Supabase (see the setup notes), not from this page.</p>
   </div>
 </main>
 <script src="/config.js"></script>

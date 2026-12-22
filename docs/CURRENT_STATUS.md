@@ -6,7 +6,7 @@ Last checked: 22 December 2026. "Live" means it is merged to `main`, deployed on
 | Part | Status |
 |---|---|
 | Hosting | Live. One Node.js service on Railway (Singapore) serves the pages and the API, and deploys from `main`. |
-| Database and sign-in | Live. Supabase project `zivora-academy-live` (Mumbai, ap-south-1, **free plan**), migrations 001 to 016 applied. |
+| Database and sign-in | Live. Supabase project `zivora-academy-live` (Mumbai, ap-south-1, **free plan**), migrations 001 to 016 applied (017 is in a PR, not applied). |
 | AI provider | Live. OpenAI, called only from the server and swappable through `server/ai-provider.js`. The model is set by `OPENAI_MODEL` on Railway. |
 | Custom domain | Not set up. It is pending at Domain.pk, so the Railway address is used. |
 
@@ -33,6 +33,7 @@ Last checked: 22 December 2026. "Live" means it is merged to `main`, deployed on
 | Dashboard tabs per role (parents see 10 parent tabs; admin sees all 19; teacher link for a parent who teaches) | Live (deployed 21 Dec 2026; the owner's account is marked admin in the live database, checked 22 Dec). | `frontend/roles-core.js`, `frontend/cloud.js` |
 | Learner cards from each family's own data (no child's details in the page) | Live since 22 Dec 2026 (deployed from `main`; in the live database all three of the owner's learners have a birth date and an entry in the family's card record). The card status and next step are fixed text; they do not follow check-in results. | `frontend/learners-core.js`, `frontend/cloud.js` |
 | Academy admin login kept outside every family (`/admin.html`: every family's learners and guardians, the academy's accounts, add a learner, set a birth date; no delete) | Built and tested (unit tests; the same reads and changes run as an admin and as a parent against a local Supabase; the browser test runs on the PR). Not live yet: needs the PR merged, the admin login created in Supabase, and the owner's current account changed from admin to parent (`docs/SETUP.md`, section 6). | `frontend/admin.html`, `frontend/admin.js`, `frontend/admin-core.js`, `frontend/cloud.js` |
+| People management on the admin page (sign-up links for families and teachers, teacher links, archive and restore) | Built and tested (unit tests, 16 database rule tests, the same calls run against a local Supabase, and the browser test on the PR). Not live yet: needs the PR merged and migration 017 applied. Sign-up links land on the Site URL set in Supabase. | `server/admin.js`, `frontend/admin.js`, `frontend/cloud.js`, `database/migrations/017_people_management.sql` |
 | Other dashboard modules (Growth Centre and others) | Still stored as the dashboard's own record groups in `family_app_state`, one row per group. If two devices save the same group at once, the later save wins. | |
 
 ## Not done until tested and documented

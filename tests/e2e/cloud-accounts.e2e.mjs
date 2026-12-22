@@ -863,6 +863,77 @@ await sleep(2500);
 check("The admin changes a learner's birth date", (await pg("select date_of_birth from public.students where id='" + zaraId + "'")) === "2018-04-06");
 check("The admin page has no button that deletes a learner", await dAdm.$$eval("#familyList button", bs => bs.every(b => !/delete|remove/i.test(b.textContent))));
 check("The admin page links to teacher review", Boolean(await dAdm.$('a[href="/teacher.html"]')));
+
+// People management (migration 017, /api/admin): invite a family, add a teacher, link, archive.
+// A sign-up link is followed by the test, then its one-time session is opened on a new device.
+async function openLink(link) {
+  const loc = (await fetch(link, { redirect: "manual" })).headers.get("location") || "";
+  const d = await newDevice();
+  await d.goto(APP + "/#" + (loc.split("#")[1] || ""));
+  return d;
+}
+async function linkFromPage() {
+  await dAdm.waitForFunction(() => !document.getElementById("linkBox").hidden, { timeout: 15000 });
+  return dAdm.$eval("#linkText", i => i.value);
+}
+await dAdm.type("#familyEmail", "parent.c@example.com");
+await dAdm.type("#familyName", "Family C");
+await dAdm.click("#inviteFamily");
+const famLink = await linkFromPage();
+check("The admin makes a sign-up link for a new family", /\/verify\?/.test(famLink) && (await pg("select family_name from public.zivora_invites where email='parent.c@example.com'")) === "Family C");
+await dAdm.waitForSelector('[data-pending="parent.c@example.com"]', { timeout: 15000 });
+check("The new family shows as invited but not set up", true);
+const dC = await openLink(famLink);
+await dC.waitForSelector("#zivoraNewPassword", { timeout: 20000 });
+await dC.type("#zivoraNewPassword", "Family-C-pass-1");
+await dC.type("#zivoraNewPassword2", "Family-C-pass-1");
+await dC.click("#zivoraSetPassword");
+await dC.waitForSelector("#zivoraCreateFamily", { timeout: 20000 });
+check("The invited parent chooses their own password and reaches family setup", !(await dC.evaluate(() => location.hash)));
+const cSignIn = await createClient(URL_SB, ANON, { auth: { persistSession: false } }).auth.signInWithPassword({ email: "parent.c@example.com", password: "Family-C-pass-1" });
+check("Their new password works", !cSignIn.error);
+await dC.browserContext().close();
+let rA = await fetch(APP + "/api/admin/invites/link", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (await (async () => { const c = createClient(URL_SB, ANON, { auth: { persistSession: false } }); return (await c.auth.signInWithPassword({ email: "academy.admin@example.com", password: "Test-pass-123" })).data.session.access_token; })()) }, body: JSON.stringify({ email: "parent.c@example.com" }) });
+check("No new sign-up link for someone who has already signed in (409)", rA.status === 409, String(rA.status));
+rA = await fetch(APP + "/api/admin/invites", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokB }, body: JSON.stringify({ kind: "family", email: "x@example.com", name: "X" }) });
+check("A parent cannot invite anyone (403)", rA.status === 403, String(rA.status));
+
+await dAdm.type("#teacherEmail", "teacher.new@example.com");
+await dAdm.type("#teacherName", "Ms New Teacher");
+await dAdm.click("#addTeacher");
+const tLink = await linkFromPage();
+const newT = await pg("select p.id || '|' || p.role || '|' || (select count(*) from public.family_members fm where fm.profile_id=p.id) from public.profiles p join auth.users u on u.id=p.id where u.email='teacher.new@example.com'");
+check("The admin adds a teacher account, in no family", newT.endsWith("|teacher|0"), newT);
+const newTid = newT.split("|")[0];
+const dT = await openLink(tLink);
+await dT.waitForSelector("#zivoraNewPassword", { timeout: 20000 });
+await dT.type("#zivoraNewPassword", "Teacher-pass-1");
+await dT.type("#zivoraNewPassword2", "Teacher-pass-1");
+await dT.click("#zivoraSetPassword");
+await dT.waitForFunction(() => location.pathname === "/teacher.html", { timeout: 20000 });
+check("The new teacher chooses a password and lands on the teacher page", true);
+await dT.browserContext().close();
+
+await dAdm.waitForSelector('tr[data-learner="' + zaraId + '"] select', { timeout: 15000 });
+await dAdm.select('tr[data-learner="' + zaraId + '"] select', newTid);
+await dAdm.waitForFunction(id => [...document.querySelectorAll('[data-teachers="' + id + '"] .chip')].some(c => c.textContent.includes("Ms New Teacher")), { timeout: 15000 }, zaraId);
+check("The admin links the teacher to a learner", (await pg("select count(*) from public.teacher_assignments where teacher_profile_id='" + newTid + "' and student_id='" + zaraId + "'")) === "1");
+await dAdm.click('[data-teachers="' + zaraId + '"] [data-remove-teacher="' + newTid + '"]');
+await dAdm.waitForFunction(id => ![...document.querySelectorAll('[data-teachers="' + id + '"] .chip')].some(c => c.textContent.includes("Ms New Teacher")), { timeout: 15000 }, zaraId);
+check("The admin removes the link", (await pg("select count(*) from public.teacher_assignments where teacher_profile_id='" + newTid + "'")) === "0");
+const { error: bLink } = await userB.from("teacher_assignments").insert({ teacher_profile_id: newTid, student_id: zaraId });
+check("A parent cannot link a teacher", Boolean(bLink));
+
+await dAdm.click('tr[data-learner="' + zaraId + '"] [data-action="archive"]');
+await dAdm.waitForSelector('tr[data-learner="' + zaraId + '"] [data-action="restore"]', { timeout: 15000 });
+check("The admin archives a learner, keeping the row", (await pg("select enrolment_status from public.students where id='" + zaraId + "'")) === "withdrawn");
+const { data: bKids2 } = await userB.from("students").select("display_name,enrolment_status");
+check("The family can still see the archived learner's record", (bKids2 || []).some(k => k.display_name === "Zara Test" && k.enrolment_status === "withdrawn"));
+const { error: bArch } = await userB.from("students").update({ enrolment_status: "active" }).eq("id", zaraId);
+check("A parent cannot restore an archived learner", Boolean(bArch) || (await pg("select enrolment_status from public.students where id='" + zaraId + "'")) === "withdrawn");
+await dAdm.click('tr[data-learner="' + zaraId + '"] [data-action="restore"]');
+await dAdm.waitForSelector('tr[data-learner="' + zaraId + '"] [data-action="archive"]', { timeout: 15000 });
+check("The admin restores the learner", (await pg("select enrolment_status from public.students where id='" + zaraId + "'")) === "active");
 await dAdm.browserContext().close();
 // A parent who opens the admin page gets a notice and no academy records.
 const dPar = await newDevice();
