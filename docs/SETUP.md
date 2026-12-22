@@ -4,7 +4,7 @@ You need: a Supabase account, a Railway account, and (optional) an OpenAI API ke
 
 ## 1. Supabase (database and sign-in)
 1. Create a **new** Supabase project for Zivora only. Keep it separate from business systems.
-2. Open **SQL Editor** and run, in order: `database/migrations/001_initial_schema.sql`, `002_security_fixes.sql`, `003_family_onboarding_and_app_state.sql`, `004_structured_learning_records.sql`, `005_learner_logins.sql`, `006_ai_assessments.sql`, `007_ai_usage.sql`, `008_tutor_sessions.sql`, `009_skill_progress.sql`, `010_plans_and_reports.sql`, `011_optional_subjects.sql`, `012_audit_log.sql`, `013_child_details_teacher_only.sql`, `014_consent_and_retention.sql`, `015_observations.sql`.
+2. Open **SQL Editor** and run, in order: `database/migrations/001_initial_schema.sql`, `002_security_fixes.sql`, `003_family_onboarding_and_app_state.sql`, `004_structured_learning_records.sql`, `005_learner_logins.sql`, `006_ai_assessments.sql`, `007_ai_usage.sql`, `008_tutor_sessions.sql`, `009_skill_progress.sql`, `010_plans_and_reports.sql`, `011_optional_subjects.sql`, `012_audit_log.sql`, `013_child_details_teacher_only.sql`, `014_consent_and_retention.sql`, `015_observations.sql`, `016_levels_i_j.sql`, `017_people_management.sql`.
 3. **Authentication > Sign In / Providers:** turn off "Allow new users to sign up". You add parents yourself.
 4. **Authentication > Users > Add user:** add your own email with a strong password, and tick "Auto confirm".
 5. Back in **SQL Editor**, invite that email:
@@ -71,3 +71,5 @@ Do these in this order, so there is always one admin:
    where id = (select id from auth.users where email = 'parent@example.com') and role = 'admin';
    ```
 Your parent login keeps its family, its children's records and the teacher review for your children. It sees the 10 parent tabs.
+
+After that, add families and teachers from the admin page (**Invite people**), not the SQL Editor. Each gets a one-time link that you send them yourself; it works once, within 24 hours, and they choose their own password. The link opens the Site URL set in Supabase (section 2, step 4), so keep that set to the site's address.

@@ -42,10 +42,10 @@ test("families are listed by name with their guardians and learners", () => {
   assert.deepEqual(f.map(x => x.name), ["Ahmed family", "Zahid family"]);
   assert.deepEqual(f[0].guardians, ["Sara Ahmed"], "a child's login is not a guardian");
   assert.deepEqual(f[0].learners.map(l => l.name), ["Ali", "Bilal"], "oldest first, no birth date last");
-  assert.deepEqual(f[0].learners[0], { id: "s1", name: "Ali", dateOfBirth: "2016-03-10", age: 10, hasLogin: true, teachers: ["Ms Noor"] });
+  assert.deepEqual(f[0].learners[0], { id: "s1", name: "Ali", dateOfBirth: "2016-03-10", age: 10, hasLogin: true, archived: false, teachers: [{ id: "t1", name: "Ms Noor" }] });
   assert.equal(f[0].learners[1].age, null);
   assert.equal(f[1].learners[0].age, 7, "the day before the 8th birthday");
-  assert.deepEqual(f[1].learners[0].teachers, ["Omar Zahid"]);
+  assert.deepEqual(f[1].learners[0].teachers, [{ id: "p2", name: "Omar Zahid" }]);
 });
 
 test("a family with no learners still shows", () => {
@@ -69,4 +69,23 @@ test("a new learner needs a name and a sensible past birth date", () => {
   assert.ok(core.checkNewLearner("Hana", "2027-01-01", today).error, "future date");
   assert.ok(core.checkNewLearner("Hana", "1990-01-01", today).error, "over 25");
   assert.ok(core.checkNewLearner("Hana", "01/05/2017", today).error, "not yyyy-mm-dd");
+});
+
+test("an archived learner is marked, not dropped", () => {
+  const f = plain(core.familySummaries({ ...rows, students: rows.students.map(s => s.id === "s2" ? { ...s, enrolment_status: "withdrawn" } : s) }, today));
+  assert.deepEqual(f[0].learners.map(l => [l.name, l.archived]), [["Ali", false], ["Bilal", true]]);
+});
+
+test("teachers can be teacher, admin or parent accounts, never a child's login", () => {
+  const o = plain(core.teacherOptions(rows.profiles));
+  assert.deepEqual(o.map(x => x.label), ["Ms Noor (teacher)", "Academy admin (admin)", "Omar Zahid (parent)", "Sara Ahmed (parent)"]);
+  assert.ok(!o.some(x => x.id === "k1"));
+});
+
+test("only unused invitations are pending", () => {
+  const p = plain(core.pendingInvites([
+    { email: "new@example.com", family_name: "New family", created_at: "2026-12-22T10:00:00Z", used_at: null },
+    { email: "old@example.com", family_name: "Old family", created_at: "2026-12-01T10:00:00Z", used_at: "2026-12-02T10:00:00Z" }
+  ]));
+  assert.deepEqual(p, [{ email: "new@example.com", family: "New family", invitedOn: "2026-12-22" }]);
 });

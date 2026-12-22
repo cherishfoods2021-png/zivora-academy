@@ -41,7 +41,10 @@
         dateOfBirth: s.date_of_birth || null,
         age: ageFrom(s.date_of_birth, today),
         hasLogin: !!s.profile_id,
-        teachers: teachers.filter(t => t.student_id === s.id).map(t => nameOf.get(t.teacher_profile_id) || "Unnamed account").sort(byName)
+        archived: s.enrolment_status === "withdrawn",
+        teachers: teachers.filter(t => t.student_id === s.id)
+          .map(t => ({ id: t.teacher_profile_id, name: nameOf.get(t.teacher_profile_id) || "Unnamed account" }))
+          .sort((a, b) => byName(a.name, b.name))
       }));
       return { id: f.id, name: f.name, guardians, learners };
     });
@@ -60,6 +63,20 @@
     })).sort((a, b) => byName(a.name, b.name));
   }
 
+  // Who can be linked as a learner's teacher: teacher and admin accounts, and
+  // parents (a parent may teach their own children). Never a child's login.
+  const ROLE_LABEL = { teacher: "teacher", admin: "admin", parent: "parent" };
+  function teacherOptions(profiles = []) {
+    return profiles.filter(p => ROLE_LABEL[p.role])
+      .map(p => ({ id: p.id, label: p.display_name + " (" + ROLE_LABEL[p.role] + ")", role: p.role }))
+      .sort((a, b) => (a.role === "teacher" ? 0 : 1) - (b.role === "teacher" ? 0 : 1) || byName(a.label, b.label));
+  }
+
+  // Families still to sign up: invitations not used yet, newest first.
+  function pendingInvites(invites = []) {
+    return invites.filter(i => !i.used_at).map(i => ({ email: i.email, family: i.family_name, invitedOn: (i.created_at || "").slice(0, 10) }));
+  }
+
   // A new learner typed by the admin -> the students row to insert, or an error.
   function checkNewLearner(name, dateOfBirth, today) {
     const n = String(name || "").trim();
@@ -74,7 +91,7 @@
     return { row: { display_name: n, date_of_birth: d || null } };
   }
 
-  const api = { isAdmin, ageFrom, familySummaries, accountList, checkNewLearner, NAME_MAX };
+  const api = { isAdmin, ageFrom, familySummaries, accountList, teacherOptions, pendingInvites, checkNewLearner, NAME_MAX };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZivoraAdminCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

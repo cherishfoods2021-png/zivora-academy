@@ -1,8 +1,10 @@
 // Zivora academy admin page: the admin login, which belongs to no family,
-// sees every family's learners and the academy's accounts, adds a learner to
-// a family and sets a learner's birth date. Everything it reads or changes
-// goes through the database's own rules (zivora_is_admin() in Row Level
-// Security); a parent who opens this page reads nothing extra.
+// sees every family's learners and the academy's accounts; invites families
+// and teachers; links teachers to learners; adds a learner, sets a birth date,
+// and archives or restores a learner. Reads and simple changes go through the
+// database's own rules (zivora_is_admin() in Row Level Security); account
+// changes go through the server (/api/admin), which checks the same thing.
+// A parent who opens this page reads nothing extra.
 // Deleting a learner is left out on purpose: it removes all their records.
 (function () {
   const cfg = window.ZIVORA_CONFIG || {};
@@ -10,6 +12,7 @@
   const $ = id => document.getElementById(id);
   const views = ["signInView", "noticeView", "adminView"];
   let sb = null;
+  let teacherChoices = [];
   const show = v => { for (const x of views) $(x).hidden = x !== v; };
   function notice(title, text) { $("noticeTitle").textContent = title; $("noticeText").textContent = text; show("noticeView"); }
   function el(tag, attrs = {}, kids = []) {
@@ -19,6 +22,17 @@
     }
     for (const c of kids) n.append(c);
     return n;
+  }
+
+  async function api(method, path, body) {
+    const token = (await sb.auth.getSession()).data.session?.access_token;
+    const r = await fetch("/api/admin" + path, {
+      method, headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+    return data;
   }
 
   $("adminSignInForm").addEventListener("submit", async e => {
@@ -36,6 +50,56 @@
   $("adminSignOut").addEventListener("click", signOut);
   $("noticeSignOut").addEventListener("click", signOut);
 
+  // ---------- invitations ----------
+  function showLink(who, link) {
+    $("linkFor").textContent = "Sign-up link for " + who + ":";
+    $("linkText").value = link;
+    $("linkBox").hidden = false;
+    $("linkText").select();
+  }
+  $("copyLink").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("linkText").value); }
+    catch (_) { $("linkText").select(); document.execCommand("copy"); }
+    $("copyLink").textContent = "Copied";
+    setTimeout(() => { $("copyLink").textContent = "Copy"; }, 2000);
+  });
+  function inviteForm(formId, buttonId, kind, emailId, nameId) {
+    $(formId).addEventListener("submit", async e => {
+      e.preventDefault();
+      $("inviteMsg").textContent = "";
+      $("linkBox").hidden = true;
+      $(buttonId).disabled = true;
+      try {
+        const name = $(nameId).value.trim();
+        const r = await api("POST", "/invites", { kind, email: $(emailId).value, name });
+        showLink((kind === "family" ? "the " + name + " family" : name) + " (" + r.email + ")", r.link);
+        $(emailId).value = ""; $(nameId).value = "";
+        await load();
+      } catch (err) { $("inviteMsg").textContent = err.message; }
+      $(buttonId).disabled = false;
+    });
+  }
+  inviteForm("inviteFamilyForm", "inviteFamily", "family", "familyEmail", "familyName");
+  inviteForm("addTeacherForm", "addTeacher", "teacher", "teacherEmail", "teacherName");
+
+  function renderPending(list) {
+    const host = $("pendingList");
+    host.replaceChildren();
+    if (!list.length) { host.append(el("p", { class: "empty", text: "None." })); return; }
+    for (const i of list) {
+      const again = el("button", { type: "button", class: "light small", text: "New link" });
+      again.addEventListener("click", async () => {
+        $("inviteMsg").textContent = "";
+        again.disabled = true;
+        try { const r = await api("POST", "/invites/link", { email: i.email }); showLink("the " + i.family + " family (" + r.email + ")", r.link); }
+        catch (err) { $("inviteMsg").textContent = err.message; }
+        again.disabled = false;
+      });
+      host.append(el("p", { "data-pending": i.email, style: "margin:4px 0" }, [i.family + " · " + i.email + " · invited " + i.invitedOn + " ", again]));
+    }
+  }
+
+  // ---------- families and learners ----------
   async function rows(query) {
     const { data, error } = await query;
     if (error) throw error;
@@ -43,14 +107,17 @@
   }
 
   async function load() {
-    const [families, members, profiles, students, teachers] = await Promise.all([
+    const [families, members, profiles, students, teachers, inv] = await Promise.all([
       rows(sb.from("family_groups").select("id,name")),
       rows(sb.from("family_members").select("family_id,profile_id,member_role")),
       rows(sb.from("profiles").select("id,display_name,role")),
-      rows(sb.from("students").select("id,family_id,display_name,date_of_birth,profile_id")),
-      rows(sb.from("teacher_assignments").select("teacher_profile_id,student_id"))
+      rows(sb.from("students").select("id,family_id,display_name,date_of_birth,profile_id,enrolment_status")),
+      rows(sb.from("teacher_assignments").select("teacher_profile_id,student_id")),
+      api("GET", "/invites").catch(() => ({ invites: [] }))
     ]);
     const all = { families, members, profiles, students, teachers };
+    teacherChoices = core.teacherOptions(profiles);
+    renderPending(core.pendingInvites(inv.invites));
     renderFamilies(core.familySummaries(all));
     renderAccounts(core.accountList(all));
   }
@@ -68,7 +135,7 @@
         const body = el("tbody");
         for (const l of f.learners) body.append(learnerRow(l));
         card.append(el("div", { class: "tablewrap" }, [el("table", {}, [
-          el("thead", {}, [el("tr", {}, ["Learner", "Birth date", "Age", "Teacher", "Login"].map(t => el("th", { text: t })))]),
+          el("thead", {}, [el("tr", {}, ["Learner", "Birth date", "Age", "Teachers", "Login", "Status"].map(t => el("th", { text: t })))]),
           body
         ])]));
       } else card.append(el("p", { class: "empty", text: "No learners yet." }));
@@ -78,25 +145,61 @@
   }
 
   function learnerRow(l) {
+    const msg = el("span", { class: "sub", role: "alert" });
+    const fail = err => { msg.textContent = err.message || String(err); };
+
     const date = el("input", { type: "date", "aria-label": "Birth date of " + l.name, value: l.dateOfBirth || "" });
-    const save = el("button", { type: "button", class: "light small", text: "Save" });
-    const msg = el("span", { class: "sub" });
+    const save = el("button", { type: "button", class: "light small", "data-action": "save-date", text: "Save" });
     save.addEventListener("click", async () => {
-      save.disabled = true;
       msg.textContent = "";
       const check = core.checkNewLearner(l.name, date.value);
-      if (check.error) { msg.textContent = check.error; save.disabled = false; return; }
+      if (check.error) { msg.textContent = check.error; return; }
+      save.disabled = true;
       const { error } = await sb.from("students").update({ date_of_birth: check.row.date_of_birth }).eq("id", l.id);
       save.disabled = false;
       if (error) { msg.textContent = "Not saved: " + error.message; return; }
       await load();
     });
-    return el("tr", { "data-learner": l.id }, [
+
+    const teacherCell = el("td", { "data-teachers": l.id });
+    for (const t of l.teachers) {
+      const x = el("button", { type: "button", "data-remove-teacher": t.id, "aria-label": "Remove " + t.name + " as " + l.name + "'s teacher", text: "×" });
+      x.addEventListener("click", async () => {
+        if (!confirm("Remove " + t.name + " as " + l.name + "'s teacher? They will stop seeing " + l.name + "'s check-ins and sessions.")) return;
+        const { error } = await sb.from("teacher_assignments").delete().eq("teacher_profile_id", t.id).eq("student_id", l.id);
+        if (error) return fail(error);
+        await load();
+      });
+      teacherCell.append(el("span", { class: "chip" }, [t.name, x]));
+    }
+    const pick = el("select", { "aria-label": "Add a teacher for " + l.name }, [el("option", { value: "", text: "Add teacher…" })]);
+    for (const o of teacherChoices) if (!l.teachers.some(t => t.id === o.id)) pick.append(el("option", { value: o.id, text: o.label }));
+    pick.addEventListener("change", async () => {
+      if (!pick.value) return;
+      const { error } = await sb.from("teacher_assignments").insert({ teacher_profile_id: pick.value, student_id: l.id });
+      if (error) return fail(error);
+      await load();
+    });
+    teacherCell.append(pick);
+
+    const statusBtn = el("button", { type: "button", class: "light small", "data-action": l.archived ? "restore" : "archive", text: l.archived ? "Restore" : "Archive" });
+    statusBtn.addEventListener("click", async () => {
+      const question = l.archived
+        ? "Restore " + l.name + "? Their card comes back on the family dashboard and their own login works again."
+        : "Archive " + l.name + "? All their records are kept. Their card leaves the family dashboard and their own login stops working until you restore them.";
+      if (!confirm(question)) return;
+      statusBtn.disabled = true;
+      try { await api("POST", "/learners/" + l.id + "/status", { status: l.archived ? "active" : "withdrawn" }); await load(); }
+      catch (err) { fail(err); statusBtn.disabled = false; }
+    });
+
+    return el("tr", { "data-learner": l.id, class: l.archived ? "archived" : "" }, [
       el("td", { text: l.name }),
       el("td", {}, [date, " ", save, " ", msg]),
       el("td", { text: l.age == null ? "Not set" : String(l.age) }),
-      el("td", { text: l.teachers.join(", ") || "None assigned" }),
-      el("td", { text: l.hasLogin ? "Yes" : "No" })
+      teacherCell,
+      el("td", { text: l.hasLogin ? "Yes" : "No" }),
+      el("td", {}, [el("span", { text: (l.archived ? "Archived" : "Active") + " " }), statusBtn])
     ]);
   }
 
