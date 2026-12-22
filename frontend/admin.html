@@ -80,7 +80,24 @@
     <div><a href="/teacher.html" style="margin-right:12px">Teacher review</a><button id="adminSignOut" class="light" type="button">Sign out</button></div>
   </header>
   <h1>Academy admin</h1>
-  <p class="empty" style="margin-top:0">Families, their learners and the academy's accounts. This login belongs to no family, so it has no family dashboard of its own.</p>
+  <p class="empty" style="margin-top:0" id="adminIntro">Families, their learners and the academy's accounts. This login belongs to no family, so it has no family dashboard of its own.</p>
+
+  <div class="card" id="feesCard" hidden>
+    <div class="sectionhead"><h2>Fees</h2><span class="tagline">Kept in Zivora for now (no Odoo link yet). Families see their own fees; nothing is charged online</span></div>
+    <p class="sub" id="feeTotals" style="margin:0 0 8px"></p>
+    <form id="feeForm" class="row" style="align-items:flex-end">
+      <div><label for="feeFamily">Family</label><select id="feeFamily" required></select></div>
+      <div><label for="feeTitle">For</label><input id="feeTitle" type="text" maxlength="120" placeholder="For example: January tuition" required></div>
+      <div><label for="feeAmount">Amount (Rs)</label><input id="feeAmount" type="text" inputmode="decimal" required></div>
+      <div><label for="feeDue">Due</label><input id="feeDue" type="date" required></div>
+      <div style="flex:0"><button id="feeAdd" type="submit">Add fee</button></div>
+    </form>
+    <p class="msg" id="feeMsg" role="alert"></p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Family</th><th>For</th><th>Amount</th><th>Due</th><th>Status</th><th></th></tr></thead>
+      <tbody id="feeRows"></tbody>
+    </table></div>
+  </div>
 
   <div class="card" id="dashboardCard">
     <div class="sectionhead"><h2>The academy today</h2><span class="tagline" id="dashMonth"></span></div>

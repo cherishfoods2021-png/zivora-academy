@@ -157,6 +157,64 @@
     ])) : [el("tr", {}, [el("td", { colspan: "5", class: "empty", text: "No changes recorded yet." })])]));
   }
 
+  // ---------- fees (owner and finance admins; kept in Zivora for now) ----------
+  async function loadFees() {
+    const canFees = myLevel === "owner" || myLevel === "finance";
+    $("feesCard").hidden = !canFees;
+    if (!canFees) return;
+    const [fam, fees] = await Promise.all([
+      sb.from("family_groups").select("id,name").is("left_at", null).order("name"),
+      sb.from("fee_invoices").select("id,family_id,title,amount,due_on,status,paid_on,paid_how").order("due_on", { ascending: false })
+    ]);
+    if (fam.error || fees.error) { $("feeMsg").textContent = "Could not load the fees: " + (fam.error || fees.error).message; return; }
+    const families = fam.data || [], list = fees.data || [];
+    const nameOf = new Map(families.map(f => [f.id, f.name]));
+    const keep = $("feeFamily").value;
+    $("feeFamily").replaceChildren(el("option", { value: "", text: "Choose a family" }), ...families.map(f => el("option", { value: f.id, text: f.name })));
+    $("feeFamily").value = keep;
+    const today = todayHere();
+    const t = core.feeTotals(list, today);
+    $("feeTotals").textContent = "Still due: " + core.rupees(t.due) + " (" + t.dueCount + (t.dueCount === 1 ? " fee" : " fees") + "), of which " +
+      core.rupees(t.overdue) + " is past its due date. Paid this month: " + core.rupees(t.paidThisMonth) + ".";
+    $("feeRows").replaceChildren(...(list.length ? list.map(f => {
+      const late = f.status === "due" && f.due_on < today;
+      const status = f.status === "paid" ? "Paid " + f.paid_on + (f.paid_how ? ", " + f.paid_how : "") : f.status === "cancelled" ? "Cancelled" : late ? "Overdue" : "Due";
+      const act = el("td");
+      if (f.status === "due") {
+        const paid = el("button", { type: "button", class: "light small", "data-fee-paid": f.id, text: "Mark paid" });
+        paid.addEventListener("click", async () => {
+          const how = prompt("How was it paid? For example: cash, bank transfer, JazzCash", "Bank transfer");
+          if (how === null) return;
+          const { error } = await sb.from("fee_invoices").update({ status: "paid", paid_on: today, paid_how: how.trim().slice(0, 120) || null }).eq("id", f.id);
+          $("feeMsg").textContent = error ? "Could not mark it paid: " + error.message : "Marked paid.";
+          await loadFees();
+        });
+        const cancel = el("button", { type: "button", class: "light small", "data-fee-cancel": f.id, text: "Cancel" });
+        cancel.addEventListener("click", async () => {
+          if (!confirm("Cancel \u201c" + f.title + "\u201d for " + (nameOf.get(f.family_id) || "this family") + "? The family will see it as cancelled.")) return;
+          const { error } = await sb.from("fee_invoices").update({ status: "cancelled" }).eq("id", f.id);
+          $("feeMsg").textContent = error ? "Could not cancel it: " + error.message : "Cancelled.";
+          await loadFees();
+        });
+        act.append(paid, document.createTextNode(" "), cancel);
+      }
+      return el("tr", { "data-fee": f.id }, [el("td", { text: nameOf.get(f.family_id) || "A family that left" }), el("td", { text: f.title }),
+        el("td", { text: core.rupees(f.amount) }), el("td", { text: f.due_on }), el("td", { text: status }), act]);
+    }) : [el("tr", {}, [el("td", { colspan: "6", class: "empty", text: "No fees yet." })])]));
+  }
+  $("feeForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const c = core.checkFee({ familyId: $("feeFamily").value, title: $("feeTitle").value, amount: $("feeAmount").value, dueOn: $("feeDue").value });
+    if (c.error) { $("feeMsg").textContent = c.error; return; }
+    $("feeAdd").disabled = true;
+    const { error } = await sb.from("fee_invoices").insert(c.row);
+    $("feeAdd").disabled = false;
+    if (error) { $("feeMsg").textContent = "Could not add the fee: " + error.message; return; }
+    $("feeMsg").textContent = "Added. The family sees it on their dashboard.";
+    $("feeTitle").value = ""; $("feeAmount").value = "";
+    await loadFees();
+  });
+
   // ---------- admin logins and levels (owner admins only) ----------
   const LEVEL_NAMES = { owner: "Owner", academic: "Academic", finance: "Finance" };
   let myLevel = null;
@@ -329,6 +387,7 @@
     await loadCurriculum();
     await loadReports();
     await loadAdmins();
+    await loadFees();
     await loadAnnouncements();
     try { await loadRecords(all); } catch (err) { $("dashMsg").textContent = "Could not load the records: " + err.message; }
     if (window.ZivoraAdminTimetable) {
@@ -466,8 +525,12 @@
     }
     myLevel = me[0].admin_level || null;
     if (myLevel === "finance") {
-      // Finance admins read no child's records; fees are built next.
-      return notice("Finance admin", "Your login is a finance admin. Fees will show here once they are built. You can't see families' or children's records.");
+      // Finance admins see fees only: no learners, members or records.
+      show("adminView");
+      for (const c of document.querySelectorAll("#adminView .card")) c.hidden = c.id !== "feesCard";
+      $("adminIntro").textContent = "Finance admin: the academy's fees. This login can't see children's records.";
+      try { await loadFees(); } catch (e) { $("feeMsg").textContent = e.message || String(e); }
+      return;
     }
     show("adminView");
     try { await load(); }

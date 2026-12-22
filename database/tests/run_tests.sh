@@ -3,7 +3,7 @@
 # Builds fresh test databases and prints PASS/FAIL for each:
 #   before  = 001 only (shows the V23 holes)
 #   after   = 001 + 002 (the V24 security fixes)
-#   current = every migration, plus the 004 record-table, 005 learner-login 006 AI check-in 008 tutor session 009 skill progress and 010 plans and reports 011 optional subjects 012 audit log, 013 child details, 015 observations and 014 consent and retention tests, 017 people management 018 admin privacy 019 classes and timetables 020 announcements and 021 admin levels
+#   current = every migration, plus the 004 record-table, 005 learner-login 006 AI check-in 008 tutor session 009 skill progress and 010 plans and reports 011 optional subjects 012 audit log, 013 child details, 015 observations and 014 consent and retention tests, 017 people management 018 admin privacy 019 classes and timetables 020 announcements 021 admin levels and 022 fees
 set -e
 T=$(dirname "$0"); M=$T/../migrations
 ALL=$(mktemp); trap 'rm -f "$ALL"' EXIT
@@ -16,6 +16,6 @@ for mode in before after current; do
   case $mode in
     before)  psql "$@" -q -d $db -f "$T/rls_tests.sql" 2>&1 | grep -oE "(PASS|FAIL) .*" ;;
     after)   psql "$@" -q -d $db -v migration="$M/002_security_fixes.sql" -f "$T/rls_tests.sql" 2>&1 | grep -oE "(PASS|FAIL) .*" ;;
-    current) psql "$@" -q -d $db -v migration="$ALL" -f "$T/rls_tests.sql" -f "$T/records_rls_tests.sql" -f "$T/learner_logins_rls_tests.sql" -f "$T/ai_assessments_rls_tests.sql" -f "$T/tutor_sessions_rls_tests.sql" -f "$T/skill_progress_rls_tests.sql" -f "$T/plans_rls_tests.sql" -f "$T/optional_subjects_rls_tests.sql" -f "$T/audit_log_rls_tests.sql" -f "$T/child_details_rls_tests.sql" -f "$T/observations_rls_tests.sql" -f "$T/consent_retention_rls_tests.sql" -f "$T/people_management_rls_tests.sql" -f "$T/admin_privacy_rls_tests.sql" -f "$T/timetable_rls_tests.sql" -f "$T/announcements_rls_tests.sql" -f "$T/admin_levels_rls_tests.sql" 2>&1 | grep -oE "(PASS|FAIL|ERROR).*" ;;
+    current) psql "$@" -q -d $db -v migration="$ALL" -f "$T/rls_tests.sql" -f "$T/records_rls_tests.sql" -f "$T/learner_logins_rls_tests.sql" -f "$T/ai_assessments_rls_tests.sql" -f "$T/tutor_sessions_rls_tests.sql" -f "$T/skill_progress_rls_tests.sql" -f "$T/plans_rls_tests.sql" -f "$T/optional_subjects_rls_tests.sql" -f "$T/audit_log_rls_tests.sql" -f "$T/child_details_rls_tests.sql" -f "$T/observations_rls_tests.sql" -f "$T/consent_retention_rls_tests.sql" -f "$T/people_management_rls_tests.sql" -f "$T/admin_privacy_rls_tests.sql" -f "$T/timetable_rls_tests.sql" -f "$T/announcements_rls_tests.sql" -f "$T/admin_levels_rls_tests.sql" -f "$T/fees_rls_tests.sql" 2>&1 | grep -oE "(PASS|FAIL|ERROR).*" ;;
   esac
 done

@@ -31,7 +31,7 @@ commit;
 begin; select set_config('request.jwt.claim.sub','a0210000-0000-0000-0000-000000000003',true); set local role authenticated;
 select zt('A finance admin is not an academy-wide admin', not zivora_is_admin() and zivora_admin_level()='finance');
 select zt('A finance admin reads no learner', (select count(*) from students)=0);
-select zt('A finance admin reads no family', (select count(*) from family_groups)=0);
+select zt('A finance admin reads no family member or guardian', (select count(*) from family_members)=0);
 commit;
 begin; select set_config('request.jwt.claim.sub','a0210000-0000-0000-0000-000000000005',true); set local role authenticated;
 select zt('A parent has no admin level', zivora_admin_level() is null and not zivora_is_admin());

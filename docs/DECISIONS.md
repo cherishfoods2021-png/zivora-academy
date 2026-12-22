@@ -4,6 +4,7 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 
 | Date | Decision | Why / notes |
 |---|---|---|
+| 2026-12-22 | Fees are kept inside Zivora for now, with no Odoo link and no online payment. Owner and finance admins manage them; guardians read their own family's; a finance admin may read family names only. | "Zivora only for now". The Odoo link waits until later. |
 | 2026-12-22 | Admin levels: owner (everything, the only level that manages admins), academic (everything else), finance (fees only, no children's records). New admin profiles default to academic, never owner, and the academy always keeps one owner. Each admin belongs to one academy (their profile's organisation); scoping every rule by academy waits until a second academy joins. | Item 5 of admin portal part two. Levels are set only by the server, like roles. |
 | 2026-12-22 | Announcements show only inside the app for now; none are emailed or sent as messages, and children don't see them. | Item 4 of admin portal part two. Email would reach people outside the app, so it waits for the owner's say. |
 | 2026-12-22 | Admin reports show academy totals by subject and by teacher, never a list or ranking of learners. Tutor sessions are counted (date, subject, number of messages) without the admin reading any conversation. | Item 3 of admin portal part two ("Do all in order"). Keeps CLAUDE.md's no-ranking rule and decision 018 that the admin doesn't read tutor conversations. |

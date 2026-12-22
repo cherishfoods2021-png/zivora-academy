@@ -1105,9 +1105,41 @@ await dFin.waitForSelector("#adminEmail", { timeout: 15000 });
 await dFin.type("#adminEmail", "finance.admin@example.com");
 await dFin.type("#adminPassword", "Finance-pass-1");
 await dFin.click("#adminSignIn");
-await dFin.waitForFunction(() => document.getElementById("noticeTitle")?.textContent === "Finance admin", { timeout: 20000 });
-check("The admin page tells a finance admin that fees come next and shows no records", !(await dFin.$("#familyList [data-family]")) || (await dFin.$eval("#adminView", v => v.hidden)));
+await dFin.waitForFunction(() => !document.getElementById("feesCard").hidden && document.querySelectorAll("#feeFamily option").length > 1, { timeout: 20000 });
+check("A finance admin sees only the fees section, with no families' learners or records",
+  (await dFin.$$eval("#adminView .card", cs => cs.filter(c => !c.hidden).map(c => c.id).join())) === "feesCard" && !(await dFin.$("#familyList [data-family]")));
+// Fees inside Zivora (migration 022; owner's choice "Zivora only for now").
+async function addFee(title, amount, due) {
+  await dFin.select("#feeFamily", famA);
+  await dFin.type("#feeTitle", title);
+  await dFin.type("#feeAmount", amount);
+  await dFin.$eval("#feeDue", (i, d) => { i.value = d; }, due);
+  await dFin.click("#feeAdd");
+  await dFin.waitForFunction(t => document.getElementById("feeRows").innerText.includes(t), { timeout: 15000 }, title);
+}
+await addFee("December tuition", "15,000", "2026-12-01");
+await addFee("January tuition", "15000", "2030-01-05");
+check("A finance admin adds fees for a family", (await pg("select count(*) || '|' || sum(amount) from public.fee_invoices where family_id='" + famA + "'")) === "2|30000.00");
+check("The fees card counts what is overdue", (await dFin.$eval("#feeTotals", p => p.textContent)).includes("Rs 15,000 is past its due date"));
+const decId = await pg("select id from public.fee_invoices where title='December tuition'");
+await dFin.click('[data-fee-paid="' + decId + '"]');
+await dFin.waitForFunction(id => (document.querySelector('[data-fee="' + id + '"]')?.innerText || "").includes("Paid"), { timeout: 15000 }, decId);
+check("A finance admin marks a fee paid", (await pg("select status from public.fee_invoices where id='" + decId + "'")) === "paid");
 await dFin.browserContext().close();
+const { data: aFees } = await userA.from("fee_invoices").select("title,status");
+const { data: bFees } = await userB.from("fee_invoices").select("title");
+check("Each family reads only its own fees", (aFees || []).length === 2 && (bFees || []).length === 0);
+const { error: aFeeErr } = await userA.from("fee_invoices").update({ status: "cancelled" }).eq("id", decId).select();
+check("A parent cannot change a fee", (await pg("select status from public.fee_invoices where id='" + decId + "'")) === "paid", String(aFeeErr?.message));
+const { data: kFees } = await kid.from("fee_invoices").select("id");
+check("A child reads no fees", (kFees || []).length === 0);
+const dPF = await newDevice();
+await dPF.goto(APP);
+await signIn(dPF, "parent.a@example.com");
+await dPF.waitForSelector("#familyFees", { timeout: 20000 });
+const feeText = await dPF.$eval("#familyFees", d => d.innerText);
+check("The parent dashboard shows what is still to pay and what was paid", feeText.includes("Rs 15,000 still to pay") && feeText.includes("January tuition") && feeText.includes("December tuition: Rs 15,000, paid"), feeText);
+await dPF.browserContext().close();
 await dAdm.select('[data-admin-level="' + finId + '"]', "academic");
 await dAdm.waitForFunction(() => document.getElementById("adminsMsg").textContent.includes("is now academic"), { timeout: 15000 });
 check("The owner changes an admin's level", (await pg("select admin_level from public.profiles where id='" + finId + "'")) === "academic");

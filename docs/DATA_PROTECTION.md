@@ -11,6 +11,7 @@
 | Assessments, check-ins, mastery, tutor sessions, pathways, lessons, reports, reflections | Supabase | Guardians and the assigned teacher. Children see only their own reflections and skills, never assessments or labels. The platform admin can read these too, except tutor sessions (the child's conversations with the tutor), which since migration 018 only the guardians and the assigned teacher read; the admin reports count tutor sessions (date, subject, number of messages) without showing any conversation |
 | Observations of a child (from migration 015) | Supabase | Guardians and the assigned teacher; never the child |
 | Announcements (from migration 020): title, message, who it's for, who posted it | Supabase | Platform admin; guardians and teachers read the ones meant for them until they end |
+| Fees (from migration 022): what each family is charged, when it is due, when and how it was paid | Supabase | Owner and finance admins; the family's guardians read their own |
 | Consent records (from migration 014): who agreed to which notice, when | Supabase | Guardians of the family; platform admin |
 | Audit log of changes (from migration 012) | Supabase | Guardians, for their own children; platform admin, except entries about tutor sessions (migration 018) |
 | Nightly encrypted backups | GitHub Actions artifacts, 30 days | Only someone with the backup passphrase can open them |

@@ -153,3 +153,22 @@ test("an announcement is checked before it is posted", () => {
   assert.ok(core.checkAnnouncement({ title: "T", body: "B", audience: "everyone", showUntil: "2026-12-01" }, today).error);
   assert.ok(core.checkAnnouncement({ title: "x".repeat(121), body: "B", audience: "everyone" }, today).error);
 });
+
+test("a fee is checked before it is added, and the totals add up", () => {
+  assert.deepEqual(plain(core.checkFee({ familyId: "f1", title: " January tuition ", amount: "15,000", dueOn: "2027-01-05" })),
+    { row: { family_id: "f1", title: "January tuition", amount: 15000, due_on: "2027-01-05" } });
+  assert.ok(core.checkFee({ familyId: "", title: "T", amount: "10", dueOn: "2027-01-05" }).error);
+  assert.ok(core.checkFee({ familyId: "f1", title: "T", amount: "0", dueOn: "2027-01-05" }).error);
+  assert.ok(core.checkFee({ familyId: "f1", title: "T", amount: "abc", dueOn: "2027-01-05" }).error);
+  assert.ok(core.checkFee({ familyId: "f1", title: "T", amount: "10.555", dueOn: "2027-01-05" }).error);
+  assert.ok(core.checkFee({ familyId: "f1", title: "T", amount: "10", dueOn: "" }).error);
+  const t = core.feeTotals([
+    { amount: "15000", status: "due", due_on: "2026-12-01" },
+    { amount: "5000", status: "due", due_on: "2027-01-05" },
+    { amount: "15000", status: "paid", due_on: "2026-12-01", paid_on: "2026-12-20" },
+    { amount: "15000", status: "paid", due_on: "2026-11-01", paid_on: "2026-11-02" },
+    { amount: "9999", status: "cancelled", due_on: "2026-12-01" }
+  ], "2026-12-23");
+  assert.deepEqual(plain(t), { due: 20000, dueCount: 2, overdue: 15000, overdueCount: 1, paidThisMonth: 15000 });
+  assert.equal(core.rupees(15000), "Rs 15,000");
+});

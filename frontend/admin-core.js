@@ -199,7 +199,36 @@
     return { row: { title: t, body: b, audience, show_until: showUntil || null } };
   }
 
-  const api = { checkAnnouncement, AUDIENCES, isAdmin, ageFrom, familySummaries, accountList, teacherOptions, pendingInvites, changeRows, consentRows, classSummaries, checkSlot, checkDates, endTime, DAYS, SUBJECT_NAMES, checkNewLearner, NAME_MAX };
+  // Fees (migration 022): a new fee as the database takes it, or a plain error.
+  function checkFee({ familyId, title, amount, dueOn }) {
+    const t = String(title || "").trim();
+    const a = Number(String(amount || "").replace(/,/g, ""));
+    if (!familyId) return { error: "Choose the family." };
+    if (!t) return { error: "Say what the fee is for." };
+    if (t.length > 120) return { error: "Keep what it is for under 120 letters." };
+    if (!Number.isFinite(a) || a <= 0) return { error: "Type the amount in rupees, more than 0." };
+    if (a >= 1e8) return { error: "That amount is too large." };
+    if (Math.round(a * 100) !== a * 100) return { error: "Use at most two decimal places." };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dueOn || "")) return { error: "Choose the due date." };
+    return { row: { family_id: familyId, title: t, amount: a, due_on: dueOn } };
+  }
+  // Totals for the fees card: what is still due, what is overdue, what came in this month.
+  function feeTotals(fees, today) {
+    const month = String(today).slice(0, 7);
+    const out = { due: 0, dueCount: 0, overdue: 0, overdueCount: 0, paidThisMonth: 0 };
+    for (const f of fees || []) {
+      const amt = Number(f.amount) || 0;
+      if (f.status === "due") {
+        out.due += amt; out.dueCount++;
+        if (f.due_on < today) { out.overdue += amt; out.overdueCount++; }
+      }
+      if (f.status === "paid" && String(f.paid_on || "").slice(0, 7) === month) out.paidThisMonth += amt;
+    }
+    return out;
+  }
+  const rupees = n => "Rs " + Number(n || 0).toLocaleString("en-PK", { maximumFractionDigits: 2 });
+
+  const api = { checkFee, feeTotals, rupees, checkAnnouncement, AUDIENCES, isAdmin, ageFrom, familySummaries, accountList, teacherOptions, pendingInvites, changeRows, consentRows, classSummaries, checkSlot, checkDates, endTime, DAYS, SUBJECT_NAMES, checkNewLearner, NAME_MAX };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZivoraAdminCore = api;
 })(typeof window !== "undefined" ? window : globalThis);
