@@ -835,7 +835,7 @@ check("Agreeing records it and opens the dashboard", (await pg("select count(*) 
 
 // --- The academy admin login, kept outside every family (owner decision 22 Dec 2026)
 const admId = await mkUser("academy.admin@example.com");
-await pg("insert into public.profiles(id,display_name,role,organisation_id) select '" + admId + "','Academy admin','admin',organisation_id from public.profiles where id='" + aId + "'");
+await pg("insert into public.profiles(id,display_name,role,admin_level,organisation_id) select '" + admId + "','Academy admin','admin','owner',organisation_id from public.profiles where id='" + aId + "'");
 const dAdm = await newDevice();
 await dAdm.goto(APP);
 await dAdm.waitForSelector("#zivoraEmail", { timeout: 15000 });
@@ -1081,6 +1081,44 @@ await dTN.browserContext().close();
 await dAdm.click("[data-remove-notice]");
 await dAdm.waitForFunction(() => document.querySelectorAll("#announceList [data-notice]").length === 1, { timeout: 15000 });
 check("The admin removes an announcement", (await pg("select count(*) from public.announcements")) === "1");
+// Admin levels (migration 021): owner, academic, finance.
+await dAdm.waitForSelector('#adminRows [data-admin="' + admId + '"]', { timeout: 20000 });
+check("An owner admin sees the admin logins with their own level", (await dAdm.$eval("#adminRows", d => d.innerText)).includes("Owner (you)"));
+await dAdm.type("#adminInviteEmail", "finance.admin@example.com");
+await dAdm.type("#adminInviteName", "Finance person");
+await dAdm.select("#adminInviteLevel", "finance");
+await dAdm.click("#addAdmin");
+await dAdm.waitForFunction(() => document.getElementById("adminRows").innerText.includes("Finance person"), { timeout: 15000 });
+const finId = await pg("select id from public.profiles where display_name='Finance person'");
+check("The owner adds a finance admin with a sign-up link", (await pg("select role || '|' || admin_level from public.profiles where id='" + finId + "'")) === "admin|finance" && (await dAdm.$eval("#linkText", i => i.value)).startsWith("http"));
+await admin.auth.admin.updateUserById(finId, { password: "Finance-pass-1", email_confirm: true });
+const finClient = createClient(URL_SB, ANON, { auth: { persistSession: false } });
+await finClient.auth.signInWithPassword({ email: "finance.admin@example.com", password: "Finance-pass-1" });
+const { data: finKids } = await finClient.from("students").select("id");
+check("A finance admin reads no child's records", (finKids || []).length === 0);
+const finTok = (await finClient.auth.getSession()).data.session.access_token;
+rA = await fetch(APP + "/api/admin/summary", { headers: { Authorization: "Bearer " + finTok } });
+check("A finance admin cannot open the academy's admin numbers (403)", rA.status === 403, String(rA.status));
+const dFin = await newDevice();
+await dFin.goto(APP + "/admin.html");
+await dFin.waitForSelector("#adminEmail", { timeout: 15000 });
+await dFin.type("#adminEmail", "finance.admin@example.com");
+await dFin.type("#adminPassword", "Finance-pass-1");
+await dFin.click("#adminSignIn");
+await dFin.waitForFunction(() => document.getElementById("noticeTitle")?.textContent === "Finance admin", { timeout: 20000 });
+check("The admin page tells a finance admin that fees come next and shows no records", !(await dFin.$("#familyList [data-family]")) || (await dFin.$eval("#adminView", v => v.hidden)));
+await dFin.browserContext().close();
+await dAdm.select('[data-admin-level="' + finId + '"]', "academic");
+await dAdm.waitForFunction(() => document.getElementById("adminsMsg").textContent.includes("is now academic"), { timeout: 15000 });
+check("The owner changes an admin's level", (await pg("select admin_level from public.profiles where id='" + finId + "'")) === "academic");
+const { data: acadKids } = await finClient.from("students").select("id");
+check("As an academic admin the same login reads the learners", (acadKids || []).length > 0);
+rA = await fetch(APP + "/api/admin/admins", { headers: { Authorization: "Bearer " + finTok } });
+check("An academic admin cannot manage admin logins (403)", rA.status === 403, String(rA.status));
+rA = await fetch(APP + "/api/admin/invites", { method: "POST", headers: { Authorization: "Bearer " + finTok, "Content-Type": "application/json" }, body: JSON.stringify({ kind: "admin", email: "sneaky.admin@example.com", name: "Sneaky", level: "owner" }) });
+check("An academic admin cannot add an owner admin (403)", rA.status === 403, String(rA.status));
+rA = await fetch(APP + "/api/admin/admins", { headers: { Authorization: "Bearer " + tokB } });
+check("A parent cannot see the admin logins (403)", rA.status === 403, String(rA.status));
 await dAdm.browserContext().close();
 // A parent who opens the admin page gets a notice and no academy records.
 const dPar = await newDevice();

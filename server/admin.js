@@ -18,17 +18,21 @@ const LEARNER_DOMAIN = "@learners.zivora.invalid";
 const BAN_FOREVER = "876000h"; // 100 years: GoTrue's way of turning a login off
 const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
-// { kind, email, name } typed by the admin -> cleaned values, or an error.
+export const ADMIN_LEVELS = ["owner", "academic", "finance"];
+
+// { kind, email, name, level } typed by the admin -> cleaned values, or an error.
 export function checkInvite(body) {
   const kind = body?.kind;
-  if (kind !== "family" && kind !== "teacher") return { error: "Choose a family or a teacher." };
+  if (kind !== "family" && kind !== "teacher" && kind !== "admin") return { error: "Choose a family, a teacher or an admin." };
+  const level = kind === "admin" ? body?.level : undefined;
+  if (kind === "admin" && !ADMIN_LEVELS.includes(level)) return { error: "Choose the admin's level." };
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!EMAIL.test(email) || email.length > 200) return { error: "Type a full email address." };
   if (email.endsWith(LEARNER_DOMAIN)) return { error: "That address belongs to a learner login." };
   const name = typeof body?.name === "string" ? body.name.trim() : "";
-  if (!name) return { error: kind === "family" ? "Type the family's name." : "Type the teacher's name." };
+  if (!name) return { error: kind === "family" ? "Type the family's name." : kind === "admin" ? "Type the admin's name." : "Type the teacher's name." };
   if (name.length > NAME_MAX) return { error: "Keep the name under " + NAME_MAX + " letters." };
-  return { kind, email, name };
+  return kind === "admin" ? { kind, email, name, level } : { kind, email, name };
 }
 
 // The admin dashboard's numbers, from rows the server read with its own key.
@@ -93,6 +97,14 @@ export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = 
     if (error || data !== true) return res.status(403).json({ error: "Only the academy admin can do that." });
     next();
   }
+  async function isOwner(req) {
+    const { data, error } = await req.userDb.rpc("zivora_admin_level");
+    return !error && data === "owner";
+  }
+  async function requireOwner(req, res, next) {
+    if (!(await isOwner(req))) return res.status(403).json({ error: "Only an owner admin can do that." });
+    next();
+  }
   const redirectTo = appUrl ? { redirectTo: appUrl.replace(/\/+$/, "") + "/" } : {};
 
   async function findUser(email) {
@@ -118,6 +130,7 @@ export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = 
   router.post("/invites", requireUser, ready, requireAdmin, limit, async (req, res) => {
     const c = checkInvite(req.body);
     if (c.error) return res.status(400).json({ error: c.error });
+    if (c.kind === "admin" && !(await isOwner(req))) return res.status(403).json({ error: "Only an owner admin can add admins." });
     let existing;
     try { existing = await findUser(c.email); }
     catch (_) { return res.status(502).json({ error: "Could not check that email. Please try again." }); }
@@ -132,14 +145,16 @@ export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = 
       if (c.kind === "family") await adminClient.from("zivora_invites").delete().eq("email", c.email).is("used_at", null);
       return res.status(502).json({ error: "Could not make the sign-up link. Please try again." });
     }
-    if (c.kind === "teacher") {
+    if (c.kind === "teacher" || c.kind === "admin") {
+      // One academy per admin: a new teacher or admin joins the inviting admin's academy.
       const { data: me } = await adminClient.from("profiles").select("organisation_id").eq("id", req.user.id).maybeSingle();
       const { error: profErr } = await adminClient.from("profiles").insert({
-        id: data.user.id, display_name: c.name, role: "teacher", organisation_id: me?.organisation_id ?? null
+        id: data.user.id, display_name: c.name, role: c.kind, organisation_id: me?.organisation_id ?? null,
+        ...(c.kind === "admin" ? { admin_level: c.level } : {})
       });
       if (profErr) {
         await adminClient.auth.admin.deleteUser(data.user.id);
-        return res.status(400).json({ error: "Could not add the teacher. Please try again." });
+        return res.status(400).json({ error: c.kind === "admin" ? "Could not add the admin. Please try again." : "Could not add the teacher. Please try again." });
       }
     }
     res.status(201).json({ kind: c.kind, email: c.email, link: data.properties.action_link });
@@ -154,6 +169,10 @@ export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = 
     try { user = await findUser(email); }
     catch (_) { return res.status(502).json({ error: "Could not check that email. Please try again." }); }
     if (!user) return res.status(404).json({ error: "No one with that email has been invited." });
+    // A new link would let whoever holds it take the account, so an admin
+    // account's link comes only from an owner.
+    const { data: prof } = await adminClient.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (prof?.role === "admin" && !(await isOwner(req))) return res.status(403).json({ error: "Only an owner admin can make a link for an admin login." });
     if (user.last_sign_in_at) return res.status(409).json({ error: "That person has already signed in. They can't be sent a new sign-up link." });
     const { data, error } = await adminClient.auth.admin.generateLink({ type: "recovery", email, options: redirectTo });
     if (error || !data?.properties?.action_link) return res.status(502).json({ error: "Could not make the link. Please try again." });
@@ -207,6 +226,30 @@ export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = 
     if (bad) return res.status(502).json({ error: "Could not load the reports. Please try again." });
     const [checkins, sessions, observations, lessons, skills, profiles, links] = q.map(x => x.data || []);
     res.json(buildReports({ checkins, sessions, observations, lessons, skills, profiles, links }, range));
+  });
+
+  // Admin logins and their levels: owner admins only.
+  router.get("/admins", requireUser, ready, requireOwner, async (_req, res) => {
+    const { data, error } = await adminClient.from("profiles").select("id,display_name,admin_level").eq("role", "admin");
+    if (error) return res.status(502).json({ error: "Could not load the admin logins. Please try again." });
+    const admins = [];
+    for (const p of data || []) {
+      const { data: u } = await adminClient.auth.admin.getUserById(p.id);
+      admins.push({ id: p.id, name: p.display_name, level: p.admin_level, email: u?.user?.email || "", signedIn: Boolean(u?.user?.last_sign_in_at) });
+    }
+    admins.sort((a, b) => ADMIN_LEVELS.indexOf(a.level) - ADMIN_LEVELS.indexOf(b.level) || a.name.localeCompare(b.name));
+    res.json({ admins });
+  });
+
+  router.post("/admins/:profileId/level", requireUser, ready, requireOwner, limit, async (req, res) => {
+    const id = req.params.profileId, level = req.body?.level;
+    if (!isUuid(id) || !ADMIN_LEVELS.includes(level)) return res.status(400).json({ error: "Choose an admin and a level." });
+    if (id === req.user.id) return res.status(400).json({ error: "You can't change your own level. Ask another owner admin." });
+    const { data: target } = await adminClient.from("profiles").select("role").eq("id", id).maybeSingle();
+    if (target?.role !== "admin") return res.status(404).json({ error: "That login isn't an admin." });
+    const { error } = await adminClient.from("profiles").update({ admin_level: level }).eq("id", id);
+    if (error) return res.status(409).json({ error: /owner/.test(error.message) ? "The academy needs at least one owner admin." : "Could not change the level. Please try again." });
+    res.json({ id, level });
   });
 
   // Archive (withdrawn) or restore (active) a learner. Records are kept.

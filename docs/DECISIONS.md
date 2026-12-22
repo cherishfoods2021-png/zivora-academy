@@ -4,6 +4,7 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 
 | Date | Decision | Why / notes |
 |---|---|---|
+| 2026-12-22 | Admin levels: owner (everything, the only level that manages admins), academic (everything else), finance (fees only, no children's records). New admin profiles default to academic, never owner, and the academy always keeps one owner. Each admin belongs to one academy (their profile's organisation); scoping every rule by academy waits until a second academy joins. | Item 5 of admin portal part two. Levels are set only by the server, like roles. |
 | 2026-12-22 | Announcements show only inside the app for now; none are emailed or sent as messages, and children don't see them. | Item 4 of admin portal part two. Email would reach people outside the app, so it waits for the owner's say. |
 | 2026-12-22 | Admin reports show academy totals by subject and by teacher, never a list or ranking of learners. Tutor sessions are counted (date, subject, number of messages) without the admin reading any conversation. | Item 3 of admin portal part two ("Do all in order"). Keeps CLAUDE.md's no-ranking rule and decision 018 that the admin doesn't read tutor conversations. |
 | 2026-12-22 | Curriculum and AI settings on the admin page are view only. Subjects, objectives and the AI's instructions stay in the repository and change only through a tested pull request the owner approves. | "View only". Keeps CLAUDE.md's rule that the repository copies are the source of truth. |

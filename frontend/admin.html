@@ -138,6 +138,21 @@
     </div>
   </div>
 
+  <div class="card" id="adminsCard" hidden>
+    <div class="sectionhead"><h2>Admin logins</h2><span class="tagline">Owner: everything. Academic: everything but admin logins. Finance: fees only, no children's records</span></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Name</th><th>Email</th><th>Level</th><th>Signed in yet</th></tr></thead>
+      <tbody id="adminRows"></tbody>
+    </table></div>
+    <form id="addAdminForm" class="row" style="align-items:flex-end;margin-top:10px">
+      <div><label for="adminInviteEmail">New admin's email</label><input id="adminInviteEmail" type="email" required></div>
+      <div><label for="adminInviteName">Name</label><input id="adminInviteName" type="text" maxlength="60" required></div>
+      <div><label for="adminInviteLevel">Level</label><select id="adminInviteLevel"><option value="academic">Academic</option><option value="finance">Finance</option><option value="owner">Owner</option></select></div>
+      <div style="flex:0"><button id="addAdmin" type="submit">Make sign-up link</button></div>
+    </form>
+    <p class="msg" id="adminsMsg" role="alert"></p>
+  </div>
+
   <div class="card" id="announcementsCard">
     <div class="sectionhead"><h2>Announcements</h2><span class="tagline">Shown in the app to families, teachers or both; children don't see them and nothing is emailed</span></div>
     <form id="announceForm">
