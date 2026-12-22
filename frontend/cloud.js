@@ -452,6 +452,9 @@
       // this device is uploaded or loaded for them.
       const { data: self } = await sb.from("students").select("id").eq("profile_id", session.user.id).limit(1);
       if (self && self.length) { location.replace("/learner.html"); return; }
+      // The academy admin login belongs to no family: its page is the admin page.
+      const { data: me } = await sb.from("profiles").select("role").eq("id", session.user.id).limit(1);
+      if (roles.isAdmin(me && me[0])) { location.replace("/admin.html"); return; }
       // A teacher's account: their page is the teacher review page.
       const { data: taught } = await sb.from("teacher_assignments").select("student_id").eq("teacher_profile_id", session.user.id).limit(1);
       if (taught && taught.length) { location.replace("/teacher.html"); return; }

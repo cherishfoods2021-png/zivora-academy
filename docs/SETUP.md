@@ -52,3 +52,22 @@ select u.id, s.id from auth.users u, public.students s
 where u.email = 'TEACHER-EMAIL' and s.display_name in ('Mayeda', 'Hoorab', 'Anamta');
 ```
 The teacher signs in at `/teacher.html` and sees only the learners assigned to them.
+
+## 6. The academy admin login (separate from your parent login)
+The admin login belongs to no family. Signing in with it on the dashboard opens the admin page (`/admin.html`): every family with its guardians and learners, the academy's accounts, adding a learner to a family and setting a learner's birth date. Your own parent login then works like any parent's (and stays your children's teacher), so it can't reach other families.
+
+Do these in this order, so there is always one admin:
+1. **Authentication > Users > Add user:** add the email for the admin login. Type a strong password yourself and tick "Auto confirm". Never paste it into a chat. Use an email that is not your parent login's.
+2. **SQL Editor:** make that login the admin (put its email in place of the example):
+   ```sql
+   insert into public.profiles(id, display_name, role, organisation_id)
+   select u.id, 'Academy admin', 'admin', (select organisation_id from public.profiles where role = 'admin' limit 1)
+   from auth.users u where u.email = 'admin@example.com';
+   ```
+3. Sign in with the admin login and check the admin page shows your family.
+4. **SQL Editor:** make your own login a parent again (its email in place of the example):
+   ```sql
+   update public.profiles set role = 'parent'
+   where id = (select id from auth.users where email = 'parent@example.com') and role = 'admin';
+   ```
+Your parent login keeps its family, its children's records and the teacher review for your children. It sees the 10 parent tabs.
