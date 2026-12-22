@@ -180,6 +180,10 @@
     renderAccounts(core.accountList(all));
     await loadSummary();
     try { await loadRecords(all); } catch (err) { $("dashMsg").textContent = "Could not load the records: " + err.message; }
+    if (window.ZivoraAdminTimetable) {
+      try { await window.ZivoraAdminTimetable.load({ sb, core, el, students, profiles, teacherChoices, reload: load }); }
+      catch (err) { $("classMsg").textContent = "Could not load the timetable: " + err.message; }
+    }
   }
 
   function renderFamilies(list) {
