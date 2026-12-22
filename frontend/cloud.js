@@ -546,6 +546,7 @@
     });
     window.addEventListener("pagehide", syncNow);
     window.dispatchEvent(new Event("zivora-cloud-ready"));
+    if (window.ZivoraFees) window.ZivoraFees.mount(document.getElementById("overview"), sb).catch(() => {});
     if (window.ZivoraAnnouncements) window.ZivoraAnnouncements.mount(document.getElementById("overview"), sb).catch(() => {});
   }
 
