@@ -95,9 +95,10 @@
       start();
     });
     const learnerLink = el("p", { style: "color:#73817b;font-size:14px;margin:14px 0 0" }, [
-      "Learner? ", el("a", { href: "/learner.html", id: "zivoraLearnerLink", style: "color:#245b4b", text: "Go to your learning space" })
+      "Learner? ", el("a", { href: "/learner.html", id: "zivoraLearnerLink", style: "color:#245b4b", text: "Go to your learning space" }),
+      " · Academy admin? ", el("a", { href: "/admin.html", id: "zivoraAdminLink", style: "color:#245b4b", text: "Admin sign-in" })
     ]);
-    showOverlay("Parent sign-in", "Sign in to open your family's learning records.", [form, learnerLink]);
+    showOverlay("Sign in", "Parents open their family's learning records here. The academy admin login works here too.", [form, learnerLink]);
   }
 
   // ---------- family setup (first sign-in) ----------
