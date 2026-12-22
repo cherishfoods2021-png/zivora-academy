@@ -4,6 +4,7 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 
 | Date | Decision | Why / notes |
 |---|---|---|
+| 2026-12-22 | The three children's cards move out of the dashboard page into the owner's family's own data, so a new family never sees them. | "Move them to our data". `frontend/learners-core.js`. |
 | 2026-12-21 | Voice chat is a main feature of the academy: children talk with the AI tutor (and answer check-ins aloud) in English and Urdu, to practise speaking and so that writing difficulties don't hide what they know. | `docs/VOICE.md`. Built before the Odoo link ("Voice before Odoo"). |
 | 2026-12-21 | A Listen button reads any question or explanation aloud, in English or Urdu. | `docs/VOICE.md`. |
 | 2026-12-21 | Speech goes through OpenAI via Zivora's server (about Rs 1 a minute to understand speech, Rs 4 a minute to speak). Recordings are not stored; only the words are saved, marked spoken. | Same provider layer as the rest of the AI, so it can be swapped. |

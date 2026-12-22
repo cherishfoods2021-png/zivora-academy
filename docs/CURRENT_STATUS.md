@@ -31,6 +31,7 @@ Last checked: 21 December 2026. "Live" means it is merged to `main`, deployed on
 | Khan Academy and other external platforms | Planned for later. Nothing syncs with them today. | |
 | Business side (enrolment, fees, website) in Odoo, linked to Zivora | Later phase | |
 | Dashboard tabs per role (parents see 10 parent tabs; admin sees all 19; teacher link for a parent who teaches) | Built and tested. Not live yet: needs the PR merged, and the owner's account marked admin in the live database to keep every tab. | `frontend/roles-core.js`, `frontend/cloud.js` |
+| Learner cards from each family's own data (no child's details in the page) | Built and tested (unit and browser tests with two families). The owner's family's card record was added to the live database on 22 Dec 2026. Not live yet: needs the PR merged. The card status and next step are fixed text; they do not follow check-in results. | `frontend/learners-core.js`, `frontend/cloud.js` |
 | Other dashboard modules (Growth Centre and others) | Still stored as the dashboard's own record groups in `family_app_state`, one row per group. If two devices save the same group at once, the later save wins. | |
 
 ## Not done until tested and documented

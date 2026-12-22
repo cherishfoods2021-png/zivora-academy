@@ -151,7 +151,13 @@ await signIn(d1, "parent.a@example.com");
 await d1.waitForSelector("#zivoraCreateFamily", { timeout: 15000 });
 await d1.screenshot({ path: "/tmp/e2e/2-onboarding.png" });
 const names = await d1.$$eval("#zivoraCloudOverlay input[type=text]", xs => xs.map(x => x.value));
-check("Family setup is pre-filled with the three learners", names.join(",") === "Mayeda,Hoorab,Anamta", names.join(","));
+check("Family setup starts empty, with no learner names from the page", names.join(",") === "", names.join(","));
+check("Nothing about any learner shows before sign-in", (await d1.evaluate(() => learners.length)) === 0 && !/Mayeda|Hoorab|Anamta/.test(await (await fetch(APP + "/")).text()));
+await d1.evaluate(kids => {
+  const add = [...document.querySelectorAll("#zivoraCloudOverlay button")].find(b => b.textContent === "Add learner");
+  add.click(); add.click();
+  document.querySelectorAll("#zivoraCloudOverlay input[type=text]").forEach((x, i) => x.value = kids[i]);
+}, ["Mayeda", "Hoorab", "Anamta"]);
 const noticeText = await d1.$eval("#zivoraPrivacyNotice", n => n.innerText);
 check("Family setup shows the privacy notice (AI, who sees records, retention, rights, contact)", /OpenAI/.test(noticeText) && /12 months after you leave/.test(noticeText) && /copy of everything/.test(noticeText) && /Questions or requests/.test(noticeText));
 await d1.click("#zivoraCreateFamily");
@@ -177,11 +183,11 @@ check("New records reach the cloud within seconds", (await pg("select count(*) f
 
 // Mastery and a learner reflection, saved through the dashboard's own forms
 await d1.evaluate(() => {
-  document.getElementById("masterStudent").value = "0";
+  document.getElementById("masterStudent").value = learners.findIndex(l => l.name === "Mayeda");
   document.getElementById("masterSkill").value = "Long division";
   document.getElementById("masterEvidence").value = "Explained each step";
   saveMastery();
-  document.getElementById("spaceStudent").value = "2";
+  document.getElementById("spaceStudent").value = learners.findIndex(l => l.name === "Anamta");
   document.getElementById("spaceLearned").value = "Plants need light";
   saveStudentReflection();
 });
@@ -204,6 +210,15 @@ check("A record for an unknown learner is kept, not lost", (await pg("select cou
 const famA0 = await pg("select family_id from public.family_members where profile_id='" + aId + "'");
 await pg("insert into public.family_app_state(family_id,key,value) values ('" + famA0 + "','zivora-reflections','[{\"id\":55,\"student\":\"Hoorab\",\"date\":\"2026-12-10\",\"learned\":\"from V24\",\"challenge\":\"\",\"feeling\":\"ok\"}]') on conflict (family_id,key) do update set value=excluded.value");
 
+// The family's own card record (as the owner's was added to the live database), and birth dates
+const cardText = { Mayeda: ["2014-02-03", "Paused maths", "Resume maths"], Hoorab: ["2017-04-05", "Maths in progress", "Continue maths"], Anamta: ["2019-06-02", "Baseline pending", "Begin baseline"] };
+const cardRecord = {};
+for (const [n, [dob, status, focus]] of Object.entries(cardText)) {
+  cardRecord[await pg("select id from public.students where display_name='" + n + "'")] = { status, focus, task: ["Mathematics", focus + " task"] };
+  await pg("update public.students set date_of_birth='" + dob + "' where display_name='" + n + "'");
+}
+await pg("insert into public.family_app_state(family_id,key,value) values ('" + famA0 + "','zivora-learner-cards','" + JSON.stringify(cardRecord) + "')");
+
 // --- Device 2: Parent A on another Chromebook
 const d2 = await newDevice();
 await d2.goto(APP);
@@ -214,6 +229,27 @@ check("Second device shows the family's records", (l2["zivora-assessments"] || "
 const shown = await d2.evaluate(() => document.getElementById("assessmentCount")?.textContent);
 check("Dashboard on second device counts the records", shown === "2", "assessmentCount=" + shown);
 check("V24 reflections moved into the reflections table on sign-in", (await pg("select count(*) from public.learner_reflections where learned='from V24'")) === "1" && (await pg("select count(*) from public.family_app_state where key='zivora-reflections'")) === "0" && (l2["zivora-reflections"] || "").includes("from V24"));
+const cards2 = await d2.$$eval("#studentCards .card", xs => xs.map(x => x.innerText));
+check("Family A's cards come from its own data, oldest first, with status and next step", cards2.length === 3 && ["Mayeda", "Hoorab", "Anamta"].every((n, i) => cards2[i].includes(n) && /Age \d+/.test(cards2[i]) && cards2[i].includes(cardText[n][1]) && cards2[i].includes("Next: " + cardText[n][2])), cards2.map(c => c.split("\n").slice(0, 3).join("/")).join(" | "));
+const plan2 = await d2.evaluate(() => [document.getElementById("studentCount").textContent, document.getElementById("tasks").innerText, document.getElementById("doneCount").textContent]);
+check("Family A's plan has its own learners' tasks and keeps earlier ticks", plan2[0] === "3" && plan2[1].includes("Resume maths task") && plan2[2] === "2 / 6", plan2[2]);
+const tabErrors = await d2.evaluate(() => {
+  const out = [];
+  window.alert = () => {};
+  for (const v of ["students", "studentspace", "practice", "pathway", "tutor", "personality", "discovery", "engine", "parentportal", "learnerportal", "pilot", "assessments", "reports"]) {
+    try { show(v); } catch (e) { out.push(v + ": " + e.message); }
+  }
+  for (const subject of ["Mathematics", "English", "Science", "Logical reasoning"]) for (const s of learners) {
+    document.getElementById("selfStudent").value = s.name; document.getElementById("selfSubject").value = subject;
+    startSelfAssessment();
+    if (!document.getElementById("selfAssessmentWork").innerText.includes(s.name)) out.push("self check " + s.name + " " + subject);
+    localStorage.removeItem(selfKey(s.name, subject));
+  }
+  show("overview");
+  return out;
+});
+check("Every view and self-check works with learners from the database", tabErrors.length === 0, tabErrors.join(" | "));
+await d2.screenshot({ path: "/tmp/e2e/cards-family-a.png" });
 const a2 = JSON.parse(l2["zivora-assessments"]).find(x => x.id === 2);
 check("Records come back exactly as the dashboard saved them", JSON.stringify(a2) === JSON.stringify({ id: 2, student: "Anamta", subject: "English", notes: "added after sign-in" }), JSON.stringify(a2));
 
@@ -222,21 +258,28 @@ const d3 = await newDevice();
 await d3.goto(APP);
 await signIn(d3, "parent.b@example.com");
 await d3.waitForSelector("#zivoraCreateFamily", { timeout: 15000 });
-await d3.evaluate(() => { const i = document.querySelectorAll("#zivoraCloudOverlay input[type=text]"); i.forEach((x, n) => x.value = n === 0 ? "Bilal" : ""); });
+await d3.evaluate(() => { const i = document.querySelectorAll("#zivoraCloudOverlay input[type=text]"); i.forEach((x, n) => x.value = n === 0 ? "Bilal O'Test <b>" : ""); });
 await d3.click("#zivoraOnboardConsent");
 await d3.click("#zivoraCreateFamily");
 await d3.waitForFunction(() => document.querySelector("#zivoraCloudBadge")?.textContent.includes("Saved"), { timeout: 20000 });
 const l3 = await local(d3);
 check("Another family sees none of Family A's records", !JSON.stringify(l3).includes("added after sign-in"));
+const page3 = await d3.evaluate(() => { for (const v of ["studentspace", "parentportal", "learnerportal", "growthcenter", "discovery", "assessments", "overview"]) show(v);
+  return { html: document.body.innerHTML, card: document.getElementById("studentCards").innerText, cards: document.querySelectorAll("#studentCards .card").length, count: document.getElementById("studentCount").textContent, plan: document.getElementById("doneCount").textContent }; });
+check("A new family sees only its own learner, and none of Family A's anywhere in the page", !/Mayeda|Hoorab|Anamta/.test(page3.html) && !/Mayeda|Hoorab|Anamta/.test(JSON.stringify(l3)) && page3.cards === 1 && page3.count === "1" && page3.plan === "0 / 4", page3.card.replace(/\n/g, "/"));
+check("A new learner's card shows the name as typed, no made-up age and the starting text", page3.card.includes("Bilal O'Test <b>") && page3.card.includes("Age not set") && page3.card.includes("Getting started"));
+await d3.screenshot({ path: "/tmp/e2e/cards-new-family.png" });
 const userB = createClient(URL_SB, ANON, { auth: { persistSession: false } });
 await userB.auth.signInWithPassword({ email: "parent.b@example.com", password: "Test-pass-123" });
 const { data: bRows } = await userB.from("family_app_state").select("value");
+const { data: bCards } = await userB.from("family_app_state").select("key").eq("key", "zivora-learner-cards");
+check("Family B cannot read Family A's card record", bCards.length === 0);
 const { data: bKids } = await userB.from("students").select("display_name");
 const { data: bA } = await userB.from("assessment_records").select("id");
 const { data: bM } = await userB.from("mastery_records").select("id");
 const { data: bR } = await userB.from("learner_reflections").select("id");
 check("Family B reads none of Family A's assessments, mastery or reflections", bA.length + bM.length + bR.length === 0);
-check("Family B can read only its own data through the database", !JSON.stringify(bRows).includes("pre-cloud") && bKids.map(k => k.display_name).join() === "Bilal", JSON.stringify(bKids));
+check("Family B can read only its own data through the database", !JSON.stringify(bRows).includes("pre-cloud") && bKids.map(k => k.display_name).join() === "Bilal O'Test <b>", JSON.stringify(bKids));
 const famA = await pg("select family_id from public.family_members where profile_id='" + aId + "'");
 const { error: wErr } = await userB.from("family_app_state").insert({ family_id: famA, key: "zivora-assessments", value: "[]" });
 check("Family B cannot write into Family A", Boolean(wErr));
@@ -249,6 +292,7 @@ const d4 = await newDevice();
 await d4.goto(APP);
 await signIn(d4, "stranger@example.com");
 await d4.waitForSelector("#zivoraCreateFamily", { timeout: 15000 });
+await d4.type("#zivoraCloudOverlay input[type=text]", "Someone");
 await d4.click("#zivoraOnboardConsent");
 await d4.click("#zivoraCreateFamily");
 await d4.waitForFunction(() => document.body.innerText.includes("has not been invited"), { timeout: 15000 });
@@ -326,7 +370,7 @@ const api = (path, token, body) => fetch(APP + "/api/assessments" + path, { meth
 r = await api("/learners/" + anamta + "/birth-date", sB.access_token, { date_of_birth: "2019-06-01" });
 check("Another family's parent cannot set Anamta's birth date (403)", r.status === 403, String(r.status));
 r = await api("/learners/" + anamta + "/birth-date", tokenA, { date_of_birth: "2019-06-01" });
-check("A parent cannot change their child's birth date (403; teacher or admin only)", r.status === 403 && (await pg("select coalesce(date_of_birth::text,'') from public.students where id='" + anamta + "'")) === "", String(r.status));
+check("A parent cannot change their child's birth date (403; teacher or admin only)", r.status === 403 && (await pg("select coalesce(date_of_birth::text,'') from public.students where id='" + anamta + "'")) === "2019-06-02", String(r.status));
 const direct = await userA.from("students").update({ display_name: "Renamed" }).eq("id", anamta).select();
 check("A parent cannot change child details directly in the database either", !(direct.data || []).length && (await pg("select display_name from public.students where id='" + anamta + "'")) === "Anamta");
 await pg("update public.students set date_of_birth='2019-06-01' where id='" + anamta + "'");   // as an admin would

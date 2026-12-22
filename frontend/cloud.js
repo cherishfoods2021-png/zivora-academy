@@ -6,6 +6,7 @@
   const core = window.ZivoraSyncCore;
   const records = window.ZivoraRecordsCore;
   const roles = window.ZivoraRolesCore;
+  const learnersCore = window.ZivoraLearnersCore;
   const store = window.localStorage;
   const SYNC_EVERY_MS = 3000;
   const RELOAD_FLAG = "zivora-cloud-reloaded";
@@ -14,6 +15,7 @@
   let familyId = null;
   let studentIds = {};    // learner name -> students.id (names used by more than one learner are left out)
   let studentNames = {};  // students.id -> learner name
+  let studentRows = [];   // the family's students, for the dashboard's learner cards
   let lastSynced = null;
   let accessToken = null;
   let syncing = false;
@@ -99,14 +101,6 @@
   }
 
   // ---------- family setup (first sign-in) ----------
-  function defaultChildren() {
-    try {
-      // eslint-disable-next-line no-undef
-      if (typeof learners !== "undefined" && Array.isArray(learners)) return learners.map(l => l.name);
-    } catch (e) { /* not defined */ }
-    return [""];
-  }
-
   // ---------- privacy notice and consent ----------
   // A guardian agrees once per wording version (frontend/privacy-notice.js);
   // the database records who agreed, for which family, and when.
@@ -151,7 +145,7 @@
       ]);
       rows.append(row);
     }
-    defaultChildren().forEach(addRow);
+    addRow("");
     const add = el("button", { type: "button", style: lightButtonStyle + ";margin-right:8px", text: "Add learner" });
     add.addEventListener("click", () => addRow(""));
     const go = el("button", { type: "submit", id: "zivoraCreateFamily", style: buttonStyle, text: "Create family account" });
@@ -276,8 +270,9 @@
   // record and learner (see records-core.js). Every other dashboard record
   // group is kept as one row per group in family_app_state.
   async function loadStudents() {
-    const { data, error } = await sb.from("students").select("id,display_name").eq("family_id", familyId);
+    const { data, error } = await sb.from("students").select("id,display_name,date_of_birth").eq("family_id", familyId);
     if (error) throw error;
+    studentRows = data;
     studentIds = {}; studentNames = {};
     const seen = {};
     for (const s of data) seen[s.display_name] = (seen[s.display_name] || 0) + 1;
@@ -504,6 +499,7 @@
     }
     sessionStorage.removeItem(RELOAD_FLAG);
     lastSynced = core.snapshot(store);
+    window.setLearners(learnersCore.build(studentRows, store.getItem(learnersCore.CARDS_KEY)));
     hideOverlay();
     setBadge("☁ Saved to your family account");
     setInterval(syncNow, SYNC_EVERY_MS);
@@ -568,7 +564,7 @@
   window.ZivoraCloud = { refresh: checkOtherDevices };
 
   function boot() {
-    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase || !core || !records || !roles) {
+    if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase || !core || !records || !roles || !learnersCore) {
       setBadge("Local mode: records stay in this browser", "warn");
       return;
     }
