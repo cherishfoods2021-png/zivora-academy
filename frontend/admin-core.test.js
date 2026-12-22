@@ -141,3 +141,15 @@ test("terms and holidays need a name and dates in order", () => {
   assert.ok(core.checkDates("X", "2026-12-24", "2026-12-20").error);
   assert.ok(core.checkDates("X", "24/12/2026", "2026-12-24").error);
 });
+
+test("an announcement is checked before it is posted", () => {
+  const today = "2026-12-23";
+  assert.deepEqual(plain(core.checkAnnouncement({ title: " Term dates ", body: " Starts Monday. ", audience: "families", showUntil: "" }, today)),
+    { row: { title: "Term dates", body: "Starts Monday.", audience: "families", show_until: null } });
+  assert.equal(core.checkAnnouncement({ title: "T", body: "B", audience: "teachers", showUntil: "2027-01-10" }, today).row.show_until, "2027-01-10");
+  assert.ok(core.checkAnnouncement({ title: "", body: "B", audience: "everyone" }, today).error);
+  assert.ok(core.checkAnnouncement({ title: "T", body: " ", audience: "everyone" }, today).error);
+  assert.ok(core.checkAnnouncement({ title: "T", body: "B", audience: "children" }, today).error, "children are not an audience");
+  assert.ok(core.checkAnnouncement({ title: "T", body: "B", audience: "everyone", showUntil: "2026-12-01" }, today).error);
+  assert.ok(core.checkAnnouncement({ title: "x".repeat(121), body: "B", audience: "everyone" }, today).error);
+});

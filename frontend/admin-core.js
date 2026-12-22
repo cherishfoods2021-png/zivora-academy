@@ -185,7 +185,21 @@
     return { row: { display_name: n, date_of_birth: d || null } };
   }
 
-  const api = { isAdmin, ageFrom, familySummaries, accountList, teacherOptions, pendingInvites, changeRows, consentRows, classSummaries, checkSlot, checkDates, endTime, DAYS, SUBJECT_NAMES, checkNewLearner, NAME_MAX };
+  // An announcement as the database takes it (migration 020), or a plain error.
+  const AUDIENCES = { families: "Families", teachers: "Teachers", everyone: "Everyone" };
+  function checkAnnouncement({ title, body, audience, showUntil }, today) {
+    const t = String(title || "").trim(), b = String(body || "").trim();
+    if (!t) return { error: "Give the announcement a title." };
+    if (t.length > 120) return { error: "Keep the title under 120 letters." };
+    if (!b) return { error: "Write the message." };
+    if (b.length > 2000) return { error: "Keep the message under 2000 letters." };
+    if (!AUDIENCES[audience]) return { error: "Choose who it is for." };
+    if (showUntil && !/^\d{4}-\d{2}-\d{2}$/.test(showUntil)) return { error: "Choose the date as year-month-day." };
+    if (showUntil && today && showUntil < today) return { error: "The show-until date has already passed." };
+    return { row: { title: t, body: b, audience, show_until: showUntil || null } };
+  }
+
+  const api = { checkAnnouncement, AUDIENCES, isAdmin, ageFrom, familySummaries, accountList, teacherOptions, pendingInvites, changeRows, consentRows, classSummaries, checkSlot, checkDates, endTime, DAYS, SUBJECT_NAMES, checkNewLearner, NAME_MAX };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZivoraAdminCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

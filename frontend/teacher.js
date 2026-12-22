@@ -43,7 +43,9 @@
       }
       $("toDashboard").hidden = !(fam && fam.length);
       show("reviewView");
-      return window.ZivoraTimetable.mount($("reviewHost"), sb).catch(() => {});
+      await window.ZivoraTimetable.mount($("reviewHost"), sb).catch(() => {});
+      if (window.ZivoraAnnouncements) await window.ZivoraAnnouncements.mount($("reviewHost"), sb).catch(() => {});
+      return;
     }
     $("toDashboard").hidden = !(fam && fam.length);
     show("reviewView");
@@ -54,6 +56,7 @@
     if (window.ZivoraPlans) await window.ZivoraPlans.mount($("reviewHost"), token);
     if (window.ZivoraWellbeing) await window.ZivoraWellbeing.mount($("reviewHost"), token);  // goes to the top
     if (window.ZivoraTimetable) await window.ZivoraTimetable.mount($("reviewHost"), sb).catch(() => {});
+    if (window.ZivoraAnnouncements) await window.ZivoraAnnouncements.mount($("reviewHost"), sb).catch(() => {});  // goes to the top
   }
 
   function boot() {

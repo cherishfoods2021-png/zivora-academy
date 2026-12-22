@@ -157,6 +157,43 @@
     ])) : [el("tr", {}, [el("td", { colspan: "5", class: "empty", text: "No changes recorded yet." })])]));
   }
 
+  // ---------- announcements (in the app only) ----------
+  const todayHere = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  async function loadAnnouncements() {
+    const { data, error } = await sb.from("announcements").select("id,title,body,audience,show_until,created_at").order("created_at", { ascending: false });
+    if (error) { $("announceMsg").textContent = "Could not load the announcements: " + error.message; return; }
+    const today = todayHere();
+    $("announceList").replaceChildren(...((data || []).length ? data.map(a => {
+      const ended = a.show_until && a.show_until < today;
+      const remove = el("button", { type: "button", "data-remove-notice": a.id, "aria-label": "Remove " + a.title, text: "Remove" });
+      remove.addEventListener("click", async () => {
+        if (!confirm("Remove \u201c" + a.title + "\u201d? Families and teachers will stop seeing it.")) return;
+        const { error: e } = await sb.from("announcements").delete().eq("id", a.id);
+        $("announceMsg").textContent = e ? "Could not remove it: " + e.message : "Removed.";
+        await loadAnnouncements();
+      });
+      return el("div", { "data-notice": a.id, style: "border-top:1px solid var(--line);padding:8px 0" }, [
+        el("strong", { text: a.title }),
+        el("span", { class: "sub", style: "margin-left:8px", text: "For " + core.AUDIENCES[a.audience].toLowerCase() + ", posted " + a.created_at.slice(0, 10) +
+          (a.show_until ? (ended ? ", ended " : ", shows until ") + a.show_until : "") }),
+        el("p", { style: "margin:4px 0;white-space:pre-wrap", text: a.body }),
+        remove
+      ]);
+    }) : [el("p", { class: "empty", text: "No announcements yet." })]));
+  }
+  $("announceForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const c = core.checkAnnouncement({ title: $("announceTitle").value, body: $("announceBody").value, audience: $("announceAudience").value, showUntil: $("announceUntil").value }, todayHere());
+    if (c.error) { $("announceMsg").textContent = c.error; return; }
+    $("announcePost").disabled = true;
+    const { error } = await sb.from("announcements").insert(c.row);
+    $("announcePost").disabled = false;
+    if (error) { $("announceMsg").textContent = "Could not post it: " + error.message; return; }
+    $("announceMsg").textContent = "Posted. It shows the next time they open the app.";
+    $("announceTitle").value = ""; $("announceBody").value = ""; $("announceUntil").value = "";
+    await loadAnnouncements();
+  });
+
   // ---------- reports (totals only) ----------
   async function loadReports() {
     const from = $("reportFrom").value, to = $("reportTo").value;
@@ -249,6 +286,7 @@
     await loadSummary();
     await loadCurriculum();
     await loadReports();
+    await loadAnnouncements();
     try { await loadRecords(all); } catch (err) { $("dashMsg").textContent = "Could not load the records: " + err.message; }
     if (window.ZivoraAdminTimetable) {
       try { await window.ZivoraAdminTimetable.load({ sb, core, el, students, profiles, teacherChoices, reload: load }); }
