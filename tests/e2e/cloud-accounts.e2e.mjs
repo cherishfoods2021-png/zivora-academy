@@ -838,6 +838,8 @@ const admId = await mkUser("academy.admin@example.com");
 await pg("insert into public.profiles(id,display_name,role,organisation_id) select '" + admId + "','Academy admin','admin',organisation_id from public.profiles where id='" + aId + "'");
 const dAdm = await newDevice();
 await dAdm.goto(APP);
+await dAdm.waitForSelector("#zivoraEmail", { timeout: 15000 });
+check("The main sign-in links to the admin sign-in", Boolean(await dAdm.$('#zivoraAdminLink[href="/admin.html"]')));
 await signIn(dAdm, "academy.admin@example.com");
 await dAdm.waitForSelector("#familyList [data-family]", { timeout: 20000 });
 check("The admin login, in no family, opens the admin page and is not asked to set up a family",
