@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { skillKey, statusFor, checkInAttempts, tutorAttempts, observationAttempts, progressRows, skillsForAi } from "./mastery-core.js";
+import { skillKey, statusFor, checkInAttempts, tutorAttempts, observationAttempts, progressRows, skillsForAi, applyDecisions, cleanDecision } from "./mastery-core.js";
 
 const a = (date, result, support = "independent") => ({ date, result, support });
 
@@ -120,4 +120,43 @@ test("observation records become attempts under their framework objective", () =
   assert.equal(p[0].skill_key, "reading.word_reading.1.1");
   assert.equal(p[0].status, "Practising");
   assert.equal(p[0].evidence[0].source, "observation");
+});
+
+test("a teacher's lower level replaces the evidence's level until new evidence arrives, and keeps the evidence's own level", () => {
+  const row = { subject: "Mathematics", skill_key: "halves", skill: "Halves", status: "Nearly secure", last_checked: "2027-01-05" };
+  const lower = { subject: "Mathematics", skill_key: "halves", decision: "lower", teacher_status: "Practising", reason: "Needed the picture", created_at: "2027-01-06T09:00:00Z" };
+  const [r] = applyDecisions([row], [lower]);
+  assert.equal(r.status, "Practising");
+  assert.equal(r.ai_status, "Nearly secure");
+  assert.equal(r.teacher_decision.kind, "lower");
+  const [later] = applyDecisions([{ ...row, last_checked: "2027-01-09" }], [lower]);
+  assert.equal(later.status, "Nearly secure", "new evidence after the decision brings the evidence's level back");
+  assert.equal(later.teacher_decision.stale, true);
+});
+
+test("the latest decision counts; confirm and more practice keep the level; a decision never raises one", () => {
+  const row = { subject: "Mathematics", skill_key: "halves", status: "Practising", last_checked: "2027-01-01" };
+  const ds = [
+    { subject: "Mathematics", skill_key: "halves", decision: "lower", teacher_status: "Introduced", reason: "x", created_at: "2027-01-02T00:00:00Z" },
+    { subject: "Mathematics", skill_key: "halves", decision: "more_practice", reason: "More halves", created_at: "2027-01-03T00:00:00Z" }
+  ];
+  const [r] = applyDecisions([row], ds);
+  assert.equal(r.status, "Practising");
+  assert.equal(r.teacher_decision.kind, "more_practice");
+  const [up] = applyDecisions([row], [{ subject: "Mathematics", skill_key: "halves", decision: "lower", teacher_status: "Mastered independently", reason: "x", created_at: "2027-01-02T00:00:00Z" }]);
+  assert.equal(up.status, "Practising");
+  const [other] = applyDecisions([row], [{ subject: "English", skill_key: "halves", decision: "lower", teacher_status: "Introduced", reason: "x", created_at: "2027-01-02T00:00:00Z" }]);
+  assert.equal(other.teacher_decision, undefined);
+});
+
+test("a teacher can only lower a level, with a reason, and can't decide on a skill with no evidence", () => {
+  assert.ok(cleanDecision({ decision: "lower", teacher_status: "Mastered independently", reason: "x" }, "Nearly secure").error);
+  assert.ok(cleanDecision({ decision: "lower", teacher_status: "Nearly secure", reason: "x" }, "Nearly secure").error);
+  assert.ok(cleanDecision({ decision: "lower", teacher_status: "Practising" }, "Nearly secure").error);
+  assert.ok(cleanDecision({ decision: "lower", teacher_status: "Not assessed", reason: "x" }, "Nearly secure").error);
+  assert.deepEqual(cleanDecision({ decision: "lower", teacher_status: "Practising", reason: " Needed help " }, "Nearly secure"), { decision: "lower", teacher_status: "Practising", reason: "Needed help" });
+  assert.deepEqual(cleanDecision({ decision: "confirm" }, "Nearly secure"), { decision: "confirm", teacher_status: "Nearly secure", reason: null });
+  assert.ok(cleanDecision({ decision: "more_practice" }, "Practising").error);
+  assert.ok(cleanDecision({ decision: "confirm" }, "Not assessed").error);
+  assert.ok(cleanDecision({ decision: "raise" }, "Practising").error);
 });

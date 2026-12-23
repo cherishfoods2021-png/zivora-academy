@@ -12,6 +12,25 @@
   const SHORT = { "Mastered independently": "mastered", "Nearly secure": "nearly secure", "Practising": "practising", "Introduced": "just started" };
   const DAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
+  // The teacher's decisions on a child's skills (027), as the server applies
+  // them (server/mastery-core.js applyDecisions): a lowered level counts until
+  // new evidence arrives after the decision day. A decision never raises one.
+  const ORDER = ["Not assessed", "Introduced", "Practising", "Nearly secure", "Mastered independently"];
+  function applyDecisions(skills, decisions) {
+    const latest = new Map();
+    for (const d of decisions || []) {
+      const k = d.subject + "\u0000" + d.skill_key, cur = latest.get(k);
+      if (!cur || String(d.created_at) > String(cur.created_at)) latest.set(k, d);
+    }
+    return (skills || []).map(r => {
+      const d = latest.get(r.subject + "\u0000" + r.skill_key);
+      if (!d) return r;
+      const stale = Boolean(r.last_checked && r.last_checked > String(d.created_at).slice(0, 10));
+      const lower = d.decision === "lower" && !stale && ORDER.indexOf(d.teacher_status) > 0 && ORDER.indexOf(d.teacher_status) < ORDER.indexOf(r.status);
+      return { ...r, ai_status: r.status, status: lower ? d.teacher_status : r.status };
+    });
+  }
+
   // One line per subject: how many skills sit at each level, and how much was
   // done on their own versus with help. A subject with no evidence says so.
   function subjectRows(skills, optionalSubjects) {
@@ -98,7 +117,7 @@
     return (holidays || []).filter(h => h.ends_on >= today).sort((a, b) => a.starts_on.localeCompare(b.starts_on))[0] || null;
   }
 
-  const api = { SUBJECTS, OPTIONAL, LEVELS, TIPS, subjectRows, attention, achievements, homeIdeas, weekSlots, nextHoliday, until };
+  const api = { SUBJECTS, OPTIONAL, LEVELS, TIPS, subjectRows, attention, achievements, homeIdeas, weekSlots, nextHoliday, until, applyDecisions };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZivoraChildrenCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

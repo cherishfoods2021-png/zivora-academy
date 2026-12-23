@@ -91,3 +91,12 @@ test("with no report, each skill worth a look gets one light idea where the chil
 test("the tips never ask for marks or comparisons", () => {
   assert.ok(cc.TIPS.every(t => !/rank|score|percent/i.test(t)));
 });
+
+test("the teacher's lowered level shows to parents until new evidence arrives, and never raises a level", () => {
+  const rows = [skill("Mathematics", "Halves", "Nearly secure", { skill_key: "halves", last_checked: "2027-01-05" })];
+  const lower = { subject: "Mathematics", skill_key: "halves", decision: "lower", teacher_status: "Practising", created_at: "2027-01-06T09:00:00Z" };
+  assert.equal(cc.applyDecisions(rows, [lower])[0].status, "Practising");
+  assert.equal(cc.applyDecisions([{ ...rows[0], last_checked: "2027-01-08" }], [lower])[0].status, "Nearly secure");
+  assert.equal(cc.applyDecisions(rows, [{ ...lower, teacher_status: "Mastered independently" }])[0].status, "Nearly secure");
+  assert.equal(cc.applyDecisions(rows, [])[0].status, "Nearly secure");
+});

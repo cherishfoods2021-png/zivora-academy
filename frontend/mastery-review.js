@@ -21,10 +21,10 @@
   const day = d => (d ? new Date(d + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "");
   const today = () => new Date().toISOString().slice(0, 10);
   let getToken = null, box = null, target = null;
-  async function api(method, path, body) {
+  async function api(method, path, body, base = "/api/mastery") {
     const headers = { "Content-Type": "application/json" };
     if (getToken) { const t = await getToken(); if (t) headers.Authorization = "Bearer " + t; }
-    const r = await fetch("/api/mastery" + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetch(base + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || "Something went wrong. Please try again.");
     return data;
@@ -134,7 +134,59 @@
     return d;
   }
 
-  function learnerBlock(learner, skills, strands, stages, observations) {
+  // The teacher's decision on a skill (027): confirm the evidence's level,
+  // lower it with a reason, ask for more practice, or ask for a re-check.
+  // A level can't be raised by hand. Parents read decisions; they don't make them.
+  const STATUS_ORDER = ["Not assessed", "Introduced", "Practising", "Nearly secure", "Mastered independently"];
+  function decisionLine(s) {
+    const d = s.teacher_decision;
+    if (!d) return null;
+    if (d.stale) return el("div", "sub", `New evidence since the teacher's decision on ${day(String(d.at).slice(0, 10))}, so the evidence's level shows again.`, { "data-decision": "stale" });
+    const text = d.kind === "lower" ? `The teacher set this to ${d.teacher_status} (the evidence shows ${s.ai_status}): ${d.reason}`
+      : d.kind === "more_practice" ? `The teacher asked for more practice: ${d.reason}` : "Confirmed by the teacher" + (d.reason ? `: ${d.reason}` : ".");
+    return el("div", "sub", text, { "data-decision": d.kind, style: "font-weight:600;margin-top:4px" });
+  }
+  function decideBlock(learner, s, history) {
+    const d = el("details", null, null, { "data-decide": s.subject + "|" + s.skill_key });
+    d.append(el("summary", null, "Decide"));
+    const evidenceLevel = s.ai_status || s.status;
+    const msg = el("p", "sub", null, { role: "status", style: "min-height:1.2em;margin:4px 0;color:#a33" });
+    const send = async (btn, body) => {
+      btn.disabled = true; msg.textContent = "";
+      try { await api("POST", "/" + learner.id + "/decisions", { subject: s.subject, skill_key: s.skill_key, ...body }); load(); }
+      catch (e) { msg.textContent = e.message; btn.disabled = false; }
+    };
+    const reason = el("input", "field", null, { maxlength: "1000", placeholder: "Reason or what to practise", "aria-label": "Reason" });
+    const ok = el("button", "btn light", "Confirm level", { type: "button", "data-decide-confirm": "" });
+    ok.addEventListener("click", () => send(ok, { decision: "confirm", reason: reason.value }));
+    const below = STATUS_ORDER.slice(1, STATUS_ORDER.indexOf(evidenceLevel));
+    const lowerTo = el("select", "field", null, { "aria-label": "Lower to", style: "max-width:180px" });
+    for (const x of below) lowerTo.append(el("option", null, x, { value: x }));
+    const lower = el("button", "btn ghost", "Lower the level", { type: "button", "data-decide-lower": "" });
+    lower.addEventListener("click", () => send(lower, { decision: "lower", teacher_status: lowerTo.value, reason: reason.value }));
+    const more = el("button", "btn ghost", "Ask for more practice", { type: "button", "data-decide-more": "" });
+    more.addEventListener("click", () => send(more, { decision: "more_practice", reason: reason.value }));
+    const recheck = el("button", "btn ghost", "Ask for a re-check", { type: "button", "data-decide-recheck": "" });
+    recheck.addEventListener("click", async () => {
+      recheck.disabled = true; msg.textContent = "";
+      try { await api("POST", "/requests", { student_id: learner.id, subject: s.subject, note: "Re-check: " + s.skill }, "/api/assessments"); msg.style.color = ""; msg.textContent = "Asked. " + learner.name + " sees it on their check-ins."; }
+      catch (e) { msg.textContent = e.message; recheck.disabled = false; }
+    });
+    const row = el("div", "formactions", null, { style: "flex-wrap:wrap" });
+    row.append(ok);
+    if (below.length) row.append(lowerTo, lower);
+    row.append(more, recheck);
+    d.append(el("p", "sub", `The evidence shows ${evidenceLevel}. You can confirm it, lower it (say why), or ask for more practice or a re-check. A level can't be raised by hand: record an observation or ask for a re-check instead.`), reason, row, msg);
+    if (history.length) {
+      const h = el("div", "sub", null, { style: "margin-top:6px" });
+      h.append(el("strong", null, "Earlier decisions"));
+      for (const x of history) h.append(el("div", null, `${day(String(x.created_at).slice(0, 10))} · ${x.decision === "lower" ? "lowered to " + x.teacher_status : x.decision === "more_practice" ? "more practice" : "confirmed " + x.ai_status}${x.reason ? ": " + x.reason : ""}`));
+      d.append(h);
+    }
+    return d;
+  }
+
+  function learnerBlock(learner, skills, strands, stages, observations, decisions = []) {
     const wrap = el("div", null, null, { "data-mastery-learner": learner.name, style: "margin:14px 0" });
     const head = el("div", "sectionhead");
     head.append(el("h3", null, learner.name, { style: "margin:0;font-size:16px" }));
@@ -164,6 +216,11 @@
       const tr = el("tr", null, null, { "data-skill": s.skill });
       const status = el("td");
       status.append(el("span", null, s.status, { style: `background:${COLOURS[s.status] || "#eee"};padding:2px 8px;border-radius:12px;white-space:nowrap` }));
+      const dl = decisionLine(s);
+      if (dl) status.append(dl);
+      if (learner.canDecide && s.status !== "Not assessed" && (s.ai_status || s.status) !== "Not assessed") {
+        status.append(decideBlock(learner, s, decisions.filter(x => x.subject === s.subject && x.skill_key === s.skill_key)));
+      }
       const why = el("td");
       why.append(document.createTextNode(s.reason || ""));
       if ((s.evidence || []).length) {
@@ -197,7 +254,7 @@
       framework = fw;
       const parts = [legend(data.statuses, data.meaning)];
       if (!data.learners.length) parts.push(el("p", "empty", "No learners yet."));
-      for (const l of data.learners) parts.push(learnerBlock(l, data.skills.filter(s => s.student_id === l.id), ((data.strands || []).find(x => x.student_id === l.id) || {}).subjects, data.stages, (data.observations || []).filter(o => o.student_id === l.id)));
+      for (const l of data.learners) parts.push(learnerBlock(l, data.skills.filter(s => s.student_id === l.id), ((data.strands || []).find(x => x.student_id === l.id) || {}).subjects, data.stages, (data.observations || []).filter(o => o.student_id === l.id), (data.decisions || []).filter(x => x.student_id === l.id)));
       t.replaceChildren(...parts);
     } catch (e) {
       t.replaceChildren(el("p", "empty", e.message));

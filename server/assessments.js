@@ -9,7 +9,7 @@
 import { messageMode } from "./voice-core.js";
 import { notifyWellbeing } from "./mailer.js";
 import express from "express";
-import { refreshQuietly } from "./mastery.js";
+import { refreshQuietly, withDecisions } from "./mastery.js";
 import { skillsForAi } from "./mastery-core.js";
 import { frameworkForAi, objectiveFor } from "./mastery-framework.js";
 import rateLimit from "express-rate-limit";
@@ -123,9 +123,9 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
   async function contextFor(studentId, subjectName, currentId = null) {
     let skills = null;
     try {
-      const { data: sp } = await adminClient.from("skill_progress").select("subject,skill_key,skill,status,next_review")
+      const { data: sp } = await adminClient.from("skill_progress").select("subject,skill_key,skill,status,next_review,last_checked")
         .eq("student_id", studentId).eq("subject", subjectName).order("last_checked", { ascending: false }).limit(40);
-      if (sp?.length) skills = skillsForAi(sp, localDay(now(), timeZone));
+      if (sp?.length) skills = skillsForAi(await withDecisions(adminClient, studentId, sp), localDay(now(), timeZone));
     } catch { skills = null; }
     const base = await recordsContext(studentId, subjectName, currentId);
     return skills ? { ...(base || {}), skills } : base;

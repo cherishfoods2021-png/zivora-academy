@@ -13,6 +13,7 @@ import {
 } from "./plans-core.js";
 import { ageFrom, localDay, startLevel, offered } from "./assessment-core.js";
 import { skillsForAi } from "./mastery-core.js";
+import { withDecisions } from "./mastery.js";
 import { frameworkForAi, strandsFromProgress, subjectKeyByName } from "./mastery-framework.js";
 
 const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -102,7 +103,8 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
       if (!offered(request.subject, s)) return res.status(409).json({ error: `${request.subject} is optional. Turn it on for this learner first (Assessments page).` });
       const [a, sp, ts, mr, prev, last] = await Promise.all([
         adminClient.from("assessment_records").select("assessment_type,assessed_on,assessed_at,teacher_notes,confidence,extra").eq("student_id", studentId).eq("subject", request.subject).order("assessed_at", { ascending: false }).limit(5),
-        adminClient.from("skill_progress").select("subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review").eq("student_id", studentId).eq("subject", request.subject).limit(60),
+        adminClient.from("skill_progress").select("subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review").eq("student_id", studentId).eq("subject", request.subject).limit(60)
+          .then(async r => ({ ...r, data: await withDecisions(adminClient, studentId, r.data) })),
         adminClient.from("tutor_sessions").select("started_at,goal,summary").eq("student_id", studentId).eq("subject", request.subject).eq("status", "finished").order("started_at", { ascending: false }).limit(5),
         adminClient.from("mastery_records").select("skill,status,evidence,observed_on").eq("student_id", studentId).eq("subject", request.subject).limit(20),
         adminClient.from("pathway_versions").select("id,version,content").eq("student_id", studentId).eq("subject", request.subject).eq("status", "approved").maybeSingle(),
@@ -171,7 +173,8 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
       const s = await student(pathway.student_id);
       const [lp, sp] = await Promise.all([
         adminClient.from("lesson_plans").select("unit,status,plan,delivery,created_at").eq("pathway_id", pathway.id).order("created_at", { ascending: false }).limit(20),
-        adminClient.from("skill_progress").select("subject,skill_key,skill,status,next_review").eq("student_id", pathway.student_id).eq("subject", pathway.subject).limit(40)
+        adminClient.from("skill_progress").select("subject,skill_key,skill,status,next_review,last_checked").eq("student_id", pathway.student_id).eq("subject", pathway.subject).limit(40)
+          .then(async r => ({ ...r, data: await withDecisions(adminClient, pathway.student_id, r.data) }))
       ]);
       const unit = nextUnit(pathway, lp.data || []);
       if (!unit) return res.status(409).json({ error: "This pathway has no units to plan from." });
@@ -227,7 +230,8 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
       const [ts, ci, sp, rf, lp] = await Promise.all([
         adminClient.from("tutor_sessions").select("subject,status,goal,summary,evidence,wellbeing_flag,started_at,finished_at,last_activity_at").eq("student_id", studentId).gte("started_at", from).lte("started_at", to).order("started_at").limit(kind === "monthly" ? 300 : 100),
         adminClient.from("ai_assessments").select("subject,status,result,wellbeing_flag,started_at,finished_at").eq("student_id", studentId).gte("started_at", from).lte("started_at", to).limit(50),
-        adminClient.from("skill_progress").select("subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review").eq("student_id", studentId).limit(200),
+        adminClient.from("skill_progress").select("subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review").eq("student_id", studentId).limit(200)
+          .then(async r => ({ ...r, data: await withDecisions(adminClient, studentId, r.data) })),
         adminClient.from("learner_reflections").select("reflected_on,learned,challenge,feeling,created_at").eq("student_id", studentId).gte("reflected_on", start).lte("reflected_on", end).limit(30),
         adminClient.from("lesson_plans").select("subject,unit,status,plan,delivery,created_at,updated_at").eq("student_id", studentId).gte("updated_at", from).limit(30)
       ]);
