@@ -1706,6 +1706,22 @@ await dTM.waitForSelector('#developmentCard [data-development="goal"]', { timeou
 check("The teacher adds a development goal, stamped as theirs", (await pg("select kind || '|' || (author_id=teacher_profile_id)::text || '|' || status from public.teacher_development where title='Use more visual models for fractions'")) === "goal|true|open");
 const { data: bDev } = await pB.from("teacher_development").select("id");
 check("A parent reads no teacher's development entries", (bDev || []).length === 0);
+// --- Academic coordinator (owner or academic admin): the Teachers card and feedback.
+const dAT = await newDevice();
+await dAT.goto(APP);
+await signIn(dAT, "academy.admin@example.com");
+await dAT.waitForSelector('#teachersCard [data-teacher-row="' + tVId + '"]', { timeout: 20000 });
+const tRow = await dAT.$eval('#teachersCard [data-teacher-row="' + tVId + '"]', d => { d.open = true; return d.innerText; });
+check("The coordinator's Teachers card shows the teacher's learners, week, waiting work, leave and development", tRow.includes("Anamta") && tRow.includes("of class sessions this week") && tRow.includes("approved") && tRow.includes("1 open goal(s)") && tRow.includes("question(s) to the AI assistant"), tRow.slice(0, 300));
+await dAT.evaluate(id => { const r = document.querySelector('#teachersCard [data-teacher-row="' + id + '"]'); r.querySelector('input[aria-label="Feedback title"]').value = "Lovely fractions lesson"; r.querySelector("textarea").value = "The paper strips worked well."; r.querySelector("[data-feedback-send]").click(); }, tVId);
+await dAT.waitForFunction(id => { const r = document.querySelector('#teachersList [data-teacher-row="' + id + '"]'); return r?.open && r.innerText.includes("Lovely fractions lesson"); }, { timeout: 15000 }, tVId);
+check("The coordinator's feedback is stamped as theirs and kept for the teacher", (await pg("select kind || '|' || (author_id='" + admId + "')::text from public.teacher_development where title='Lovely fractions lesson'")) === "feedback|true");
+await dAT.browserContext().close();
+await dTM.reload();
+await dTM.waitForSelector('[data-menu="development"]', { visible: true, timeout: 20000 });
+await dTM.click('[data-menu="development"]');
+await dTM.waitForSelector('#developmentCard [data-development="feedback"]', { visible: true, timeout: 15000 });
+check("The teacher reads the coordinator's feedback in My development", (await dTM.$eval("#developmentCard", d => d.innerText)).includes("The paper strips worked well."));
 await dTM.browserContext().close();
 await dPM.reload();
 await dPM.waitForSelector("#myChildren [data-child-tab]", { timeout: 20000 });

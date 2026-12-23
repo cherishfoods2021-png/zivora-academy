@@ -141,6 +141,11 @@
     <div id="familyList"></div>
   </div>
 
+  <div class="card" id="teachersCard">
+    <div class="sectionhead"><h2>Teachers</h2><span class="tagline">For the academic coordinator: each teacher's learners, week, waiting work, leave and development. Never ranked</span></div>
+    <div id="teachersList"></div>
+  </div>
+
   <div class="card" id="leaveCard">
     <div class="sectionhead"><h2>Teachers' leave</h2><span class="tagline">Only the teacher and admins see leave; nobody decides on their own</span></div>
     <div id="leaveList"></div>
@@ -161,7 +166,7 @@
   </div>
 
   <div class="card" id="adminsCard" hidden>
-    <div class="sectionhead"><h2>Admin logins</h2><span class="tagline">Owner: everything. Academic: everything but admin logins. Finance: fees only, no children's records</span></div>
+    <div class="sectionhead"><h2>Admin logins</h2><span class="tagline">Owner: everything. Academic coordinator: all academic work and supervising teachers, but not fees or admin logins. Finance: fees only, no children's records</span></div>
     <div class="tablewrap"><table>
       <thead><tr><th>Name</th><th>Email</th><th>Level</th><th>Signed in yet</th></tr></thead>
       <tbody id="adminRows"></tbody>
@@ -169,7 +174,7 @@
     <form id="addAdminForm" class="row" style="align-items:flex-end;margin-top:10px">
       <div><label for="adminInviteEmail">New admin's email</label><input id="adminInviteEmail" type="email" required></div>
       <div><label for="adminInviteName">Name</label><input id="adminInviteName" type="text" maxlength="60" required></div>
-      <div><label for="adminInviteLevel">Level</label><select id="adminInviteLevel"><option value="academic">Academic</option><option value="finance">Finance</option><option value="owner">Owner</option></select></div>
+      <div><label for="adminInviteLevel">Level</label><select id="adminInviteLevel"><option value="academic">Academic coordinator</option><option value="finance">Finance</option><option value="owner">Owner</option></select></div>
       <div style="flex:0"><button id="addAdmin" type="submit">Make sign-up link</button></div>
     </form>
     <p class="msg" id="adminsMsg" role="alert"></p>
@@ -267,6 +272,8 @@
 <script src="admin-core.js"></script>
 <script src="admin-timetable.js"></script>
 <script src="admin-leave.js"></script>
+<script src="workload-core.js"></script>
+<script src="admin-teachers.js"></script>
 <script src="admin.js"></script>
 </body>
 </html>
