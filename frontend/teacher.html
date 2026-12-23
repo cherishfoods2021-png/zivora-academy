@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zivora Academy | Teacher review</title>
+<title>Zivora Academy | Teacher portal</title>
 <style>
   :root { --ink:#20312d; --deep:#183d34; --green:#245b4b; --soft:#e8f1eb; --muted:#73817b; --line:#e5e9e2; --bg:#f7f7f1; }
   * { box-sizing: border-box; }
@@ -35,6 +35,9 @@
   th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
   .msg { min-height:1.4em; color:#a33; margin:8px 0 0; }
   .hidden, [hidden] { display:none !important; }
+  #teacherMenu { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 4px; }
+  #teacherMenu button { padding:7px 12px; font-weight:600; }
+  #teacherToday button.light { background:var(--soft); color:var(--ink); }
 </style>
 </head>
 <body>
@@ -69,8 +72,8 @@
     <div class="brand">ZIVORA</div>
     <div><a id="toDashboard" href="/" hidden style="margin-right:12px">Parent dashboard</a><button id="teacherSignOut" class="light" type="button">Sign out</button></div>
   </header>
-  <h1>Teacher review</h1>
-  <p class="empty" style="margin-top:0">Check the AI's marks, change any you disagree with, then approve or discard each check-in.</p>
+  <h1>Teacher portal</h1>
+  <nav id="teacherMenu" aria-label="Teacher portal" hidden></nav>
   <div id="reviewHost"></div>
 </main>
 
@@ -84,6 +87,9 @@
 <script src="timetable-view.js"></script>
 <script src="announcements-view.js"></script>
 <script src="messages-view.js"></script>
+<script src="children-core.js"></script>
+<script src="teacher-home-core.js"></script>
+<script src="teacher-home.js"></script>
 <script src="teacher.js"></script>
 </body>
 </html>

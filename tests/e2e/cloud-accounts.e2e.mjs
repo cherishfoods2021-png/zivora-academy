@@ -453,10 +453,48 @@ await signIn(d6, "teacher@example.com");
 await d6.waitForFunction(() => location.pathname === "/teacher.html", { timeout: 15000 });
 check("A teacher signing in on the parent dashboard is sent to the teacher page", (await pg("select count(*) from public.family_groups")) === "2");
 await d6.waitForSelector('[data-checkin="' + checkInId + '"] select[data-n="4"]', { timeout: 15000 });
+// Teacher portal part one: the page opens on Home with a menu, Today and the wellbeing alert first.
+await d6.waitForSelector('#todayItems [data-today="checkin"]', { visible: true, timeout: 20000 });
+await d6.screenshot({ path: "/tmp/e2e/10a-teacher-home.png", fullPage: true });
+check("The teacher page opens on Home, with a menu of sections", await d6.evaluate(() => !document.getElementById("teacherMenu").hidden
+  && ["home", "students", "checkins", "tutor", "skills", "plans", "reports", "messages", "account"].every(k => document.querySelector('[data-menu="' + k + '"]'))
+  && !document.querySelector('[data-teacher-section="home"]').hidden && document.querySelector('[data-teacher-section="checkins"]').hidden));
+check("The teacher sees the wellbeing alert first, at the top of her page", await d6.evaluate(() => document.querySelector('[data-teacher-section="home"]').firstElementChild?.id === "wellbeingAlerts" && document.getElementById("wellbeingAlerts").innerText.includes("Said they felt upset.")));
+const todayText = await d6.$eval("#teacherToday", d => d.innerText);
+check("Today lists the check-in waiting and the wellbeing note, for her learner only", todayText.includes("Review Anamta's Mathematics check-in") && todayText.includes("Read the wellbeing note on Anamta's") && !todayText.includes("Mayeda") && !todayText.includes("Hoorab"), todayText);
+check("Today lists wellbeing before check-ins", await d6.evaluate(() => [...document.querySelectorAll("#todayItems [data-today]")].map(b => b.dataset.today).indexOf("wellbeing") < [...document.querySelectorAll("#todayItems [data-today]")].map(b => b.dataset.today).indexOf("checkin")));
+await d6.click('#todayItems [data-today="checkin"]');
+await d6.waitForSelector("#aiCheckInsCard", { visible: true, timeout: 15000 });
+check("Tapping a line in Today opens that section", await d6.evaluate(() => document.querySelector('[data-teacher-section="home"]').hidden && location.hash === "#checkins"));
+await d6.click('[data-menu="students"]');
+await d6.waitForSelector('#myStudents [data-student-profile="Anamta"]', { visible: true, timeout: 15000 });
+const studentText = await d6.$eval("#myStudents", d => d.innerText);
+check("My students shows one tab per assigned learner and her profile, with what is waiting", (await d6.$$("#myStudents [data-student-tab]")).length === 1
+  && studentText.includes("Review Anamta's Mathematics check-in") && studentText.includes("Progress by subject") && studentText.includes("waiting for your review") && !studentText.includes("Mayeda"), studentText);
+await d6.click('[data-menu="account"]');
+await d6.waitForSelector("#teacherNewPassword", { visible: true, timeout: 15000 });
+await d6.type("#teacherNewPassword", "Short1");
+await d6.type("#teacherNewPassword2", "Short1");
+await d6.click("#teacherSavePassword");
+await d6.waitForFunction(() => document.querySelector("#teacherAccount .msg").textContent.includes("8 or more"), { timeout: 10000 });
+for (const pw of ["Test-pass-456", "Test-pass-123"]) {
+  await d6.$eval("#teacherNewPassword", i => { i.value = ""; });
+  await d6.$eval("#teacherNewPassword2", i => { i.value = ""; });
+  await d6.type("#teacherNewPassword", pw);
+  await d6.type("#teacherNewPassword2", pw);
+  await d6.click("#teacherSavePassword");
+  await d6.waitForFunction(() => document.querySelector("#teacherAccount .msg").textContent === "Password changed.", { timeout: 15000 });
+  if (pw === "Test-pass-456") {
+    const { error: pwErr } = await createClient(URL_SB, ANON, { auth: { persistSession: false } }).auth.signInWithPassword({ email: "teacher@example.com", password: pw });
+    check("A teacher changes their own password in My account (too short refused first)", !pwErr, String(pwErr?.message));
+    await d6.$eval("#teacherAccount .msg", m => { m.textContent = ""; });
+  }
+}
+await d6.click('[data-menu="checkins"]');
+await d6.waitForSelector("#aiCheckInsCard", { visible: true, timeout: 15000 });
 await d6.screenshot({ path: "/tmp/e2e/10-teacher-review.png", fullPage: true });
 const teacherText = await d6.evaluate(() => document.getElementById("reviewView").innerText);
 check("Teacher sees only her assigned learner's check-ins", teacherText.includes("Anamta · Mathematics") && !teacherText.includes("Mayeda") && !teacherText.includes("Hoorab"));
-check("The teacher sees the wellbeing alert first, at the top of her page", await d6.evaluate(() => document.getElementById("reviewHost").firstElementChild?.id === "wellbeingAlerts" && document.getElementById("wellbeingAlerts").innerText.includes("Said they felt upset.")));
 await d6.select('[data-checkin="' + checkInId + '"] select[data-n="4"]', "correct");
 await d6.evaluate(id => [...document.querySelectorAll('[data-checkin="' + id + '"] button')].find(b => b.textContent === "Approve result").click(), checkInId);
 await d6.waitForFunction(id => document.querySelector('[data-checkin="' + id + '"]')?.innerText.includes("Approved by the teacher"), { timeout: 15000 }, checkInId);
