@@ -5,7 +5,7 @@
 import { TUTOR_SUBJECTS } from "./tutor-core.js";
 import { SUBJECTS as CHECKIN_SUBJECTS } from "./assessment-core.js";
 
-export const STATUSES = ["Not assessed", "Introduced", "Practising", "Nearly secure", "Mastered independently"];
+export const STATUSES = ["Not assessed", "Introduced", "Developing", "Supported understanding", "Demonstrated independently", "Secure mastery", "Retention confirmed"];
 
 // Tutor sessions store subject keys ("maths"), check-ins store keys or names;
 // reports always use the subject's name.

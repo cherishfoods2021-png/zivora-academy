@@ -11,7 +11,7 @@ function fake(state) {
         select: (_cols, o) => { if (o?.head) return { eq: () => ({ gte: async () => ({ count: state.count }) }) }; return c; },
         eq: () => c, order: () => c, limit: () => c, gte: () => c,
         maybeSingle: async () => ({ data: table === "students" ? { display_name: "Anamta Khan", date_of_birth: "2018-05-01", optional_subjects: [] } : null }),
-        then: (ok) => ok({ data: table === "skill_progress" ? [{ subject: "Mathematics", skill_key: "halves", skill: "Halves", status: "Practising" }] : [] }),
+        then: (ok) => ok({ data: table === "skill_progress" ? [{ subject: "Mathematics", skill_key: "halves", skill: "Halves", status: "Developing" }] : [] }),
         insert: row => { state.saved.push(row); return { select: () => ({ single: async () => ({ data: { id: "r1", created_at: "2026-12-23T10:00:00Z" } }) }) }; }
       };
       return c;

@@ -68,7 +68,7 @@
       ]));
     }
     parts.push(section("Progress by subject", [table,
-      el("p", { class: "sub", text: "Levels come from approved check-ins, tutor sessions and observations: just started, practising, nearly secure, mastered (right on their own over several days, and remembered later). No percentages, and no comparison with other children." }),
+      el("p", { class: "sub", text: "Levels come from approved check-ins, tutor sessions and observations: just started, developing, right with help, right on their own, secure (right on their own over several days), and remembered over time (still right three weeks or more later). No percentages, and no comparison with other children." }),
       go("See skills and evidence", "assessments")]));
 
     const look = c.attention(d.skills, today());
