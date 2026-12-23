@@ -546,8 +546,13 @@
     });
     window.addEventListener("pagehide", syncNow);
     window.dispatchEvent(new Event("zivora-cloud-ready"));
-    if (window.ZivoraFees) window.ZivoraFees.mount(document.getElementById("overview"), sb).catch(() => {});
-    if (window.ZivoraAnnouncements) window.ZivoraAnnouncements.mount(document.getElementById("overview"), sb).catch(() => {});
+    // One after another, each added at the top: announcements, then fees, then My children.
+    (async () => {
+      const home = document.getElementById("overview");
+      if (window.ZivoraChildren) await window.ZivoraChildren.mount(home, sb, familyId).catch(() => {});
+      if (window.ZivoraFees) await window.ZivoraFees.mount(home, sb).catch(() => {});
+      if (window.ZivoraAnnouncements) await window.ZivoraAnnouncements.mount(home, sb).catch(() => {});
+    })();
     // Parent Dashboard tab: messages with the teacher on top, then family settings.
     (async () => {
       const pp = document.getElementById("parentportal");

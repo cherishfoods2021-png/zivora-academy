@@ -12,6 +12,7 @@
 | Observations of a child (from migration 015) | Supabase | Guardians and the assigned teacher; never the child |
 | Announcements (from migration 020): title, message, who it's for, who posted it | Supabase | Platform admin; guardians and teachers read the ones meant for them until they end |
 | Fees (from migration 022): what each family is charged, when it is due, when and how it was paid | Supabase | Owner and finance admins; the family's guardians read their own |
+| Messages between a family and the child's teacher (from migration 024): who wrote, when, message or meeting request, the text | Supabase | The child's guardians and assigned teacher; never the child, other families, other teachers or the platform admin. Kept as written (no edits or deletes); deleted with the family |
 | Consent records (from migration 014): who agreed to which notice, when | Supabase | Guardians of the family; platform admin |
 | Audit log of changes (from migration 012) | Supabase | Guardians, for their own children; platform admin, except entries about tutor sessions (migration 018) |
 | Nightly encrypted backups | GitHub Actions artifacts, 30 days | Only someone with the backup passphrase can open them |
@@ -48,7 +49,7 @@ When a family leaves, the platform owner sets `family_groups.left_at` (SQL edito
 
 ## 4. Guardians' rights (approved)
 Requests go to the contact in section 6 and are completed within 30 days.
-- **Copy:** `scripts/family-data.sh export <family id>` writes everything Zivora holds about the family as one JSON file (family, guardians, children, every learner record, consents, dashboard records and audit entries). Send it securely and delete your copy.
+- **Copy:** `scripts/family-data.sh export <family id>` writes everything Zivora holds about the family as one JSON file (family, guardians, children, every learner record, family messages and fees from migration 024, consents, dashboard records and audit entries). Send it securely and delete your copy.
 - **Correction:** guardians ask the child's teacher, who corrects child details (parents cannot change them directly, migration 013). Assessment evidence is corrected by adding a new record, never by editing the old one (`docs/ASSESSMENT_GUIDELINES.md`).
 - **Deletion:** `scripts/family-data.sh delete <family id>` (asks you to type the family's name) deletes the family, its children and every record, the children's sign-ins, the guardians' accounts (unless they belong to another family, teach elsewhere or are admins), consents and the family's audit entries. Take a backup first. Backups holding the family age out within 30 days.
 

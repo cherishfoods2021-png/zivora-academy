@@ -1,8 +1,8 @@
 // Learning pathways (syllabi), lesson plans and weekly reports, for the parent
 // dashboard and the teacher page. The AI drafts each from the learner's
-// recorded evidence; a parent or the learner's teacher approves a pathway
-// before it becomes the active programme, and records what each lesson
-// actually covered. All text from the AI is set with textContent.
+// recorded evidence; the learner's teacher approves a pathway before it
+// becomes the active programme (parents read it and can ask for a new draft),
+// and a parent or teacher records what each lesson actually covered. All text from the AI is set with textContent.
 (function () {
   const STATUS = { draft: "Draft, waiting for review", approved: "Active programme", superseded: "Earlier version", rejected: "Rejected" };
   const LESSON_STATUS = { planned: "Planned", delivered: "Taught", partly_delivered: "Partly taught", not_delivered: "Not taught" };
@@ -63,8 +63,8 @@
     if (!pathBox) {
       const host = pathHost || document.getElementById("pathway");
       if (host) {
-        const [c, box] = card("pathwaysCard", "Learning pathways", "AI-drafted, approved by a parent or teacher",
-          "Zivora drafts each learner's pathway from their evidence: assessments, skills, tutor sessions and your notes. A draft becomes the active programme only when you approve it. Earlier versions are kept with the reason for each change. The tutor teaches toward the active pathway, and lessons are planned from it.");
+        const [c, box] = card("pathwaysCard", "Learning pathways", "AI-drafted, approved by the teacher",
+          "Zivora drafts each learner's pathway from their evidence: assessments, skills, tutor sessions and your notes. A draft becomes the active programme only when the learner's teacher approves it. Earlier versions are kept with the reason for each change. The tutor teaches toward the active pathway, and lessons are planned from it.");
         if (pathHost) host.append(c); else host.prepend(c);   // teacher page: after the reviews
         pathBox = box;
       }
@@ -146,7 +146,7 @@
     return d;
   }
 
-  function pathwayCard(p, history, lessons) {
+  function pathwayCard(p, history, lessons, canReview) {
     const c = el("div", "card", null, { "data-pathway": p.id, style: "margin:10px 0;padding:14px" });
     const head = el("div", "sectionhead");
     head.append(el("h3", null, `${p.subject} · version ${p.version}`, { style: "margin:0;font-size:16px" }), el("span", "tagline", `${STATUS[p.status]} · ${day(p.created_at)}`));
@@ -154,7 +154,10 @@
     if (p.change_reason) c.append(el("p", "sub", "Reason: " + p.change_reason));
     if (p.review_note) c.append(el("p", "sub", "Review note: " + p.review_note));
     c.append(pathwayBody(p));
-    if (p.status === "draft") {
+    if (p.status === "draft" && !canReview) {
+      c.append(el("p", "sub", "Waiting for the teacher's review. If something doesn't fit your child, draft a new version above with a note on what to change.", { "data-waiting-teacher": "" }));
+    }
+    if (p.status === "draft" && canReview) {
       const note = el("textarea", "field", null, { rows: "2", placeholder: "Optional note", "aria-label": "Review note" });
       const ok = el("button", "btn", "Approve as active programme", { type: "button" });
       const no = el("button", "btn ghost", "Reject", { type: "button" });
@@ -163,7 +166,7 @@
       no.addEventListener("click", () => busy(no, msg, () => api("POST", "/pathways/" + p.id + "/review", { action: "reject", note: note.value })));
       const actions = el("div", "formactions");
       actions.append(ok, no);
-      c.append(el("p", "sub", "Check the plan fits your child. Approving makes it the active programme; the current one is kept as an earlier version."), note, actions, msg);
+      c.append(el("p", "sub", "Check the plan fits the learner. Approving makes it the active programme; the current one is kept as an earlier version."), note, actions, msg);
     }
     if (p.status === "approved") {
       const lh = el("div", null, null, { style: "margin-top:10px" });
@@ -205,7 +208,7 @@
         const active = rows.filter(p => p.status === "approved" || p.status === "draft");
         const history = rows.filter(p => p.status === "superseded" || p.status === "rejected");
         const shown = active.length ? active : [rows[0]];
-        shown.forEach((p, i) => block.append(pathwayCard(p, i === shown.length - 1 ? history.filter(h => !shown.includes(h)) : [], data.lessons.filter(l => l.pathway_id === p.id))));
+        shown.forEach((p, i) => block.append(pathwayCard(p, i === shown.length - 1 ? history.filter(h => !shown.includes(h)) : [], data.lessons.filter(l => l.pathway_id === p.id), learner.canReview)));
       }
       parts.push(block);
     }

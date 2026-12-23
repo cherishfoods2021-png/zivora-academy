@@ -652,9 +652,19 @@ check("Parent drafts a pathway; the AI gets the learner's evidence and the bluep
   && /Never invent evidence/.test(pwSeen.instructions) && /Halves/.test(pwSeen.input[0].content), JSON.stringify(pv1));
 r = await plApi("/lessons", tokenA, { pathway_id: pv1.id });
 check("No lessons from a pathway that is not approved yet (409)", r.status === 409, String(r.status));
+// 023: only the learner's teacher (or an admin) approves a pathway. Parent A teaches Anamta, not Mayeda.
+const pvM = await pg("select gen_random_uuid()");
+await pg("insert into public.pathway_versions(id,student_id,subject,version,status) values ('" + pvM + "','" + mayeda + "','Mathematics',1,'draft')");
+r = await plApi("/pathways/" + pvM + "/review", tokenA, { action: "approve" });
+const revA = await (await plApi("/review", tokenA)).json();
+check("A parent who is not the learner's teacher cannot approve or reject a pathway (403), and the page says so",
+  r.status === 403 && (await plApi("/pathways/" + pvM + "/review", tokenA, { action: "reject" })).status === 403
+  && revA.learners.find(x => x.id === mayeda)?.canReview === false && revA.learners.find(x => x.id === anamta)?.canReview === true
+  && (await pg("select status from public.pathway_versions where id='" + pvM + "'")) === "draft", String(r.status));
+await pg("delete from public.pathway_versions where id='" + pvM + "'");
 await d1.evaluate(id => [...document.querySelectorAll('[data-pathway="' + id + '"] button')].find(b => b.textContent.startsWith("Approve")).click(), pv1.id);
 await d1.waitForFunction(id => document.querySelector('[data-pathway="' + id + '"]')?.innerText.includes("Active programme"), { timeout: 15000 }, pv1.id);
-check("Parent approves it as the active programme", (await pg("select status || '|' || (reviewed_by='" + aId + "') from public.pathway_versions where id='" + pv1.id + "'")) === "approved|true");
+check("The parent who is her teacher approves it as the active programme", (await pg("select status || '|' || (reviewed_by='" + aId + "') from public.pathway_versions where id='" + pv1.id + "'")) === "approved|true");
 await d1.evaluate(id => [...document.querySelectorAll('[data-pathway="' + id + '"] button')].find(b => b.textContent.startsWith("Plan next lesson")).click(), pv1.id);
 await d1.waitForSelector('[data-pathway="' + pv1.id + '"] [data-lesson]', { timeout: 20000 });
 const lessonId = await pg("select id from public.lesson_plans where pathway_id='" + pv1.id + "'");
@@ -690,6 +700,20 @@ check("Another family can neither write nor read Anamta's reports and plans", r.
 const { data: kPw } = await kid.from("pathway_versions").select("id");
 const { data: kRp } = await kid.from("progress_reports").select("id");
 check("The child reads no pathways or reports directly", kPw.length === 0 && kRp.length === 0);
+
+// --- My children on the parent dashboard (parent portal part two)
+await d2.reload();
+await d2.waitForSelector("#myChildren [data-child-tab]", { timeout: 20000 });
+const childTabs = await d2.$$eval("#myChildren [data-child-tab]", bs => bs.map(b => b.dataset.childTab).sort().join(","));
+check("My children is the first card on the parent's home screen, with a tab for each of the family's children only", childTabs === "Anamta,Hoorab,Mayeda", childTabs);
+await d2.evaluate(() => document.querySelector('#myChildren [data-child-tab="Anamta"]').click());
+await d2.waitForFunction(() => document.querySelector('#myChildren [data-child-subjects="Anamta"]'), { timeout: 15000 });
+const childText = await d2.$eval("#myChildren", d => d.innerText);
+const mathsLine = await d2.$eval('#myChildren [data-child-subject="Mathematics"]', d => d.innerText);
+check("Anamta's page shows each subject's levels from her evidence, the active pathway, the weekly report and the tutor's next step, with no percentages and no conversation",
+  !mathsLine.includes("Not assessed yet") && /right on their own/.test(mathsLine) && childText.includes("Mathematics: version 2, active programme")
+  && childText.includes("Latest:") && childText.includes("with the tutor") && childText.includes("Science") && !/%/.test(childText) && !childText.includes("Zivora:"), mathsLine);
+await d2.screenshot({ path: "/tmp/e2e/15b-my-children.png", fullPage: false });
 check("The assigned teacher sees the learner's tutor sessions", revT.sessions.length === 3 && revT.sessions.every(x => x.student_id === anamta));
 
 // Parent's other device picks up the child's reflection
