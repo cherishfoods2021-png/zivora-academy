@@ -42,6 +42,8 @@ It follows the AI Agent Blueprint (section on voice: "the same teaching and asse
 - The page plays replies from `blob:` addresses (CSP `media-src 'self' blob:`).
 
 ## Cost (owner chose this on 21 Dec 2026)
+Daily caps per learner (owner, 23 Dec 2026): about 20 minutes of listening (20 MB of recordings) and about 15 minutes of reading aloud (15,000 letters) a day, so at most about Rs 80 a learner a day. Past a cap the child is asked to type, or to read the messages, until the next day.
+
 OpenAI, through Zivora's server: about Rs 1 a minute for listening to the child and about Rs 4 a minute for Zivora speaking. Listen and read-aloud cost only when audio is played; switching off "Zivora reads to me" stops the automatic reading.
 
 ## Not yet done

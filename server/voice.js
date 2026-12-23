@@ -5,10 +5,12 @@
 // message would.
 import express from "express";
 import rateLimit from "express-rate-limit";
-import { VOICE_LIMITS, audioType, checkAudio, cleanLanguage, cleanSpeakText } from "./voice-core.js";
+import { VOICE_LIMITS, audioType, checkAudio, cleanLanguage, cleanSpeakText, dailyBudget } from "./voice-core.js";
 
-export function voiceRoutes({ requireUser, ai }) {
+export function voiceRoutes({ requireUser, ai, timeZone = "Asia/Karachi", now = () => new Date() }) {
   const router = express.Router();
+  const listenBudget = dailyBudget(VOICE_LIMITS.listenBytesPerDay), speakBudget = dailyBudget(VOICE_LIMITS.speakCharsPerDay);
+  const today = () => new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(now());
   const limiter = () => rateLimit({
     windowMs: 60_000, limit: VOICE_LIMITS.perMinute, standardHeaders: "draft-7", legacyHeaders: false,
     keyGenerator: req => req.user?.id || "anonymous"
@@ -38,6 +40,7 @@ export function voiceRoutes({ requireUser, ai }) {
     const bad = checkAudio(req.body, type);
     if (bad) return res.status(bad.status).json({ error: bad.error });
     const language = cleanLanguage(req.query.lang);
+    if (!listenBudget.take(req.user.id, today(), req.body.length)) return res.status(429).json({ error: "That's lots of talking for today! Please type for now, and talk again tomorrow." });
     try {
       const text = (await ai.transcribe({ audio: req.body, mime: type, language })).replace(/\s+/g, " ").trim().slice(0, 1000);
       if (!text) return res.status(422).json({ error: "I couldn't hear any words. Please try again, a bit closer to the microphone." });
@@ -52,6 +55,7 @@ export function voiceRoutes({ requireUser, ai }) {
   router.post("/speak", requireUser, ready, speakLimit, learner, async (req, res) => {
     const t = cleanSpeakText(req.body?.text);
     if (t.error) return res.status(400).json({ error: t.error });
+    if (!speakBudget.take(req.user.id, today(), t.text.length)) return res.status(429).json({ error: "Zivora has read aloud a lot today. You can read the messages, and listening is back tomorrow." });
     try {
       const audio = await ai.speak({ text: t.text, language: cleanLanguage(req.body?.lang) });
       res.set({ "Content-Type": "audio/mpeg", "Cache-Control": "no-store" }).send(audio);
