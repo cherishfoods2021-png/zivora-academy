@@ -135,3 +135,13 @@ test("voice routes: learners only, and recordings become text", async () => {
     assert.equal(r.status, 503);
   } finally { off.close(); }
 });
+
+import { dailyBudget } from "./voice-core.js";
+test("voice has a daily cap per learner, and a new day starts afresh", () => {
+  const b = dailyBudget(100);
+  assert.equal(b.take("kid", "2027-01-06", 60), true);
+  assert.equal(b.take("kid", "2027-01-06", 50), false);
+  assert.equal(b.left("kid", "2027-01-06"), 40);
+  assert.equal(b.take("other", "2027-01-06", 100), true);
+  assert.equal(b.take("kid", "2027-01-07", 100), true);
+});

@@ -8,8 +8,30 @@ export const VOICE_LIMITS = {
   maxAudioBytes: 1_500_000,   // about 90 seconds of browser speech (webm/opus)
   minAudioBytes: 1_000,       // shorter than this is a click, not speech
   maxSpeakChars: 1200,        // one Zivora reply (replies are kept short)
-  perMinute: 20               // per learner, for listening and speaking each
+  perMinute: 20,              // per learner, for listening and speaking each
+  // Daily caps per learner, so voice can't run up a big bill (owner: a daily
+  // cap on voice, 23 Dec 2026). About 20 minutes of listening (recordings are
+  // about 16 KB a second) and about 15 minutes of Zivora speaking a day.
+  listenBytesPerDay: 20_000_000,
+  speakCharsPerDay: 15_000
 };
+
+// Counts each learner's use per day, in the server's memory (a restart starts
+// the day's count again, which only ever happens on a deploy).
+export function dailyBudget(limit) {
+  const used = new Map();
+  return {
+    take(key, day, amount) {
+      const k = key + "|" + day;
+      const now = used.get(k) || 0;
+      if (now + amount > limit) return false;
+      used.set(k, now + amount);
+      if (used.size > 5000) for (const old of used.keys()) if (!old.endsWith("|" + day)) used.delete(old);
+      return true;
+    },
+    left(key, day) { return Math.max(0, limit - (used.get(key + "|" + day) || 0)); }
+  };
+}
 
 const AUDIO_TYPES = ["audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav", "audio/x-wav", "audio/aac", "audio/m4a", "audio/x-m4a"];
 
