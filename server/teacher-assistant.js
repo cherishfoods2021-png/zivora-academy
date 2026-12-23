@@ -1,4 +1,4 @@
-// The AI teaching assistant (migration 035). A teacher asks a question,
+// The AI teaching assistant (migration 038). A teacher asks a question,
 // optionally about one learner they teach; the server reads that learner's
 // recorded evidence with its own key, asks the AI through ai-provider.js, and
 // keeps the question and answer. Only the learner's teacher (or an owner or

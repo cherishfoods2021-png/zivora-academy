@@ -1,4 +1,4 @@
-// The AI teaching assistant on the teacher page (migration 035). The teacher
+// The AI teaching assistant on the teacher page (migration 038). The teacher
 // asks a question, about one of their learners or in general; the server
 // answers from that learner's recorded evidence only and keeps the answer.
 // Answers are suggestions for the teacher to judge, never decisions. Text the

@@ -1678,7 +1678,7 @@ await dTM.waitForSelector('#workloadCard [data-leave="approved"]', { visible: tr
 await dAL.browserContext().close();
 check("The teacher sees the leave approved, with the note", (await dTM.$eval('#workloadCard [data-leave="approved"]', d => d.innerText)).includes("Enjoy the wedding"));
 
-// --- AI teaching assistant (035): answers from Anamta's records only.
+// --- AI teaching assistant (038): answers from Anamta's records only.
 await dTM.click('[data-menu="assistant"]');
 await dTM.waitForSelector('#assistantCard [data-assistant-form]', { visible: true, timeout: 15000 });
 await dTM.evaluate(id => { const f = document.querySelector("#assistantCard [data-assistant-form]"); f.querySelector("select").value = id; f.querySelector("textarea").value = "Why is she finding halves hard?"; f.querySelector("button[type=submit]").click(); }, anamta);
@@ -1695,7 +1695,7 @@ const asB = await fetch(APP + "/api/teacher-assistant", { method: "POST", header
 const { data: aAsk, error: aAskErr } = await pB.from("teacher_assistant_requests").select("id");
 check("Another family cannot ask about Anamta or read the assistant's answers", asB.status === 403 && !aAskErr && (aAsk || []).length === 0, String(asB.status));
 
-// --- My development (036): activity from existing records, and the teacher's own goal.
+// --- My development (039): activity from existing records, and the teacher's own goal.
 await dTM.click('[data-menu="development"]');
 await dTM.waitForSelector('#developmentCard [data-development-activity]', { visible: true, timeout: 15000 });
 const devText = await dTM.$eval("#developmentCard", d => d.innerText);
