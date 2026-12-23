@@ -96,7 +96,7 @@ test("pathway drafts, draft reports, unrecorded lessons and due recall checks ar
 });
 
 test("Today is ordered by kind of work, never by how a child is doing", () => {
-  assert.deepEqual(th.ORDER, ["wellbeing", "checkin", "message", "pathway", "report", "lesson", "recall"]);
+  assert.deepEqual(th.ORDER, ["wellbeing", "checkin", "message", "pathway", "report", "lesson", "support", "recall"]);
 });
 
 test("a learner's profile holds only that learner's records and what is waiting about them", () => {
@@ -119,4 +119,46 @@ test("a learner's profile holds only that learner's records and what is waiting 
   assert.equal(p.observations.length, 1);
   assert.deepEqual(p.waiting.map(w => w.text), ["Review Sara's Mathematics check-in"]);
   assert.equal(th.profile("nobody", d), null);
+});
+
+test("an open support plan due for follow-up is listed; a closed or later one is not", () => {
+  const items = th.todayList(base({ plans: [
+    { student_id: "s-1", subject: "Mathematics", skill: "Halves", status: "open", follow_up_on: "2027-01-06" },
+    { student_id: "s-1", subject: "English", status: "open", follow_up_on: "2027-01-09" },
+    { student_id: "s-2", subject: "Science", status: "closed", follow_up_on: "2027-01-01" }
+  ] }));
+  assert.deepEqual(items.map(i => i.text), ["Follow up Sara's Mathematics support plan: Halves"]);
+  assert.equal(items[0].section, "support");
+});
+
+test("support suggestions describe the evidence, skip skills with an open plan and learners not taught", () => {
+  const flags = th.supportFlags(base({
+    skills: [
+      { student_id: "s-1", subject: "Mathematics", skill: "Halves", status: "Introduced", not_yet_count: 3, independent_count: 0, supported_count: 0, last_checked: "2027-01-05" },
+      { student_id: "s-2", subject: "English", skill: "Commas", status: "Practising", not_yet_count: 0, independent_count: 0, supported_count: 4, last_checked: "2027-01-04" },
+      { student_id: "s-2", subject: "English", skill: "Full stops", status: "Practising", not_yet_count: 1, independent_count: 2, supported_count: 1 },
+      { student_id: "s-1", subject: "Science", skill: "Plants", status: "Practising", not_yet_count: 4, independent_count: 0 },
+      { student_id: "s-9", subject: "Mathematics", skill: "Halves", status: "Introduced", not_yet_count: 5, independent_count: 0 },
+      { student_id: "s-1", subject: "Mathematics", skill: "Doubles", status: "Nearly secure", not_yet_count: 3, independent_count: 3 }
+    ],
+    plans: [{ student_id: "s-1", skill: "plants", status: "open" }]
+  }));
+  assert.deepEqual(flags.map(f => f.name + " " + f.skill + ": " + f.gap), [
+    "Sara Halves: 3 tries not right yet, none right on their own",
+    "Omar Commas: Right only with help so far (4 times), not yet on their own"
+  ]);
+  assert.ok(flags.every(f => !/struggl|weak|poor|lazy|behind/i.test(f.gap)), "no labels about the child");
+});
+
+test("the timeline lists one learner's events newest first", () => {
+  const t = th.timeline("s-1", base({
+    checkIns: [{ student_id: "s-1", subject: "Mathematics", status: "approved", started_at: "2027-01-01T09:00:00Z", reviewed_at: "2027-01-02T09:00:00Z" }],
+    journal: [{ student_id: "s-1", area: "communication", observed_on: "2027-01-03", what_happened: "Explained halves" }],
+    plans: [{ student_id: "s-1", subject: "Mathematics", gap: "3 tries", status: "closed", created_at: "2027-01-04T00:00:00Z", closed_at: "2027-01-05T00:00:00Z", outcome: "Right twice" }],
+    decisions: [{ student_id: "s-2", skill: "x", decision: "confirm", ai_status: "Practising", created_at: "2027-01-06T00:00:00Z" }]
+  }));
+  assert.deepEqual(t.map(e => e.text), [
+    "Support plan closed: Right twice", "Support plan started in Mathematics: 3 tries", "Journal (communication): Explained halves",
+    "Mathematics check-in result approved", "Mathematics check-in started"
+  ]);
 });

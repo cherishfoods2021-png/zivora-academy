@@ -25,6 +25,7 @@
   const SECTIONS = [
     ["home", "Home"], ["students", "My students"], ["checkins", "Check-ins", "aiCheckInsCard"],
     ["tutor", "Tutor sessions", "tutorSessionsCard"], ["skills", "Skills and mastery", "masteryCard"],
+    ["support", "Support plans", "supportPlansCard"], ["journal", "Observation journal", "journalCard"],
     ["plans", "Pathways and lessons", "pathwaysCard"], ["reports", "Reports", "progressReportsCard"],
     ["messages", "Messages", "familyMessages"], ["timetable", "Timetable", "myTimetable"], ["account", "My account"]
   ];
@@ -44,19 +45,23 @@
   async function load() {
     const uid = (await sb.auth.getSession()).data.session?.user?.id;
     const t = today();
-    const [a, p, m, ts, msg, slots, groups, hol] = await Promise.all([
+    const [a, p, m, ts, msg, slots, groups, hol, plans, steps, journal] = await Promise.all([
       quiet(api("/api/assessments/review")), quiet(api("/api/plans/review")), quiet(api("/api/mastery/review")), quiet(api("/api/tutor-sessions/review")),
       sb.from("family_messages").select("student_id,author_id,author_role,author_name,kind,created_at").order("created_at", { ascending: false }).limit(300),
       sb.from("timetable_slots").select("id,group_id,subject,weekday,starts_at,minutes").eq("teacher_profile_id", uid || ""),
       sb.from("class_groups").select("id,name"),
-      sb.from("holidays").select("name,starts_on,ends_on").gte("ends_on", t).order("starts_on").limit(5)
+      sb.from("holidays").select("name,starts_on,ends_on").gte("ends_on", t).order("starts_on").limit(5),
+      sb.from("support_plans").select("id,student_id,subject,skill,gap,plan,follow_up_on,status,outcome,created_at,closed_at").limit(300),
+      sb.from("support_plan_steps").select("plan_id,student_id,kind,body,created_at").limit(1000),
+      sb.from("journal_entries").select("student_id,area,observed_on,what_happened,interpretation,author_name,created_at").order("observed_on", { ascending: false }).limit(300)
     ]);
     data = {
       today: t, me: uid,
       learners: (a?.learners || []).filter(l => l.canReview),
       checkIns: a?.checkIns || [], pathways: p?.pathways || [], lessons: p?.lessons || [], reports: p?.reports || [],
       skills: m?.skills || [], observations: m?.observations || [], sessions: ts?.sessions || [],
-      messages: msg.data || [], slots: slots.data || [], groups: groups.data || [], holidays: hol.data || []
+      messages: msg.data || [], slots: slots.data || [], groups: groups.data || [], holidays: hol.data || [],
+      plans: plans.data || [], steps: steps.data || [], journal: journal.data || [], decisions: m?.decisions || [], requests: a?.requests || []
     };
     return data;
   }
@@ -148,7 +153,13 @@
     wrap.append(block("Recent tutor sessions", p.sessions.length ? p.sessions.map(s => line(`${day(s.started_at)} · ${s.subject}` + (s.next_step ? ". Next step: " + s.next_step : ""))) : [empty("No tutor sessions yet.")]));
     wrap.append(block("Pathways", p.pathways.length ? p.pathways.map(x => line(`${x.subject}: version ${x.version}, ${x.status === "approved" ? "active programme" : "draft waiting for you"}`)) : [empty("No pathway yet.")]));
     wrap.append(block("Your observations", p.observations.length ? p.observations.map(o => line(`${day(o.observed_on)} · ${o.subject || ""}: ${o.objective || ""}` + (o.note ? ". " + o.note : ""))) : [empty("None recorded yet. Add one in Skills and mastery.")]));
+    wrap.append(block("Support plans", p.plans.length ? p.plans.map(x => line(`${x.subject}${x.skill ? ": " + x.skill : ""}. ${x.gap}` + (x.follow_up_on ? `. Follow up ${day(x.follow_up_on)}` : ""))) : [empty("No open support plan.")]));
+    wrap.append(block("Journal", p.journal.length ? p.journal.map(j => line(`${day(j.observed_on)} · ${j.area}: ${j.what_happened}`)) : [empty("No journal notes yet.")]));
     wrap.append(block("Latest report", p.report ? [line(`${p.report.kind === "monthly" ? "Monthly" : "Weekly"}, ${day(p.report.period_start)} to ${day(p.report.period_end)}` + (p.report.teacher_comment ? ", with your comment" : ", no comment from you yet"))] : [empty("No report yet.")]));
+    const tl = el("details", { "data-timeline": p.name }, [el("summary", { text: `Learning timeline (${p.timeline.length} events)` })]);
+    for (const e of p.timeline) tl.append(line(`${day(e.at)} · ${e.text}`, { "data-timeline-event": e.kind }));
+    if (!p.timeline.length) tl.append(empty("Nothing recorded yet."));
+    wrap.append(block("Learning timeline", [el("p", { class: "sub", style: "margin:0 0 4px", text: "Lessons, check-ins, tutor sessions, observations, journal notes, support plans, pathway changes and mastery decisions, newest first." }), tl]));
     return wrap;
   }
 
