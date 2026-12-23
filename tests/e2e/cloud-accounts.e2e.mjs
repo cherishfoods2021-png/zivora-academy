@@ -1606,6 +1606,71 @@ const { error: bResErr } = await userB.from("teaching_resources").insert({ title
 // Parent A is also Anamta's teacher, so reads the whole library; a parent who teaches no one (Parent B) can't add to it.
 check("Anamta's parent reads the resource shared with her; another family reads none; a parent who teaches no one cannot add to the library",
   (aRes || []).some(x => x.title === "Halves with paper strips") && (bRes || []).length === 0 && (bShares || []).length === 0 && Boolean(bResErr), String(bResErr?.message));
+// --- My workload (034): the week, a parent meeting, leave and teaching hours.
+const tVId = await pg("select id from auth.users where email='teacher@example.com'");
+const wday = await pg("select extract(isodow from (now() at time zone 'Asia/Karachi'))::int");
+await pg("insert into public.class_groups(id,name) values ('0f300000-0000-4000-8000-000000000001','Workload class')");
+await pg("insert into public.timetable_slots(group_id,subject,weekday,starts_at,minutes,teacher_profile_id) values ('0f300000-0000-4000-8000-000000000001','Science'," + wday + ",'07:00',50,'" + tVId + "')");
+await dTM.reload();
+await dTM.waitForSelector('[data-menu="workload"]', { visible: true, timeout: 20000 });
+await dTM.click('[data-menu="workload"]');
+await dTM.waitForSelector('#workloadCard [data-workload-hours]', { visible: true, timeout: 20000 });
+const wText = await dTM.$eval("#workloadCard", d => d.innerText);
+check("My workload shows this week's class session and its teaching hours", wText.includes("07:00 · 50 min · Science (Workload class)") && wText.includes("50 min of class sessions this week"), wText.slice(0, 300));
+const tomorrow = await pg("select ((now() at time zone 'Asia/Karachi')::date + 1)::text");
+await dTM.evaluate(d => {
+  const f = document.querySelector("#workloadCard [data-new-meeting]");
+  f.closest("details").open = true;
+  f.querySelector('select[aria-label="Learner"]').value = [...f.querySelector('select[aria-label="Learner"]').options].find(o => o.textContent === "Anamta").value;
+  f.querySelector('input[aria-label="Meeting date"]').value = d;
+  f.querySelector('input[aria-label="Meeting time"]').value = "16:30";
+  f.querySelector('input[aria-label="What it\'s about"]').value = "Fractions progress";
+  f.querySelector('textarea[aria-label="Notes"]').value = "Bring the halves worksheet";
+  f.querySelector("button[type=submit]").click();
+}, tomorrow);
+await dTM.waitForSelector("#workloadCard [data-meeting]", { timeout: 15000 });
+check("The teacher sets up a parent meeting at 4:30 PM Pakistan time, stamped as theirs",
+  (await pg("select to_char(starts_at at time zone 'Asia/Karachi','HH24:MI') || '|' || (teacher_profile_id='" + tVId + "')::text || '|' || status from public.teacher_meetings where title='Fractions progress'")) === "16:30|true|scheduled");
+await dTM.evaluate(() => { document.querySelector('#workloadCard [data-meeting] input[aria-label="Outcome"]').value = "Ten minutes of halves a day"; document.querySelector("#workloadCard [data-meeting-done]").click(); });
+await dTM.waitForSelector("#workloadCard [data-meeting-held]", { timeout: 15000 });
+check("The teacher marks it as held with what was agreed", (await pg("select status || '|' || outcome from public.teacher_meetings where title='Fractions progress'")) === "done|Ten minutes of halves a day");
+const { data: aMeet } = await pA.from("teacher_meetings").select("title,outcome");
+const { data: bMeet } = await userB.from("teacher_meetings").select("id");
+const { error: bMeetErr } = await userB.from("teacher_meetings").insert({ student_id: anamta, starts_at: new Date(Date.now() + 86400000).toISOString(), title: "Planted" });
+check("Anamta's parent reads the meeting and what was agreed; another family reads none and cannot set one up for her",
+  (aMeet || []).length === 1 && aMeet[0].outcome === "Ten minutes of halves a day" && (bMeet || []).length === 0 && Boolean(bMeetErr));
+const leaveFrom = await pg("select ((now() at time zone 'Asia/Karachi')::date + 40)::text");
+await dTM.evaluate(d => {
+  const f = document.querySelector("#workloadCard [data-new-leave]");
+  f.closest("details").open = true;
+  f.querySelector('input[aria-label="First day of leave"]').value = d;
+  f.querySelector('input[aria-label="Last day of leave"]').value = d;
+  f.querySelector('input[aria-label="Reason"]').value = "Family wedding";
+  f.querySelector("button[type=submit]").click();
+}, leaveFrom);
+await dTM.waitForSelector('#workloadCard [data-leave="requested"]', { timeout: 15000 });
+const leaveId = await pg("select id from public.teacher_leave where reason='Family wedding'");
+check("The teacher asks for leave, waiting for a decision", (await pg("select status || '|' || (teacher_profile_id='" + tVId + "')::text from public.teacher_leave where id='" + leaveId + "'")) === "requested|true");
+const tLeave = createClient(URL_SB, ANON, { auth: { persistSession: false } });
+await tLeave.auth.signInWithPassword({ email: "teacher@example.com", password: "Test-pass-123" });
+await tLeave.from("teacher_leave").update({ status: "approved" }).eq("id", leaveId);
+const { data: aLeave } = await pA.from("teacher_leave").select("id");
+check("The teacher cannot approve their own leave, and parents read no leave", (await pg("select status from public.teacher_leave where id='" + leaveId + "'")) === "requested" && (aLeave || []).length === 0);
+const dAL = await newDevice();
+await dAL.goto(APP);
+await signIn(dAL, "academy.admin@example.com");
+await dAL.waitForSelector('#leaveCard [data-leave-request="' + leaveId + '"]', { timeout: 20000 });
+await dAL.type('#leaveCard [data-leave-request="' + leaveId + '"] input', "Enjoy the wedding");
+await dAL.click('#leaveCard [data-leave-approve="' + leaveId + '"]');
+await dAL.waitForSelector('#leaveCard [data-leave-done="approved"]', { timeout: 15000 });
+check("The owner approves the leave on the admin page, stamped with who decided",
+  (await pg("select status || '|' || decision_note || '|' || (decided_by='" + admId + "')::text from public.teacher_leave where id='" + leaveId + "'")) === "approved|Enjoy the wedding|true");
+await dTM.reload();
+await dTM.waitForSelector('[data-menu="workload"]', { visible: true, timeout: 20000 });
+await dTM.click('[data-menu="workload"]');
+await dTM.waitForSelector('#workloadCard [data-leave="approved"]', { visible: true, timeout: 20000 });
+await dAL.browserContext().close();
+check("The teacher sees the leave approved, with the note", (await dTM.$eval('#workloadCard [data-leave="approved"]', d => d.innerText)).includes("Enjoy the wedding"));
 await dTM.browserContext().close();
 await dPM.reload();
 await dPM.waitForSelector("#myChildren [data-child-tab]", { timeout: 20000 });
@@ -1613,6 +1678,7 @@ await dPM.evaluate(() => document.querySelector('#myChildren [data-child-tab="An
 await dPM.waitForSelector('#myChildren [data-shared-resource]', { timeout: 15000 });
 const libText = await dPM.$eval("#myChildren", d => d.innerText);
 check("My children shows the resource the teacher shared, with the note and a download", libText.includes("Resources from the teacher") && libText.includes("Halves with paper strips") && libText.includes("Try the first page") && Boolean(await dPM.$('#myChildren [data-resource-download]')), libText.slice(0, 300));
+check("My children shows the meeting with the teacher and what was agreed", libText.includes("Meetings with the teacher") && libText.includes("Fractions progress") && libText.includes("Agreed: Ten minutes of halves a day"));
 r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokPA }, body: JSON.stringify({ student_id: anamta, username: "anamta-lib", password: "Kid-pass-9" }) });
 const dKL = await newDevice();
 await dKL.goto(APP + "/learner.html");

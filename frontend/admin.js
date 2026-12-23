@@ -390,6 +390,9 @@
     await loadFees();
     await loadAnnouncements();
     try { await loadRecords(all); } catch (err) { $("dashMsg").textContent = "Could not load the records: " + err.message; }
+    if (window.ZivoraAdminLeave) {
+      try { await window.ZivoraAdminLeave.load({ sb, el }); } catch { /* the leave card stays empty */ }
+    }
     if (window.ZivoraAdminTimetable) {
       try { await window.ZivoraAdminTimetable.load({ sb, core, el, students, profiles, teacherChoices, reload: load }); }
       catch (err) { $("classMsg").textContent = "Could not load the timetable: " + err.message; }
