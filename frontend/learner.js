@@ -1,6 +1,9 @@
 // Zivora learner space: a child signs in with the username and password their
 // parent made, learns with the AI tutor, sees their own reflections and skills, and takes check-ins
-// with the AI. Assessment results are for parents and are never shown here.
+// with the AI. Assessment results and mastery labels are for parents and the
+// teacher and are never shown here. The space opens on My home (learner
+// portal part one): a Today list from /api/learner/today and the child's
+// subjects, with a menu to Learn with Zivora, Check-ins and My journal.
 // The database (Row Level Security) is what keeps siblings' and other families'
 // records out; this page only shows what the database returns.
 (function () {
@@ -74,6 +77,8 @@
     $("tutorChat").hidden = true; $("tutorPick").hidden = false;
     $("checkInChat").hidden = true; $("checkInPick").hidden = false;
     $("learnerUsername").value = "";
+    delete document.body.dataset.band;
+    showSection("home");
     show("signInView");
   }
   $("learnerSignOut").addEventListener("click", signOut);
@@ -140,19 +145,75 @@
     }));
   }
 
-  async function loadMastery() {
-    const list = $("masteryList");
-    const { data, error } = await sb.from("mastery_records")
-      .select("subject,skill,status,observed_on").eq("student_id", student.id)
-      .order("observed_on", { ascending: false, nullsFirst: false }).limit(50);
-    if (error) return emptyLine(list, "Couldn't load your skills.");
-    if (!data.length) return emptyLine(list, "Your parent hasn't added any skills yet.");
-    list.replaceChildren(...data.map(m => {
-      const item = el("div", "item");
-      const top = el("div", null, m.skill || m.subject || "Skill");
-      if (m.status) top.append(el("span", "tag", m.status));
-      item.append(top, el("div", "when", [m.subject, niceDate(m.observed_on)].filter(Boolean).join(" · ")));
-      return item;
+
+  // ---------- My home and the menu (learner portal part one) ----------
+  const H = window.ZivoraLearnerHomeCore;
+  const SECTIONS = H ? H.SECTIONS : ["home", "learn", "checkins", "journal"];
+  function sectionFromHash() {
+    const h = location.hash.replace("#", "");
+    return SECTIONS.includes(h) ? h : "home";
+  }
+  function showSection(name) {
+    if (!SECTIONS.includes(name)) name = "home";
+    for (const box of document.querySelectorAll("[data-section]")) box.hidden = box.dataset.section !== name;
+    for (const b of document.querySelectorAll("#menu [data-go]")) {
+      if (b.dataset.go === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    }
+    try { history.replaceState(null, "", name === "home" ? location.pathname : "#" + name); } catch (_) { /* ignore */ }
+  }
+  for (const b of document.querySelectorAll("#menu [data-go]")) b.addEventListener("click", () => {
+    showSection(b.dataset.go);
+    if (b.dataset.go === "home") loadHome();
+    window.scrollTo(0, 0);
+  });
+  // A tap on Today or a subject: open that place, and for a subject start
+  // (or carry on) learning it with Zivora.
+  function go(target) {
+    if (!target) return;
+    showSection(target.section);
+    window.scrollTo(0, 0);
+    if (target.section === "learn" && target.subject && !$("tutorPick").hidden) {
+      const b = document.querySelector(`#tutorSubjects button[data-subject="${CSS.escape(target.subject)}"]`);
+      if (b && !b.disabled) b.click();
+    }
+  }
+  async function loadHome() {
+    const list = $("todayList"), msg = $("todayMsg");
+    msg.textContent = "";
+    $("welcome").textContent = H ? H.welcome(document.body.dataset.band || "middle", new Date().getHours()) : "";
+    let today;
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch("/api/learner/today", { headers: { Authorization: "Bearer " + (session ? session.access_token : "") } });
+      today = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(today.error || "");
+    } catch (e) {
+      list.replaceChildren();
+      msg.textContent = "Your plan for today couldn't load. You can still pick something from the menu.";
+      return;
+    }
+    const band = ["young", "middle", "older"].includes(today.band) ? today.band : "middle";
+    document.body.dataset.band = band;
+    $("welcome").textContent = H.welcome(band, new Date().getHours());
+    const t = H.todayLines(today, band);
+    list.replaceChildren(...t.lines.map(l => {
+      if (!l.go) return el("p", "line", l.text);
+      const b = el("button", null, l.text);
+      b.type = "button";
+      b.dataset.today = l.go.section;
+      b.addEventListener("click", () => go(l.go));
+      return b;
+    }));
+    if (t.empty) list.append(el("p", "muted", t.empty));
+    $("todayHoliday").hidden = !t.holiday; $("todayHoliday").textContent = t.holiday || "";
+    $("todayLeft").hidden = !t.left; $("todayLeft").textContent = t.left || "";
+    $("homeSubjects").replaceChildren(...(today.subjects || []).map(s => {
+      const b = el("button", null, H.icon(s.name) + " " + s.name);
+      b.type = "button";
+      b.dataset.homeSubject = s.key;
+      if (s.hint) b.append(el("small", null, s.hint));
+      b.addEventListener("click", () => go({ section: "learn", subject: s.key }));
+      return b;
     }));
   }
 
@@ -398,7 +459,8 @@
     $("hello").textContent = `Hello, ${student.display_name}!`;
     show("spaceView");
     showChildNotice(uid);
-    await Promise.all([loadTutor(), loadReflections(), loadMastery(), loadCheckIns()]);
+    showSection(sectionFromHash());
+    await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns()]);
   }
 
   // A one-line, child-friendly privacy note the first time on this device.

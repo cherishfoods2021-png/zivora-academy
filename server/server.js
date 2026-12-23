@@ -20,6 +20,7 @@ import { providerFromEnv } from "./ai-provider.js";
 import { voiceRoutes } from "./voice.js";
 import { adminRoutes } from "./admin.js";
 import { familyRoutes } from "./family.js";
+import { learnerHomeRoutes } from "./learner-home.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -151,6 +152,7 @@ export function createApp(env = process.env, deps = {}) {
 
   app.use("/api/family", familyRoutes({ requireUser, adminClient, appUrl: env.ZIVORA_APP_URL || "" }));
   app.use("/api/mastery", masteryRoutes({ requireUser, adminClient }));
+  app.use("/api/learner", learnerHomeRoutes({ requireUser, adminClient, timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", now: deps.now }));
   app.use("/api/plans", planRoutes({ requireUser, adminClient, ai: assessor, timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", now: deps.now }));
 
   // Structured records API from V23 (used as modules move off browser storage).
