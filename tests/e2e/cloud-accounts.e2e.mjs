@@ -1465,21 +1465,25 @@ await dTM.evaluate(id => {
 }, resId);
 await dTM.waitForSelector('#resourcesCard [data-resource="' + resId + '"] [data-resource-share="' + anamta + '"]', { timeout: 15000 });
 check("The teacher shares it with Anamta, with a note", (await pg("select note from public.resource_shares where resource_id='" + resId + "' and student_id='" + anamta + "'")) === "Try the first page");
+// A fresh sign-in for Parent A: the earlier session is over an hour old by now.
+const pA = createClient(URL_SB, ANON, { auth: { persistSession: false } });
+await pA.auth.signInWithPassword({ email: "parent.a@example.com", password: "Test-pass-123" });
+const tokPA = (await pA.auth.getSession()).data.session.access_token;
 const tLibTok = (await (async () => { const c = createClient(URL_SB, ANON, { auth: { persistSession: false } }); await c.auth.signInWithPassword({ email: "teacher@example.com", password: "Test-pass-123" }); return (await c.auth.getSession()).data.session.access_token; })());
 const upload = (tok, bytes, name) => fetch(APP + "/api/resources/" + resId + "/file", { method: "POST", body: bytes, headers: { "Content-Type": "application/octet-stream", "X-File-Name": name, ...(tok ? { Authorization: "Bearer " + tok } : {}) } });
 let rr = await upload(tLibTok, Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03]), "game.exe");
 check("A program is refused as a resource file (400)", rr.status === 400, String(rr.status));
-rr = await upload(tokenA, Buffer.from("%PDF-1.4"), "mine.pdf");
+rr = await upload(tokPA, Buffer.from("%PDF-1.4"), "mine.pdf");
 check("A parent cannot attach a file to a teacher's resource (403)", rr.status === 403, String(rr.status));
 const fileGet = tok => fetch(APP + "/api/resources/" + resId + "/file", { headers: tok ? { Authorization: "Bearer " + tok } : {} });
-rr = await fileGet(tokenA);
+rr = await fileGet(tokPA);
 const fileBody = rr.ok ? await rr.text() : "";
 check("Anamta's parent downloads the shared file, as a download", rr.status === 200 && fileBody.startsWith("%PDF-1.4") && /^attachment;/.test(rr.headers.get("content-disposition") || ""), String(rr.status));
 check("Another family cannot download it, and nor can someone signed out", (await fileGet(tokB)).status === 404 && (await fileGet(null)).status === 401);
-const { data: aRes } = await userA.from("teaching_resources").select("title");
+const { data: aRes } = await pA.from("teaching_resources").select("title");
 const { data: bRes } = await userB.from("teaching_resources").select("title");
 const { data: bShares } = await userB.from("resource_shares").select("id");
-const { error: aResErr } = await userA.from("teaching_resources").insert({ title: "Planted", kind: "link", subject: "Mathematics", url: "https://example.org" });
+const { error: aResErr } = await pA.from("teaching_resources").insert({ title: "Planted", kind: "link", subject: "Mathematics", url: "https://example.org" });
 check("Anamta's parent reads the resource shared with her; another family reads none; parents cannot add to the library",
   (aRes || []).map(x => x.title).join() === "Halves with paper strips" && (bRes || []).length === 0 && (bShares || []).length === 0 && Boolean(aResErr));
 
@@ -1511,9 +1515,9 @@ check("The teacher sets up a parent meeting at 4:30 PM Pakistan time, stamped as
 await dTM.evaluate(() => { document.querySelector('#workloadCard [data-meeting] input[aria-label="Outcome"]').value = "Ten minutes of halves a day"; document.querySelector("#workloadCard [data-meeting-done]").click(); });
 await dTM.waitForSelector("#workloadCard [data-meeting-held]", { timeout: 15000 });
 check("The teacher marks it as held with what was agreed", (await pg("select status || '|' || outcome from public.teacher_meetings where title='Fractions progress'")) === "done|Ten minutes of halves a day");
-const { data: aMeet } = await userA.from("teacher_meetings").select("title,outcome");
+const { data: aMeet } = await pA.from("teacher_meetings").select("title,outcome");
 const { data: bMeet } = await userB.from("teacher_meetings").select("id");
-const { error: aMeetErr } = await userA.from("teacher_meetings").insert({ student_id: anamta, starts_at: new Date(Date.now() + 86400000).toISOString(), title: "Planted" });
+const { error: aMeetErr } = await pA.from("teacher_meetings").insert({ student_id: anamta, starts_at: new Date(Date.now() + 86400000).toISOString(), title: "Planted" });
 check("Anamta's parent reads the meeting and what was agreed; another family reads none; parents cannot set one up",
   (aMeet || []).length === 1 && aMeet[0].outcome === "Ten minutes of halves a day" && (bMeet || []).length === 0 && Boolean(aMeetErr));
 const leaveFrom = await pg("select ((now() at time zone 'Asia/Karachi')::date + 40)::text");
@@ -1531,7 +1535,7 @@ check("The teacher asks for leave, waiting for a decision", (await pg("select st
 const tLeave = createClient(URL_SB, ANON, { auth: { persistSession: false } });
 await tLeave.auth.signInWithPassword({ email: "teacher@example.com", password: "Test-pass-123" });
 await tLeave.from("teacher_leave").update({ status: "approved" }).eq("id", leaveId);
-const { data: aLeave } = await userA.from("teacher_leave").select("id");
+const { data: aLeave } = await pA.from("teacher_leave").select("id");
 check("The teacher cannot approve their own leave, and parents read no leave", (await pg("select status from public.teacher_leave where id='" + leaveId + "'")) === "requested" && (aLeave || []).length === 0);
 await dAdm.reload();
 await dAdm.waitForSelector('#leaveCard [data-leave-request="' + leaveId + '"]', { timeout: 20000 });
@@ -1553,7 +1557,7 @@ await dPM.waitForSelector('#myChildren [data-shared-resource]', { timeout: 15000
 const libText = await dPM.$eval("#myChildren", d => d.innerText);
 check("My children shows the resource the teacher shared, with the note and a download", libText.includes("Resources from the teacher") && libText.includes("Halves with paper strips") && libText.includes("Try the first page") && Boolean(await dPM.$('#myChildren [data-resource-download]')), libText.slice(0, 300));
 check("My children shows the meeting with the teacher and what was agreed", libText.includes("Meetings with the teacher") && libText.includes("Fractions progress") && libText.includes("Agreed: Ten minutes of halves a day"));
-r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokenA }, body: JSON.stringify({ student_id: anamta, username: "anamta-lib", password: "Kid-pass-9" }) });
+r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokPA }, body: JSON.stringify({ student_id: anamta, username: "anamta-lib", password: "Kid-pass-9" }) });
 const dKL = await newDevice();
 await dKL.goto(APP + "/learner.html");
 await dKL.waitForSelector("#learnerUsername", { visible: true, timeout: 15000 });
