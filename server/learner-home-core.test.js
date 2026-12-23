@@ -82,7 +82,22 @@ test("effort counts use only what the child did, never marks or help levels", ()
     checkins: [{ finished_at: "2027-01-06T06:00:00Z", started_at: "2027-01-06T05:30:00Z", items: [{ mark: "not_yet" }] }, { finished_at: null, started_at: "2027-01-07T05:00:00Z" }],
     reflections: [{ reflected_on: "2027-01-06" }, { reflected_on: "2027-01-08" }]
   });
-  assert.deepEqual(c, { chats: 2, subjects: 2, checkins: 1, reflections: 2, days: 3 });
+  assert.deepEqual(c, { chats: 2, subjects: 2, checkins: 1, reflections: 2, days: 3, subjectDays: { Mathematics: 1, English: 1 } });
+});
+
+test("days of learning per subject count each day once, from finished chats and check-ins only", () => {
+  const c = effortCounts({
+    sessions: [
+      { status: "finished", learner_messages: 2, subject: "Mathematics", started_at: "2027-01-04T05:00:00Z" },
+      { status: "finished", learner_messages: 5, subject: "Mathematics", started_at: "2027-01-04T09:00:00Z" },
+      { status: "finished", learner_messages: 1, subject: "Mathematics", started_at: "2027-01-05T05:00:00Z" },
+      { status: "finished", learner_messages: 0, subject: "Science", started_at: "2027-01-05T05:00:00Z" },
+      { status: "open", learner_messages: 3, subject: "Science", started_at: "2027-01-06T05:00:00Z" }
+    ],
+    checkins: [{ subject: "Science", finished_at: "2027-01-07T06:00:00Z", started_at: "2027-01-07T05:30:00Z" }, { subject: "Mathematics", finished_at: "2027-01-06T06:00:00Z", started_at: "2027-01-06T05:00:00Z" }],
+    reflections: []
+  });
+  assert.deepEqual(c.subjectDays, { Mathematics: 3, Science: 1 });
 });
 
 test("badges are earned by effort and the next two show what's coming", () => {

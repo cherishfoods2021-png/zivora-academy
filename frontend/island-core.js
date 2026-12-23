@@ -17,15 +17,37 @@ export const RING = 5.6;        // how far the zones sit from the middle
 export const zoneAngle = i => (i / ZONES.length) * Math.PI * 2 + Math.PI / 6;
 export const zoneSpot = i => ({ x: Math.sin(zoneAngle(i)) * RING, z: Math.cos(zoneAngle(i)) * RING });
 
+// Zones that grow (owner's ask, 24 Dec 2026): each zone grows with the days a
+// child has learned in its subject (a finished chat or check-in on that day,
+// counted on the server). Effort only, never marks or speed; it only ever goes
+// up, so a break never takes anything away; and it is never compared.
+export const GROWTH = [1, 3, 6];   // days to wake, to grow, to bloom
+export const STAGES = ["asleep", "waking", "growing", "blooming"];
+export const stageOf = days => GROWTH.filter(n => (Number(days) || 0) >= n).length;
+export function growthOf(subjectDays) {
+  const d = subjectDays && typeof subjectDays === "object" ? subjectDays : {};
+  return ZONES.map(z => { const days = Math.max(0, Math.floor(Number(d[z.subjectName]) || 0)); return { days, stage: stageOf(days) }; });
+}
+// One line for the zone's card, in the child's words.
+export function growthLine(days) {
+  const n = Math.max(0, Math.floor(Number(days) || 0)), st = stageOf(n);
+  const dayWord = k => k + (k === 1 ? " day" : " days");
+  if (st === 0) return "🌰 This place is still asleep. Learn here to wake it up!";
+  if (st === 3) return `🌸 In full bloom! You've learned here on ${dayWord(n)}.`;
+  const next = GROWTH[st] - n;
+  return (st === 1 ? "🌱 It's waking up!" : "🌿 It's growing!") + ` You've learned here on ${dayWord(n)}. Learn here on ${next} more ${next === 1 ? "day" : "days"} and it ${st === 1 ? "grows" : "blooms"}.`;
+}
+
 // Where a walker stops in front of a zone (between the plaza and the landmark).
 export function standSpot(i) { const a = zoneAngle(i); return { x: Math.sin(a) * (RING - 2.1), z: Math.cos(a) * (RING - 2.1), face: a }; }
 
-export function buildIsland(T, toon) {
+export function buildIsland(T, toon, growth = []) {
   const mats = [];
   const mat = (hex, o = {}) => { const m = new T.MeshToonMaterial({ color: new T.Color(hex), gradientMap: toon, ...o }); mats.push(m); return m; };
   const mesh = (g, m, x = 0, y = 0, z = 0) => { const n = new T.Mesh(g, m); n.position.set(x, y, z); return n; };
   const root = new T.Group();
   const hits = [];   // invisible-ish pads a tap can hit, one per zone
+  const stars = [];  // the floating stars over zones in full bloom (they turn)
 
   // Sea, sand and grass
   const sea = mesh(new T.CircleGeometry(40, 48), mat("#5FA8E8"), 0, -0.45, 0); sea.rotation.x = -Math.PI / 2; root.add(sea);
@@ -42,11 +64,15 @@ export function buildIsland(T, toon) {
     // A sandy path from the plaza to the zone
     const path = mesh(new T.BoxGeometry(0.9, 0.06, RING - 1.6), mat("#E8D39A"), Math.sin(a) * (RING / 2 + 0.3), 0.17, Math.cos(a) * (RING / 2 + 0.3));
     path.rotation.y = a; root.add(path);
-    // The zone's round ground in its colour, which a tap can hit
-    const pad = mesh(new T.CylinderGeometry(1.9, 1.9, 0.1, 30), mat(z.colour), p.x, 0.2, p.z);
+    const stage = Math.max(0, Math.min(3, Number(growth[i]) || 0));
+    // The zone's round ground in its colour (paler while asleep), which a tap can hit
+    const ground = stage ? z.colour : "#" + new T.Color(z.colour).lerp(new T.Color("#E4E8DC"), 0.6).getHexString();
+    const pad = mesh(new T.CylinderGeometry(1.9, 1.9, 0.1, 30), mat(ground), p.x, 0.2, p.z);
     pad.userData.zone = i; hits.push(pad); root.add(pad);
     const g = new T.Group(); g.position.set(p.x, 0.25, p.z); g.rotation.y = a; root.add(g);
     landmark(z.key, g, mat, mesh, T);
+    g.scale.setScalar([0.72, 0.86, 1, 1][stage]);
+    grow(stage, i, g, root, p, a, z, mat, mesh, T, stars);
     g.traverse(o => { if (o.isMesh) { o.userData.zone = i; hits.push(o); } });
   });
 
@@ -67,7 +93,36 @@ export function buildIsland(T, toon) {
     clouds.add(c);
   }
   root.add(clouds);
-  return { root, hits, clouds, dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const m of mats) m.dispose(); } };
+  return { root, hits, clouds, stars, dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const m of mats) m.dispose(); } };
+}
+
+// What grows round a zone: flowers from waking, bushes from growing, and in
+// full bloom a ring of light and a slowly turning star over the landmark.
+const PETALS = ["#F2795B", "#F4CB45", "#E46FA5", "#FFFFFF", "#8A5BD0"];
+function grow(stage, i, g, root, p, a, z, mat, mesh, T, stars) {
+  if (!stage) {
+    // A sleepy seed sign at the front of the zone
+    root.add(mesh(new T.SphereGeometry(0.16, 8, 6), mat("#9B6A3F"), p.x - Math.sin(a) * 1.55, 0.3, p.z - Math.cos(a) * 1.55));
+    return;
+  }
+  const flowers = [0, 5, 9, 13][stage];
+  for (let k = 0; k < flowers; k++) {
+    // Round the edge of the pad, leaving the path side clear
+    const t = a + Math.PI * 0.35 + (k / Math.max(1, flowers - 1)) * Math.PI * 1.3;
+    const x = p.x + Math.sin(t) * 1.65, zz = p.z + Math.cos(t) * 1.65;
+    root.add(mesh(new T.CylinderGeometry(0.02, 0.02, 0.28, 4), mat("#3FA36B"), x, 0.38, zz));
+    root.add(mesh(new T.SphereGeometry(0.09, 6, 4), mat(PETALS[(k + i) % PETALS.length]), x, 0.55, zz));
+  }
+  if (stage >= 2) for (const s of [-1, 1]) {
+    const t = a + Math.PI + s * 0.9;
+    root.add(mesh(new T.SphereGeometry(0.32, 10, 8), mat("#3FA36B"), p.x + Math.sin(t) * 2.25, 0.4, p.z + Math.cos(t) * 2.25));
+  }
+  if (stage >= 3) {
+    const ring = mesh(new T.TorusGeometry(2.05, 0.06, 6, 40), mat("#FFF1A8", { transparent: true, opacity: 0.75 }), p.x, 0.27, p.z);
+    ring.rotation.x = Math.PI / 2; root.add(ring);
+    const star = mesh(new T.OctahedronGeometry(0.28), mat("#F4CB45"), p.x, 3.4, p.z);
+    star.scale.y = 1.3; star.userData.zone = i; root.add(star); stars.push(star);
+  }
 }
 
 function landmark(key, g, mat, mesh, T) {
@@ -166,7 +221,7 @@ export function worldClass(T, A) {
   const core = () => globalThis.ZivoraAvatarCore;
   const reduced = () => Boolean(globalThis.matchMedia && globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches);
   return class IslandWorld {
-    constructor(host, look, { onArrive, onLabels } = {}) {
+    constructor(host, look, { onArrive, onLabels, growth } = {}) {
       this.loop = this.loop.bind(this);   // bind before anything asks for a frame
       this.host = host; this.onArrive = onArrive; this.onLabels = onLabels;
       this.renderer = new T.WebGLRenderer({ antialias: true, alpha: false });
@@ -179,7 +234,9 @@ export function worldClass(T, A) {
       this.scene.background = new T.Color("#BFE3FA");
       A.addLights(T, this.scene);
       this.world = new T.Group(); this.scene.add(this.world);
-      this.island = buildIsland(T, A.toonGradient(T));
+      this.toon = A.toonGradient(T);
+      this.growth = (growth || []).slice();
+      this.island = buildIsland(T, this.toon, this.growth);
       this.world.add(this.island.root);
       this.camera = new T.PerspectiveCamera(40, 1, 0.1, 200);
       this.yaw = 0; this.walk = null; this.at = null; this.idleAt = 0; this.last = 0;
@@ -216,6 +273,16 @@ export function worldClass(T, A) {
       this.world.add(this.avatar.root);
       this.buddy = A.buildCompanion(T, L.companion);
       if (this.buddy) { this.buddy.root.scale.setScalar(0.36); this.world.add(this.buddy.root); this.bpos = { x: this.pos.x + 0.45, z: this.pos.z + 0.25 }; }
+      this.kick();
+    }
+    // New days of learning: rebuild the island so zones show how far they've grown.
+    setGrowth(growth) {
+      const g = (growth || []).slice();
+      if (JSON.stringify(g) === JSON.stringify(this.growth)) return;
+      this.growth = g;
+      this.world.remove(this.island.root); this.island.dispose();
+      this.island = buildIsland(T, this.toon, g);
+      this.world.add(this.island.root);
       this.kick();
     }
     zoneAt(cx, cy) {
@@ -284,7 +351,7 @@ export function worldClass(T, A) {
         b.root.position.set(this.bpos.x, 0.25 + (still ? 0 : Math.abs(Math.sin(t * 2.4 + 1)) * 0.04), this.bpos.z);
         b.root.rotation.y = this.face;
       }
-      if (!still) this.island.clouds.rotation.y = t * 0.02;
+      if (!still) { this.island.clouds.rotation.y = t * 0.02; for (const s of this.island.stars) { s.rotation.y = t * 1.2; s.position.y = 3.4 + Math.sin(t * 2 + s.userData.zone) * 0.08; } }
       this.world.rotation.y = this.yaw;
       this.renderer.render(this.scene, this.camera);
       this.drawn = true;

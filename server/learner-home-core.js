@@ -101,12 +101,24 @@ export function effortCounts({ sessions = [], checkins = [], reflections = [], d
     ...done.map(a => dayOf(a.started_at)),
     ...(reflections || []).map(r => r.reflected_on || dayOf(r.created_at))
   ].filter(Boolean));
+  // Days of learning in each subject (a finished chat or check-in on that
+  // day), for the zones on Zivora Island that grow as a child learns there.
+  // Effort only, never results; it only ever goes up.
+  const perSubject = {};
+  for (const x of [...chats, ...done]) {
+    const name = typeof x.subject === "string" ? x.subject.slice(0, 60) : "";
+    const day = dayOf(x.started_at);
+    if (!name || !day) continue;
+    (perSubject[name] = perSubject[name] || new Set()).add(day);
+  }
+  const subjectDays = Object.fromEntries(Object.entries(perSubject).map(([k, v]) => [k, v.size]));
   return {
     chats: chats.length,
     subjects: new Set(chats.map(s => s.subject)).size,
     checkins: done.length,
     reflections: (reflections || []).length,
-    days: days.size
+    days: days.size,
+    subjectDays
   };
 }
 

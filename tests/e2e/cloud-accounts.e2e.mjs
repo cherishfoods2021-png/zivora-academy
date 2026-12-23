@@ -789,6 +789,8 @@ check("The subject button shows the learner where she'll carry on", true);
   const isleCard = await d5.$eval("#islandCard", c => c.innerText);
   check("Tapping Code City offers coding with Zivora, with nothing scored or timed", isleCard.includes("Learn Coding & technology with Zivora") && !/level|score|mark|secure|correct|timer/i.test(isleCard)
     && (await pg("select count(*) from public.tutor_sessions")) === tutorRows, isleCard);
+  const grown = await d5.evaluate(() => [document.querySelector('[data-island-zone="maths"]').dataset.growth, document.querySelector('[data-island-zone="code"]').dataset.growth]);
+  check("Math Mountain has started to grow from her days of maths, while Code City is still asleep (effort only)", grown[0] !== "asleep" && grown[1] === "asleep" && isleCard.includes("still asleep"), grown.join(","));
   await d5.click('[data-island-zone="maths"]');
   await d5.waitForFunction(() => document.getElementById("islandCardName").textContent.includes("Math Mountain"), { timeout: 15000 });
   await d5.click("#islandGo");

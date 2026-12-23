@@ -137,3 +137,41 @@ test("zone names sit over their landmarks on screen", () => {
   for (const s of w.labels()) { assert.ok(s.x > 0 && s.x < 1 && s.y > 0 && s.y < 1, JSON.stringify(s)); }
   w.destroy();
 });
+
+test("zones grow with days of learning in their subject, never shrink, and say so kindly", async () => {
+  const { GROWTH, stageOf, growthOf, growthLine } = await import("./island-core.js");
+  assert.deepEqual([0, 1, 2, 3, 5, 6, 40].map(stageOf), [0, 1, 1, 2, 2, 3, 3]);
+  assert.deepEqual(GROWTH, [1, 3, 6]);
+  const g = growthOf({ Mathematics: 4, English: 9, "Coding & technology": 1, Urdu: 30, Science: "x", Creativity: -2 });
+  assert.deepEqual(g.map(x => x.stage), [2, 3, 0, 1, 0, 0]);
+  assert.deepEqual(growthOf(null).map(x => x.stage), [0, 0, 0, 0, 0, 0]);
+  for (const d of [0, 1, 2, 3, 5, 6, 12]) {
+    const line = growthLine(d);
+    assert.ok(line.length < 120 && !/mark|score|level|fast|behind|better than|lost|streak/i.test(line), line);
+  }
+  assert.match(growthLine(2), /1 more day and it grows/);
+  assert.match(growthLine(0), /asleep/);
+});
+
+test("a grown island adds flowers, bushes and a turning star, and stays light", () => {
+  const toon = A.toonGradient(THREE);
+  const small = buildIsland(THREE, toon, [0, 0, 0, 0, 0, 0]), big = buildIsland(THREE, toon, [3, 3, 3, 3, 3, 3]);
+  assert.ok(A.triangles(big.root) > A.triangles(small.root));
+  assert.ok(A.triangles(big.root) < 26000, "fully grown island: " + A.triangles(big.root));
+  assert.equal(small.stars.length, 0); assert.equal(big.stars.length, 6);
+  small.dispose(); big.dispose();
+});
+
+test("the live island takes new growth without losing the child's place", () => {
+  frames = []; still = false;
+  const w = new World(host(), core.DEFAULT, { growth: [0, 0, 0, 0, 0, 0] });
+  w.resize(); step();
+  w.goTo(1); run(6000);
+  const at = { ...w.pos }, before = w.island;
+  w.setGrowth([0, 3, 0, 0, 0, 0]);
+  assert.notEqual(w.island, before, "rebuilt");
+  assert.equal(w.island.stars.length, 1);
+  assert.deepEqual(w.pos, at);
+  const same = w.island; w.setGrowth([0, 3, 0, 0, 0, 0]); assert.equal(w.island, same, "no rebuild when nothing changed");
+  w.destroy();
+});
