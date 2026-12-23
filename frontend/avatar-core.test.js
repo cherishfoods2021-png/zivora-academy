@@ -110,3 +110,39 @@ test("companions: four of Zivora's own, a friendly line a day, never about marks
   }
   assert.ok(a.describe({ companion: "zippy" }).endsWith("with Zippy the Fox"));
 });
+
+const C = a;
+test("rewards: one for each effort badge, earned by doing, never the choices everyone has", async () => {
+  const { BADGES } = await import("../server/learner-home-core.js");
+  assert.deepEqual(C.REWARDS.map(r => r.badge).sort(), BADGES.map(b => b.key).sort(), "one reward per badge");
+  for (const r of C.REWARDS) {
+    assert.ok(C.GROUPS.find(g => g.key === r.key).options.some(o => o[0] === r.id), r.id + " is a choice");
+    assert.ok(r.how && !/mark|score|level|fast|quick|first place|best/i.test(r.how), r.how);
+  }
+  assert.equal(new Set(C.REWARDS.map(r => r.key + ":" + r.id)).size, C.REWARDS.length);
+  // Inclusive choices are never locked
+  for (const [k, ids] of Object.entries({ headwear: ["none", "hijab", "topi", "cap", "beanie"], extra: ["none", "hearingaid"], glasses: ["none", "round", "square"], skin: ["s1", "s4", "s8"], hair: ["afro", "braids"] }))
+    for (const id of ids) assert.equal(C.locked(k, id, []), false, k + ":" + id);
+});
+
+test("a reward is locked until its badge is earned, and then stays open", () => {
+  assert.equal(C.locked("extra", "backpack", []), true);
+  assert.equal(C.locked("extra", "backpack", ["first-chat"]), false);
+  assert.equal(C.locked("headwear", "leafcrown", ["first-chat"]), true);
+  const L = C.unlockedOnly({ extra: "cape", headwear: "lionhood", top: "rainbow", bg: "space", hair: "curly" }, ["brave"]);
+  assert.deepEqual([L.extra, L.headwear, L.top, L.bg, L.hair], ["none", "lionhood", "tshirt", "mint", "curly"]);
+});
+
+test("Surprise me never hands out a reward that has to be earned", () => {
+  let seed = 1; const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 400; i++) { const L = C.random(rand); for (const r of C.REWARDS) assert.notEqual(L[r.key], r.id); }
+});
+
+test("every reward draws in 2D and changes the picture", () => {
+  for (const r of C.REWARDS) {
+    const a = C.svg({ [r.key]: r.id }), b = C.svg({});
+    assert.ok(a.startsWith("<svg") && a !== b, r.id);
+    assert.ok(!/NaN|undefined/.test(a), r.id);
+  }
+  assert.match(C.describe({ top: "rainbow" }), /rainbow jumper/);
+});

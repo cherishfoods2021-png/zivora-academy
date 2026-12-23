@@ -126,6 +126,12 @@
   .avatar-row button.choice svg, .avatar-row button.choice .zv-pic { border-radius:50%; }
   .avatar-row button.swatch { width:40px; height:40px; padding:0; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px var(--line); }
   .avatar-row button[aria-pressed="true"] { border-color:var(--green); box-shadow:0 0 0 2px var(--green); }
+  .avatar-row button.locked { opacity:.55; filter:grayscale(.7); cursor:not-allowed; }
+  .avatar-row button.swatch.locked { font-size:16px; }
+  .reward-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .reward { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; padding:10px; border:1px solid var(--line); border-radius:14px; background:#fbfcff; font-size:14px; }
+  .reward:not(.earned) .zv-pic { filter:grayscale(.8); opacity:.6; }
+  .reward.earned { border-color:#F4CB45; background:#FFFBEA; }
   body[data-band="young"] .avatar-row button.swatch { width:48px; height:48px; }
   body[data-band="young"] .avatar-row button.choice { width:96px; font-size:15px; }
 </style>

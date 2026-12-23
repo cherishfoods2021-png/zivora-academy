@@ -270,6 +270,13 @@
       list.replaceChildren(...(a.earned || []).map(b => { const n = el("span", "badge", b.icon + " " + b.title); n.dataset.badge = b.key; return n; }));
       if (!(a.earned || []).length) list.replaceChildren(el("p", "muted", "Your first badge is one chat with Zivora away!"));
       next.textContent = (a.next || []).length ? "Coming up: " + a.next.map(b => b.icon + " " + b.title).join(", ") : "You've earned every badge. Amazing! 🎉";
+      // Rewards (character world phase 4): each badge unlocks something for the avatar.
+      if ((a.earned || []).length && window.ZivoraAvatar) {
+        const see = el("button", "light", "🎁 See what my badges unlocked");
+        see.type = "button"; see.id = "seeRewards";
+        see.addEventListener("click", () => { if (avatar) avatar.openRewards(); showSection("avatar"); window.scrollTo(0, 0); });
+        list.append(see);
+      }
       const soon = (a.next || [])[0];
       $("badgeProgress").replaceChildren(...(soon && soon.need ? [
         window.ZivoraCharts.progress(soon.have || 0, soon.need, { label: `${soon.title}: ${soon.have || 0} of ${soon.need}` }),

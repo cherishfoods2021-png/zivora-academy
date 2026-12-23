@@ -55,6 +55,29 @@
     const m3 = await load3d();
     const { data, error } = await sb.from("learner_avatars").select("look").eq("student_id", student.id).maybeSingle();
     if (!error && data) { saved = C.normalize(data.look); look = { ...saved }; }
+    // Rewards (phase 4): the effort badges this child has earned unlock new
+    // things for the avatar. Worked out on the server from what the child did
+    // (never marks or levels), the same as the badges on My home.
+    let earned = [], rewardsOk = false, fresh = [], lastEarned = 0;
+    const seenKey = "zv-rewards-seen-" + student.id;
+    async function loadEarned() {
+      lastEarned = Date.now();
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        const r = await fetch("/api/learner/achievements", { headers: { Authorization: "Bearer " + (session ? session.access_token : "") } });
+        const a = await r.json().catch(() => ({}));
+        if (!r.ok) return;
+        earned = (a.earned || []).map(b => b.key); rewardsOk = true;
+      } catch (_) { return; /* rewards stay as they were until they load */ }
+      // Rewards earned since this device last looked get a happy note.
+      try {
+        const seen = JSON.parse(localStorage.getItem(seenKey) || "null");
+        if (Array.isArray(seen)) fresh = fresh.concat(C.REWARDS.filter(r => earned.includes(r.badge) && !seen.includes(r.badge) && !fresh.includes(r)));
+        localStorage.setItem(seenKey, JSON.stringify(earned));
+      } catch (_) { /* no storage: no "new" note */ }
+    }
+    await loadEarned();
+    const label = (key, id) => (C.GROUPS.find(g => g.key === key).options.find(o => o[0] === id) || [, id])[1];
 
     const preview = el("div", { class: m3 ? "avatar-stage3d" : "avatar-big", id: "avatarPreview", role: "img" });
     const wave = el("button", { type: "button", class: "light", id: "avatarWave", text: "👋 Wave" });
@@ -99,6 +122,22 @@
       btn.addEventListener("click", () => { const go = document.querySelector('#menu [data-go="avatar"]'); if (go) go.click(); });
       hello.replaceChildren(btn);
     }
+    function rewardsList() {
+      const box = el("div", { class: "reward-list", id: "rewardList" });
+      if (!rewardsOk) box.append(el("p", { class: "muted", text: "Your rewards couldn't load just now. Try again later." }));
+      for (const r of C.REWARDS) {
+        const have = earned.includes(r.badge), on = look[r.key] === r.id;
+        const card = el("div", { class: "reward" + (have ? " earned" : ""), "data-reward": r.id }, [picture({ ...look, [r.key]: r.id }, 64), el("strong", { text: label(r.key, r.id) })]);
+        if (have) {
+          const b = el("button", { type: "button", class: on ? "" : "light", "data-reward-wear": r.key + ":" + r.id, "aria-pressed": String(on), text: on ? "Wearing it ✓" : "Wear it" });
+          b.addEventListener("click", () => { look = C.normalize({ ...look, [r.key]: on ? C.DEFAULT[r.key] : r.id }); msg.textContent = ""; paint(); });
+          card.append(b);
+        } else card.append(el("span", { class: "muted", "data-reward-locked": "", text: "🔒 " + r.how }));
+        box.append(card);
+      }
+      return el("div", {}, [el("h3", { text: "My rewards" }),
+        el("p", { class: "muted", style: "margin-top:0", text: "Each badge you earn by learning unlocks something new for your avatar. Once it's yours, it stays yours." }), box]);
+    }
     function paint() {
       const key = JSON.stringify(look);
       if (key !== shown) {
@@ -115,16 +154,20 @@
         b.addEventListener("click", () => { tab = id; paint(); });
         return b;
       }));
+      if (tab === "rewards") { options.replaceChildren(rewardsList()); return; }
       const groups = C.GROUPS.filter(g => g.tab === tab || (tab === "extras" && g.key === "hatColour"));
       options.replaceChildren(...groups.map(g => {
         const row = el("div", { class: "avatar-row", role: "group", "aria-label": g.label, "data-avatar-group": g.key });
         for (const [id, label, hex] of g.options) {
           const on = look[g.key] === id;
-          const b = el("button", { type: "button", "data-avatar-choice": g.key + ":" + id, "aria-pressed": String(on), "aria-label": label, title: label,
-            class: g.kind === "colour" ? "swatch" : "choice" });
-          if (g.kind === "colour") b.style.background = hex;
-          else b.append(picture({ ...look, [g.key]: id }, 64, g.key === "companion" ? "buddy" : "bust"), el("span", { text: label }));
-          b.addEventListener("click", () => { look = C.normalize({ ...look, [g.key]: id }); msg.textContent = ""; paint(); });
+          const shut = C.locked(g.key, id, earned), rw = C.rewardOf(g.key, id);
+          const name = shut ? label + " (locked: " + rw.how.toLowerCase() + ")" : label;
+          const b = el("button", { type: "button", "data-avatar-choice": g.key + ":" + id, "aria-pressed": String(on), "aria-label": name, title: shut ? "🔒 " + rw.how : label,
+            class: (g.kind === "colour" ? "swatch" : "choice") + (shut ? " locked" : "") });
+          if (shut) b.disabled = true;
+          if (g.kind === "colour") { b.style.background = hex; if (shut) b.textContent = "🔒"; }
+          else b.append(picture({ ...look, [g.key]: id }, 64, g.key === "companion" ? "buddy" : "bust"), el("span", { text: (shut ? "🔒 " : rw ? "🎁 " : "") + label }));
+          b.addEventListener("click", () => { if (shut) return; look = C.normalize({ ...look, [g.key]: id }); msg.textContent = ""; paint(); });
           row.append(b);
         }
         return el("div", {}, [el("h3", { text: g.label }), row]);
@@ -138,7 +181,7 @@
     save.addEventListener("click", async () => {
       busy = true; paint();
       msg.className = "msg"; msg.textContent = "";
-      const row = C.normalize(look);
+      const row = C.unlockedOnly(look, earned);
       let res = await sb.from("learner_avatars").update({ look: row }).eq("student_id", student.id).select("student_id");
       if (!res.error && !(res.data || []).length) res = await sb.from("learner_avatars").insert({ student_id: student.id, look: row });
       busy = false;
@@ -146,8 +189,22 @@
       else { saved = row; look = { ...row }; msg.className = "msg ok"; msg.textContent = "Saved! Looking great. ✨"; paintHello(); paintBuddy(); }
       paint();
     });
+    function cheer() {
+      if (!fresh.length) return;
+      msg.className = "msg ok";
+      msg.textContent = "🎁 New for your avatar: " + fresh.map(r => label(r.key, r.id)).join(", ") + "! Find " + (fresh.length > 1 ? "them" : "it") + " in Rewards.";
+      fresh = [];
+    }
+    // Badges earned while the page is open (a chat finished, a journal entry
+    // written) unlock their rewards when the child next opens My avatar.
+    new IntersectionObserver(es => {
+      if (!es.some(e => e.isIntersecting) || Date.now() - lastEarned < 5000) return;
+      loadEarned().then(() => { cheer(); paint(); });
+    }).observe(host);
+    cheer();
     paint(); paintHello(); paintBuddy();
-    return { get look() { return look; }, get saved() { return saved; } };
+    return { get look() { return look; }, get saved() { return saved; }, get earned() { return earned; },
+      openRewards() { tab = "rewards"; paint(); } };
   }
 
   // ---------- parents and teachers: the child's avatar beside their name ----------

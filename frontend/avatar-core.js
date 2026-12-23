@@ -28,23 +28,49 @@
       ["black", "Black", "#1F1B1A"], ["darkbrown", "Dark brown", "#3B2416"], ["brown", "Brown", "#6B4226"], ["auburn", "Auburn", "#9A3F20"],
       ["blonde", "Blonde", "#E2B85C"], ["grey", "Grey", "#A7A4A0"], ["blue", "Blue", "#2F6FD6"], ["purple", "Purple", "#7A4BC2"], ["pink", "Pink", "#E0609A"]] },
     { key: "top", label: "Clothes", tab: "clothes", kind: "style", options: [
-      ["tshirt", "T-shirt"], ["hoodie", "Hoodie"], ["kurta", "Kurta"], ["sweater", "Jumper"], ["jacket", "Jacket"], ["dress", "Dress"]] },
+      ["tshirt", "T-shirt"], ["hoodie", "Hoodie"], ["kurta", "Kurta"], ["sweater", "Jumper"], ["jacket", "Jacket"], ["dress", "Dress"], ["rainbow", "Rainbow jumper"]] },
     { key: "topColour", label: "Clothes colour", tab: "clothes", kind: "colour", options: COLOURS },
     { key: "headwear", label: "On my head", tab: "hats", kind: "style", options: [
       ["none", "Nothing"], ["cap", "Cap"], ["beanie", "Woolly hat"], ["hijab", "Hijab"], ["topi", "Topi"],
-      ["headband", "Headband"], ["bow", "Bow"], ["crown", "Crown"]] },
+      ["headband", "Headband"], ["bow", "Bow"], ["crown", "Crown"], ["leafcrown", "Leaf crown"], ["explorerhat", "Explorer hat"], ["lionhood", "Lion hood"]] },
     { key: "hatColour", label: "Colour for hats and extras", tab: "hats", kind: "colour", options: COLOURS },
-    { key: "glasses", label: "Glasses", tab: "extras", kind: "style", options: [["none", "No glasses"], ["round", "Round"], ["square", "Square"], ["star", "Stars"]] },
+    { key: "glasses", label: "Glasses", tab: "extras", kind: "style", options: [["none", "No glasses"], ["round", "Round"], ["square", "Square"], ["star", "Stars"], ["goggles", "Inventor goggles"]] },
     { key: "extra", label: "Something extra", tab: "extras", kind: "style", options: [
       ["none", "Nothing"], ["headphones", "Headphones"], ["hearingaid", "Hearing aid"], ["scarf", "Scarf"],
-      ["bowtie", "Bow tie"], ["badge", "Star badge"], ["earrings", "Earrings"]] },
+      ["bowtie", "Bow tie"], ["badge", "Star badge"], ["earrings", "Earrings"],
+      ["backpack", "Explorer backpack"], ["cape", "Star cape"], ["wings", "Sparkle wings"]] },
     { key: "companion", label: "My buddy", tab: "buddy", kind: "style", options: [
       ["none", "No buddy yet"], ["zippy", "Zippy the Fox"], ["ollie", "Ollie the Owl"], ["piko", "Piko the Panda"], ["lumi", "Lumi the Dragon"]] },
     { key: "bg", label: "Background", tab: "background", kind: "colour", options: [
       ["mint", "Mint", "#CFEFDC"], ["sky", "Sky", "#CFE6F7"], ["sun", "Sunshine", "#FFF0C2"], ["peach", "Peach", "#FFDCCB"],
-      ["lilac", "Lilac", "#E6DBF7"], ["rose", "Rose", "#F9D6E3"], ["sand", "Sand", "#EFE6D4"], ["sea", "Sea", "#BFE7E4"]] }
+      ["lilac", "Lilac", "#E6DBF7"], ["rose", "Rose", "#F9D6E3"], ["sand", "Sand", "#EFE6D4"], ["sea", "Sea", "#BFE7E4"], ["space", "Starry space", "#22305E"]] }
   ];
-  const TABS = [["face", "Face"], ["hair", "Hair"], ["clothes", "Clothes"], ["hats", "Hats"], ["extras", "Extras"], ["feelings", "Feelings"], ["buddy", "My buddy"], ["background", "Background"]];
+  const TABS = [["face", "Face"], ["hair", "Hair"], ["clothes", "Clothes"], ["hats", "Hats"], ["extras", "Extras"], ["feelings", "Feelings"], ["buddy", "My buddy"], ["background", "Background"], ["rewards", "🎁 Rewards"]];
+  // Rewards (character world, phase 4): new things for the avatar, each earned
+  // by one of the effort badges on My home (server/learner-home-core.js
+  // BADGES). Earned by doing, never by marks, speed or levels, never ranked,
+  // and once earned they stay. The choices everyone has from the start
+  // (skin tones, hair, hijab, topi, glasses, hearing aid) are never rewards.
+  const REWARDS = [
+    { badge: "first-chat", key: "extra", id: "backpack", how: "Finish your first chat with Zivora" },
+    { badge: "five-chats", key: "headwear", id: "leafcrown", how: "Finish 5 learning chats" },
+    { badge: "twenty-chats", key: "extra", id: "cape", how: "Finish 20 learning chats" },
+    { badge: "explorer", key: "headwear", id: "explorerhat", how: "Learn with Zivora in 3 different subjects" },
+    { badge: "all-rounder", key: "top", id: "rainbow", how: "Learn with Zivora in 7 different subjects" },
+    { badge: "brave", key: "headwear", id: "lionhood", how: "Finish your first check-in" },
+    { badge: "thinker", key: "glasses", id: "goggles", how: "Write 5 journal entries" },
+    { badge: "deep-thinker", key: "bg", id: "space", how: "Write 20 journal entries" },
+    { badge: "ten-days", key: "extra", id: "wings", how: "Learn on 10 different days" }
+  ];
+  const rewardOf = (key, id) => REWARDS.find(r => r.key === key && r.id === id) || null;
+  // Is this choice still locked for a child who has earned these badges?
+  const locked = (key, id, earned) => { const r = rewardOf(key, id); return Boolean(r) && !(earned || []).includes(r.badge); };
+  // Any locked reward in a look goes back to the plain choice.
+  function unlockedOnly(look, earned) {
+    const L = normalize(look);
+    for (const g of GROUPS) if (locked(g.key, L[g.key], earned)) L[g.key] = DEFAULT[g.key];
+    return L;
+  }
   // The four companions (character world, phase 2): Zivora's own characters.
   // Each has a role and a few friendly lines, picked by the day, never from
   // marks or results, and never about how the child is doing.
@@ -101,7 +127,7 @@
   function random(rand = Math.random) {
     const look = { v: 1 };
     for (const g of GROUPS) {
-      const ids = g.options.map(o => o[0]);
+      const ids = g.options.map(o => o[0]).filter(id => !rewardOf(g.key, id));
       if (["headwear", "glasses", "extra"].includes(g.key) && rand() < 0.5) look[g.key] = "none";
       else look[g.key] = pick(ids, rand);
     }
@@ -115,6 +141,7 @@
     return "#" + [16, 8, 0].map(s => ch(s).toString(16).padStart(2, "0")).join("");
   }
   const INK = "#2B1F1A";
+  const RAINBOW = ["#E4573D", "#F29A38", "#F4CB45", "#3FA36B", "#3A78D8", "#8A5BD0"];
 
   function hairBack(style, c) {
     switch (style) {
@@ -155,6 +182,9 @@
       case "sweater": return body + `<path d="M84 148 L100 172 L116 148" fill="${dark}"/><path d="M40 190h120" stroke="${dark}" stroke-width="3" stroke-dasharray="4 5"/>`;
       case "jacket": return body + `<path d="M90 148 L100 200 L110 148 Z" fill="#F4F1EA"/><path d="M86 148 L98 176 L84 200 L70 200 L74 158 Z M114 148 L102 176 L116 200 L130 200 L126 158 Z" fill="${dark}"/>`;
       case "dress": return body + `<g fill="#F4F1EA"><ellipse cx="90" cy="152" rx="13" ry="7"/><ellipse cx="110" cy="152" rx="13" ry="7"/></g>`;
+      case "rainbow": return `<clipPath id="zvrb"><path d="M26 200 Q28 152 100 146 Q172 152 174 200 Z"/></clipPath><g clip-path="url(#zvrb)">`
+        + RAINBOW.map((h, i) => `<rect x="20" y="${146 + i * 9}" width="160" height="10" fill="${h}"/>`).join("") + `</g>`
+        + `<path d="M84 148 Q100 162 116 148" fill="none" stroke="#F4F1EA" stroke-width="4" stroke-linecap="round"/>`;
       default: return body + `<path d="M84 148 Q100 162 116 148" fill="none" stroke="${dark}" stroke-width="4" stroke-linecap="round"/>`;
     }
   }
@@ -197,6 +227,10 @@
       case "topi": return `<path d="M62 66 Q100 30 138 66 L136 74 Q100 64 64 74 Z" fill="${c}"/><g fill="${dark}"><circle cx="82" cy="60" r="2"/><circle cx="100" cy="54" r="2"/><circle cx="118" cy="60" r="2"/><circle cx="91" cy="64" r="2"/><circle cx="109" cy="64" r="2"/></g>`;
       case "headband": return `<path d="M58 72 Q100 40 142 72" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round"/>`;
       case "bow": return `<g transform="translate(130 50)"><path d="M0 0 L-18 -12 L-18 12 Z M0 0 L18 -12 L18 12 Z" fill="${c}"/><circle r="5" fill="${dark}"/></g>`;
+      case "leafcrown": return `<g fill="#3FA36B">` + [[62, 66, -60], [72, 52, -40], [86, 43, -18], [100, 40, 0], [114, 43, 18], [128, 52, 40], [138, 66, 60]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="6" ry="11" transform="rotate(${r} ${x} ${y})"/>`).join("") + `</g><circle cx="100" cy="40" r="4" fill="#F4CB45"/>`;
+      case "explorerhat": return `<ellipse cx="100" cy="62" rx="64" ry="12" fill="#B8935A"/><path d="M66 62 Q66 28 100 28 Q134 28 134 62 Z" fill="#CDAA6E"/><rect x="66" y="52" width="68" height="8" fill="${c}"/>`;
+      case "lionhood": return `<ellipse cx="100" cy="94" rx="56" ry="60" fill="#F2B35C"/><g fill="#D9822B">` + Array.from({ length: 18 }, (_, i) => { const a = Math.PI * (0.7 + i / 17 * 1.6); return `<circle cx="${(100 + Math.cos(a) * 54).toFixed(1)}" cy="${(94 + Math.sin(a) * 58).toFixed(1)}" r="13"/>`; }).join("") + `</g>`
+        + `<g fill="#F2B35C"><circle cx="66" cy="44" r="10"/><circle cx="134" cy="44" r="10"/></g><g fill="#D9822B"><circle cx="66" cy="44" r="5"/><circle cx="134" cy="44" r="5"/></g>`;
       case "crown": return `<path d="M68 58 L68 32 L82 46 L100 26 L118 46 L132 32 L132 58 Z" fill="#F4CB45" stroke="#C99A1E" stroke-width="2"/><g fill="${c}"><circle cx="84" cy="52" r="3.5"/><circle cx="100" cy="50" r="4"/><circle cx="116" cy="52" r="3.5"/></g>`;
       default: return "";
     }
@@ -210,6 +244,15 @@
         const star = (cx, cy) => `<path d="M${cx} ${cy - 14} L${cx + 4} ${cy - 4} L${cx + 14} ${cy - 4} L${cx + 6} ${cy + 3} L${cx + 9} ${cy + 13} L${cx} ${cy + 7} L${cx - 9} ${cy + 13} L${cx - 6} ${cy + 3} L${cx - 14} ${cy - 4} L${cx - 4} ${cy - 4} Z" fill="#ffffff33" stroke="#E46AA4" stroke-width="3" stroke-linejoin="round"/>`;
         return star(82, 96) + star(118, 96) + `<path d="M94 95h12" stroke="#E46AA4" stroke-width="3"/>`;
       }
+      case "goggles": return `<path d="M56 94 Q100 84 144 94" fill="none" stroke="#5A4636" stroke-width="6"/><g fill="#9ED8E8" stroke="#B07A3C" stroke-width="5"><circle cx="82" cy="95" r="13"/><circle cx="118" cy="95" r="13"/></g><path d="M95 95h10" stroke="#B07A3C" stroke-width="5"/><g fill="#fff" opacity="0.8"><circle cx="77" cy="90" r="3"/><circle cx="113" cy="90" r="3"/></g>`;
+      default: return "";
+    }
+  }
+  // Rewards worn behind the child (cape, wings) are drawn before the body.
+  function behind(kind, c) {
+    switch (kind) {
+      case "cape": return `<path d="M44 150 Q100 130 156 150 L178 200 L22 200 Z" fill="${shade(c, 0.85)}"/>`;
+      case "wings": return `<g fill="#E9D8FF" stroke="#B79CF0" stroke-width="2"><ellipse cx="34" cy="150" rx="26" ry="38" transform="rotate(-25 34 150)"/><ellipse cx="166" cy="150" rx="26" ry="38" transform="rotate(25 166 150)"/></g><g fill="#F4CB45"><circle cx="28" cy="140" r="3"/><circle cx="172" cy="140" r="3"/><circle cx="40" cy="166" r="2"/><circle cx="160" cy="166" r="2"/></g>`;
       default: return "";
     }
   }
@@ -221,6 +264,8 @@
       case "bowtie": return `<g transform="translate(100 156)"><path d="M0 0 L-14 -8 L-14 8 Z M0 0 L14 -8 L14 8 Z" fill="${c}"/><circle r="3.5" fill="${shade(c, 0.7)}"/></g>`;
       case "badge": return `<g transform="translate(130 176)"><circle r="11" fill="#F4CB45" stroke="#C99A1E" stroke-width="2"/><path d="M0 -7 L2 -2 L7 -2 L3 1 L4.5 6 L0 3 L-4.5 6 L-3 1 L-7 -2 L-2 -2 Z" fill="#fff"/></g>`;
       case "earrings": return hidden ? "" : `<g fill="#F4CB45"><circle cx="56" cy="110" r="3.5"/><circle cx="144" cy="110" r="3.5"/></g>`;
+      case "backpack": return `<g fill="${c}"><path d="M60 150 L72 148 L80 200 L66 200 Z"/><path d="M140 150 L128 148 L120 200 L134 200 Z"/></g><g fill="#F4CB45"><circle cx="72" cy="176" r="3"/><circle cx="128" cy="176" r="3"/></g>`;
+      case "cape": return `<path d="M100 151 l3.5 7 l7.5 0.5 l-6 4.5 l2 7.5 l-7 -4 l-7 4 l2 -7.5 l-6 -4.5 l7.5 -0.5 Z" fill="#F4CB45" stroke="#C99A1E" stroke-width="1.5"/>`;
       default: return "";
     }
   }
@@ -233,11 +278,14 @@
     const hairC = colour("hairColour", L.hairColour), topC = colour("topColour", L.topColour), hatC = colour("hatColour", L.hatColour);
     const hijab = L.headwear === "hijab";
     const parts = [`<circle cx="100" cy="100" r="100" fill="${colour("bg", L.bg)}"/>`];
+    if (L.bg === "space") parts.push(`<g fill="#FFFFFF">` + [[30, 40, 2], [160, 30, 2.5], [176, 90, 1.5], [24, 110, 1.8], [60, 20, 1.4], [140, 62, 1.2]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("") + `</g>`);
+    parts.push(behind(L.extra, hatC));
     if (!hijab) parts.push(hairBack(L.hair, hairC));
     parts.push(`<rect x="88" y="124" width="24" height="30" rx="8" fill="${skinDark}"/>`);
     parts.push(clothes(L.top, topC));
     if (hijab) parts.push(`<path d="M46 100 Q44 32 100 30 Q156 32 154 100 L160 166 Q100 186 40 166 Z" fill="${hatC}"/>`);
     else parts.push(`<g fill="${skin}"><circle cx="56" cy="97" r="9"/><circle cx="144" cy="97" r="9"/></g>`);
+    if (L.headwear === "lionhood") parts.push(hat("lionhood", hatC));
     parts.push(`<ellipse cx="100" cy="92" rx="44" ry="48" fill="${skin}"/>`);
     parts.push(cheeks(L.face), eyes(L.expression), `<path d="M97 101 Q100 105 103 101" fill="none" stroke="${skinDark}" stroke-width="2.5" stroke-linecap="round"/>`, mouth(L.expression));
     if (hijab) {
@@ -249,7 +297,7 @@
       parts.push(brows(L.expression, shade(hairC, 0.8)));
       if (!["cap", "beanie"].includes(L.headwear)) parts.push(hairFront(L.hair, hairC));
       else if (L.hair === "long" || L.hair === "braids") parts.push(`<path d="M56 90 Q56 74 62 70 L62 92 Z M144 90 Q144 74 138 70 L138 92 Z" fill="${hairC}"/>`);
-      parts.push(hat(L.headwear, hatC));
+      if (L.headwear !== "lionhood") parts.push(hat(L.headwear, hatC));
     }
     parts.push(glasses(L.glasses), extra(L.extra, hatC, hijab));
     const n = Number(size) > 0 ? Math.round(Number(size)) : 120;
@@ -264,9 +312,9 @@
     const bits = [];
     if (L.headwear === "hijab") bits.push(lab("hatColour", L.hatColour) + " hijab");
     else bits.push(lab("hair", L.hair) + " " + lab("hairColour", L.hairColour) + " hair");
-    bits.push(lab("topColour", L.topColour) + " " + lab("top", L.top));
+    bits.push(L.top === "rainbow" ? "rainbow jumper" : lab("topColour", L.topColour) + " " + lab("top", L.top));
     if (L.headwear !== "none" && L.headwear !== "hijab") bits.push(lab("headwear", L.headwear));
-    if (L.glasses !== "none") bits.push("glasses");
+    if (L.glasses !== "none") bits.push(L.glasses === "goggles" ? "inventor goggles" : "glasses");
     if (L.extra !== "none") bits.push(lab("extra", L.extra));
     bits.push(lab("expression", L.expression));
     if (L.companion !== "none") bits.push("with " + COMPANIONS[L.companion].name);
@@ -274,7 +322,7 @@
   }
 
   const same = (a, b) => GROUPS.every(g => normalize(a)[g.key] === normalize(b)[g.key]);
-  const api = { GROUPS, TABS, DEFAULT, COMPANIONS, normalize, random, svg, describe, same, shade, buddyLine, buddySvg };
+  const api = { GROUPS, TABS, DEFAULT, COMPANIONS, REWARDS, rewardOf, locked, unlockedOnly, normalize, random, svg, describe, same, shade, buddyLine, buddySvg };
   root.ZivoraAvatarCore = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
