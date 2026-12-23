@@ -13,6 +13,8 @@
 | Announcements (from migration 020): title, message, who it's for, who posted it | Supabase | Platform admin; guardians and teachers read the ones meant for them until they end |
 | Fees (from migration 022): what each family is charged, when it is due, when and how it was paid | Supabase | Owner and finance admins; the family's guardians read their own |
 | Messages between a family and the child's teacher (from migration 024): who wrote, when, message or meeting request, the text | Supabase | The child's guardians and assigned teacher; never the child, other families, other teachers or the platform admin. Kept as written (no edits or deletes); deleted with the family |
+| Teacher comments on reports (from migration 025) | Supabase | Guardians and the assigned teacher, like the report itself |
+| Each parent's What's new choices and when they last looked (from migration 025) | Supabase | That parent only |
 | Consent records (from migration 014): who agreed to which notice, when | Supabase | Guardians of the family; platform admin |
 | Audit log of changes (from migration 012) | Supabase | Guardians, for their own children; platform admin, except entries about tutor sessions (migration 018) |
 | Nightly encrypted backups | GitHub Actions artifacts, 30 days | Only someone with the backup passphrase can open them |
