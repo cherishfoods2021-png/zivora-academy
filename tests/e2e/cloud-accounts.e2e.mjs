@@ -1729,6 +1729,8 @@ await dPM.evaluate(() => document.querySelector('#myChildren [data-child-tab="An
 await dPM.waitForSelector('#myChildren [data-shared-resource]', { timeout: 15000 });
 const libText = await dPM.$eval("#myChildren", d => d.innerText);
 check("My children shows the resource the teacher shared, with the note and a download", libText.includes("Resources from the teacher") && libText.includes("Halves with paper strips") && libText.includes("Try the first page") && Boolean(await dPM.$('#myChildren [data-resource-download]')), libText.slice(0, 300));
+check("My children shows her project with the teacher's comment, the ticked task (not the note taken back) and her journal", libText.includes("Projects and portfolio") && libText.includes("⭐ Growing beans") && libText.includes("Lovely careful notes")
+  && libText.includes("Count the coins in your money box") && libText.includes("ticked done") && !libText.includes("Super coin counting") && libText.includes("Proud of: I kept trying") && libText.includes("Wants to explore: Dividing pizzas"), libText.slice(0, 400));
 check("My children shows the meeting with the teacher and what was agreed", libText.includes("Meetings with the teacher") && libText.includes("Fractions progress") && libText.includes("Agreed: Ten minutes of halves a day"));
 r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokPA }, body: JSON.stringify({ student_id: anamta, username: "anamta-lib", password: "Kid-pass-9" }) });
 const dKL = await newDevice();
