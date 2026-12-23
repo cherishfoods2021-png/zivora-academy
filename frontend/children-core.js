@@ -8,14 +8,14 @@
   const SUBJECTS = ["Mathematics", "English", "Science", "Logical reasoning", "Coding & technology", "Creativity", "Life skills", "Urdu"];
   const OPTIONAL = ["Islamic studies"];
   // The framework's own labels (server/mastery-core.js), highest first.
-  const LEVELS = ["Mastered independently", "Nearly secure", "Practising", "Introduced"];
-  const SHORT = { "Mastered independently": "mastered", "Nearly secure": "nearly secure", "Practising": "practising", "Introduced": "just started" };
+  const LEVELS = ["Retention confirmed", "Secure mastery", "Demonstrated independently", "Supported understanding", "Developing", "Introduced"];
+  const SHORT = { "Retention confirmed": "remembered over time", "Secure mastery": "secure", "Demonstrated independently": "right on their own", "Supported understanding": "right with help", "Developing": "developing", "Introduced": "just started" };
   const DAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
   // The teacher's decisions on a child's skills (027), as the server applies
   // them (server/mastery-core.js applyDecisions): a lowered level counts until
   // new evidence arrives after the decision day. A decision never raises one.
-  const ORDER = ["Not assessed", "Introduced", "Practising", "Nearly secure", "Mastered independently"];
+  const ORDER = ["Not assessed", "Introduced", "Developing", "Supported understanding", "Demonstrated independently", "Secure mastery", "Retention confirmed"];
   function applyDecisions(skills, decisions) {
     const latest = new Map();
     for (const d of decisions || []) {
@@ -59,17 +59,17 @@
     const due = list.filter(k => k.next_review && k.next_review <= today)
       .sort((a, b) => a.next_review.localeCompare(b.next_review))
       .map(k => ({ subject: k.subject, skill: k.skill, why: "Due for a short recall check" }));
-    const practising = list.filter(k => (k.status === "Practising" || k.status === "Introduced") && Number(k.not_yet_count) > 0
+    const practising = list.filter(k => ["Introduced", "Developing", "Supported understanding"].includes(k.status) && Number(k.not_yet_count) > 0
       && !(k.next_review && k.next_review <= today))
       .sort((a, b) => String(b.last_checked || "").localeCompare(String(a.last_checked || "")))
-      .map(k => ({ subject: k.subject, skill: k.skill, why: k.status === "Introduced" ? "Just started: needs more practice" : "Still practising: some help needed" }));
+      .map(k => ({ subject: k.subject, skill: k.skill, why: k.status === "Introduced" ? "Just started: needs more practice" : k.status === "Supported understanding" ? "Right with help: practise doing it alone" : "Still developing: some help needed" }));
     return due.concat(practising).slice(0, max);
   }
 
-  // Skills that moved to Nearly secure or Mastered independently recently.
+  // Skills that moved to Demonstrated independently or higher recently.
   function achievements(skills, sinceDay, max = 5) {
     return (Array.isArray(skills) ? skills : [])
-      .filter(k => (k.status === "Mastered independently" || k.status === "Nearly secure") && String(k.updated_at || "").slice(0, 10) >= sinceDay)
+      .filter(k => ["Demonstrated independently", "Secure mastery", "Retention confirmed"].includes(k.status) && String(k.updated_at || "").slice(0, 10) >= sinceDay)
       .sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))
       .slice(0, max)
       .map(k => ({ subject: k.subject, skill: k.skill, level: k.status }));
