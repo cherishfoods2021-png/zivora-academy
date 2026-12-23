@@ -171,8 +171,14 @@
       const stale = !byName || names.some(x => !byName.has(x)) || Date.now() - lastLoad > 60000;
       if (stale && Date.now() - lastTry > (byName ? 3000 : 15000)) refresh();
     };
-    new MutationObserver(() => { if (!queued) { queued = true; setTimeout(tick, 150); } })
-      .observe(document.documentElement, { childList: true, subtree: true });
+    const soon = () => { if (!queued) { queued = true; setTimeout(tick, 150); } };
+    new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true });
+    // Opening a section often only unhides it, which changes no elements, so
+    // also look again after a tap, when the page comes back into view, and
+    // every minute while it stays open.
+    document.addEventListener("click", soon, true);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) soon(); });
+    setInterval(soon, 60000);
     tick();
   }
 

@@ -348,8 +348,8 @@ await sleep(1000);
 await d5.waitForFunction(() => document.body.dataset.band && document.querySelectorAll("#homeSubjects button").length > 0, { timeout: 15000 });
 const homeText = await d5.evaluate(() => document.querySelector('[data-section="home"]').innerText);
 check("The learner space opens on My home: menu, Today and her subjects, nothing else showing", await d5.evaluate(() =>
-  !document.querySelector('[data-section="home"]').hidden && ["learn", "checkins", "journal"].every(n => document.querySelector(`[data-section="${n}"]`).hidden)
-  && document.querySelectorAll("#menu [data-go]").length === 5 && document.querySelector('#menu [data-go="home"]').getAttribute("aria-current") === "page")
+  !document.querySelector('[data-section="home"]').hidden && ["learn", "checkins", "journal", "avatar"].every(n => document.querySelector(`[data-section="${n}"]`).hidden)
+  && document.querySelectorAll("#menu [data-go]").length === 6 && document.querySelector('#menu [data-go="home"]').getAttribute("aria-current") === "page")
   && homeText.includes("Today") && homeText.includes("Mathematics"));
 check("A 7-year-old gets the young look; the page never shows her age or birth date", (await d5.evaluate(() => document.body.dataset.band)) === "young" && !/2019|age 7|7 years/.test(homeText));
 check("My home shows no skills, levels or marks (the old skills card is gone)", !(await d5.$("#masteryList")) && !/level|score|mastered|secure|correct/i.test(homeText));
