@@ -28,7 +28,7 @@
   async function load(sb, child) {
     const id = child.id;
     const q = (table, cols) => sb.from(table).select(cols).eq("student_id", id);
-    const [sk, ci, ts, rp, pw, mem, sl, gr, hol, dec, sp, jn] = await Promise.all([
+    const [sk, ci, ts, rp, pw, mem, sl, gr, hol, dec, sp, jn, mt] = await Promise.all([
       q("skill_progress", "subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review,updated_at"),
       q("ai_assessments", "id,subject,status,current_level,started_at,finished_at").order("started_at", { ascending: false }).limit(3),
       q("tutor_sessions", "id,subject,status,started_at,summary").order("started_at", { ascending: false }).limit(3),
@@ -40,13 +40,14 @@
       sb.from("holidays").select("name,starts_on,ends_on").gte("ends_on", today()).order("starts_on").limit(3),
       q("mastery_decisions", "subject,skill_key,decision,teacher_status,created_at"),   // the teacher's decisions (027)
       q("support_plans", "subject,skill,gap,plan,status,follow_up_on,created_at").eq("status", "open").order("created_at", { ascending: false }).limit(5),   // 028
-      q("journal_entries", "area,observed_on,what_happened,author_name").order("observed_on", { ascending: false }).limit(3)
+      q("journal_entries", "area,observed_on,what_happened,author_name").order("observed_on", { ascending: false }).limit(3),
+      q("teacher_meetings", "starts_at,minutes,title,notes,status,outcome,teacher_name").neq("status", "cancelled").order("starts_at", { ascending: false }).limit(5)   // 030
     ]);
     return {
       skills: core().applyDecisions(sk.data || [], dec.data || []), checkIns: ci.data || [], sessions: ts.data || [], report: (rp.data || [])[0] || null,
       pathways: pw.data || [], week: core().weekSlots(sl.data || [], mem.data || [], gr.data || [], id),
       holiday: core().nextHoliday(hol.data || [], today()),
-      plans: (sp && sp.data) || [], journal: (jn && jn.data) || [],
+      plans: (sp && sp.data) || [], journal: (jn && jn.data) || [], meetings: (mt && mt.data) || [],
       // Worksheets, videos and exercises the teacher shared (029).
       shared: window.ZivoraResources
         ? await window.ZivoraResources.sharedWith(sb, async () => (await sb.auth.getSession()).data.session?.access_token, id, 5).catch(() => [])
@@ -93,6 +94,10 @@
       ...d.journal.map(j => line(`${day(j.observed_on)} · ${j.area}: ${j.what_happened}`, { "data-child-journal": "" }))
     ];
     parts.push(section("From the teacher", fromTeacher.length ? fromTeacher : [empty("Support plans and notes from " + child.display_name + "'s teacher appear here.")]));
+
+    const meet = d.meetings.map(m => line(new Date(m.starts_at).toLocaleString("en-GB", { timeZone: "Asia/Karachi", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+      + ` · ${m.title}` + (m.teacher_name ? ` with ${m.teacher_name}` : "") + (m.status === "done" ? `. Agreed: ${m.outcome}` : m.notes ? `. ${m.notes}` : ""), { "data-child-meeting": m.status }));
+    parts.push(section("Meetings with the teacher", meet.length ? meet : [empty("Meetings the teacher sets up with you about " + child.display_name + " appear here. You can ask for one in Messages.")]));
 
     parts.push(section("Resources from the teacher", d.shared.length ? d.shared : [empty("Worksheets, videos and exercises the teacher shares with " + child.display_name + " appear here.")]));
 
