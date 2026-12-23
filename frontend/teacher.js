@@ -1,5 +1,5 @@
 // Zivora teacher page: a teacher (or a parent assigned as their own children's
-// teacher) signs in and reviews the AI's check-ins for their learners.
+// teacher) signs in, sees Today and their learners, and reviews the AI's work.
 // The server decides who may approve; this page only shows what it returns.
 (function () {
   const cfg = window.ZIVORA_CONFIG || {};
@@ -28,6 +28,7 @@
     const { data: { session } } = await sb.auth.getSession();
     if (!session) return show("signInView");
     const uid = session.user.id;
+    $("reviewHost").replaceChildren();   // signing in again starts from an empty page
     const [{ data: taught }, { data: isAdmin }, { data: fam }, { data: self }] = await Promise.all([
       sb.from("teacher_assignments").select("student_id").eq("teacher_profile_id", uid).limit(1),
       sb.rpc("zivora_is_admin"),
@@ -45,6 +46,7 @@
       show("reviewView");
       await window.ZivoraTimetable.mount($("reviewHost"), sb).catch(() => {});
       if (window.ZivoraAnnouncements) await window.ZivoraAnnouncements.mount($("reviewHost"), sb).catch(() => {});
+      await arrange();
       return;
     }
     $("toDashboard").hidden = !(fam && fam.length);
@@ -58,6 +60,13 @@
     if (window.ZivoraWellbeing) await window.ZivoraWellbeing.mount($("reviewHost"), token);  // goes to the top
     if (window.ZivoraTimetable) await window.ZivoraTimetable.mount($("reviewHost"), sb).catch(() => {});
     if (window.ZivoraAnnouncements) await window.ZivoraAnnouncements.mount($("reviewHost"), sb).catch(() => {});  // goes to the top
+    await arrange();
+  }
+  // Teacher home (part one): menu, Today, My students, My account; the cards above move into their sections.
+  async function arrange() {
+    if (!window.ZivoraTeacherHome) return;
+    const token = async () => (await sb.auth.getSession()).data.session?.access_token;
+    await window.ZivoraTeacherHome.arrange($("reviewHost"), sb, token).catch(() => {});
   }
 
   function boot() {
