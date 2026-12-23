@@ -29,7 +29,7 @@ const rows = {
   sessions: [{ student_id: "s1", subject: "maths", started_at: "2026-12-07T09:00:00Z", learner_messages: 12 }, { student_id: "s4", subject: "science", started_at: "2026-11-01T09:00:00Z", learner_messages: 5 }],
   observations: [{ subject: "Mathematics", observed_on: "2026-12-08", recorded_by: "t1", recorder_role: "teacher" }, { subject: "English", observed_on: "2026-12-09", recorded_by: "p1", recorder_role: "parent" }],
   lessons: [{ subject: "Mathematics", status: "delivered", created_at: "2026-12-03T08:00:00Z", requested_by: "t1" }, { subject: "Mathematics", status: "planned", created_at: "2026-12-04T08:00:00Z", requested_by: "t1" }],
-  skills: [{ subject: "Mathematics", status: "Practising" }, { subject: "Mathematics", status: "Mastered independently" }, { subject: "English", status: "Introduced" }]
+  skills: [{ subject: "Mathematics", status: "Developing" }, { subject: "Mathematics", status: "Secure mastery" }, { subject: "English", status: "Introduced" }]
 };
 
 test("reports count by subject within the range", () => {
@@ -46,7 +46,7 @@ test("reports count by subject within the range", () => {
 
 test("mastery is counted per subject and status", () => {
   const r = buildReports(rows, range);
-  assert.equal(r.mastery.find(m => m.subject === "Mathematics").counts["Mastered independently"], 1);
+  assert.equal(r.mastery.find(m => m.subject === "Mathematics").counts["Secure mastery"], 1);
   assert.equal(r.mastery.find(m => m.subject === "English").counts.Introduced, 1);
 });
 

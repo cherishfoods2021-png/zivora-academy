@@ -184,7 +184,7 @@
     });
     return block("Leave", [...(rows.length ? rows : [empty("No leave asked for.")]),
       el("details", {}, [el("summary", { text: "Ask for leave" }), form]),
-      el("p", { class: "sub", text: "The academy's owner or academic admin decides. Approved leave takes those days off your teaching hours." })]);
+      el("p", { class: "sub", text: "The academy's owner or academic coordinator decides. Approved leave takes those days off your teaching hours." })]);
   }
 
   async function reload() { await fetchAll(); render(); }

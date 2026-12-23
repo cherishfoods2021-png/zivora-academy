@@ -88,6 +88,11 @@ http.createServer((req, res) => {
       out = { objective: "Find half of 10 and 12 on their own (" + inp.unit.title + ")", duration_minutes: 20, breaks: "Short movement break", starter_question: "What does half mean?", retrieval_practice: "Half of 8",
         links_to_prior_learning: "Sharing", teaching_steps: ["Share 10 sweets", "Write it as half of 10 is 5"], guided_practice: "Half of 12 together",
         independent_tasks: { support: "Half of 6 with objects", core: "Half of 14", extension: "Half of 30" }, exit_check: "Half of 16 alone", real_life_link: "Sharing snacks", resources: [], notes_for_adult: "" };
+    } else if (name === "zivora_teaching_assistant") {
+      const inp = JSON.parse(typeof q.input === "string" ? q.input : q.input[0].content);
+      const ev = inp.learner_evidence;
+      out = { answer: typeof ev === "object" ? "From " + ev.learner.first_name + "'s records: " + ev.skills.length + " skills, " + ev.journal.length + " journal notes." : "General advice: use objects first.",
+        suggestions: ["Ask for a re-check of halves"], evidence_used: typeof ev === "object" ? ["Skills list"] : [], caution: "" };
     } else if (name === "zivora_progress_report") {
       const inp = JSON.parse(q.input[0].content);
       out = { summary: "A short week of halves practice (" + inp.facts.tutor.sessions + " tutor sessions)", facts_observed: ["Found half of 8 on her own"], strengths: ["Keeps trying"], difficulties: ["Half of 10"],
@@ -545,7 +550,7 @@ check("The check-in remembers the AI's own mark and that the teacher changed it"
 const tTok = (await createClient(URL_SB, ANON, { auth: { persistSession: false } }).auth.signInWithPassword({ email: "teacher@example.com", password: "Test-pass-123" })).data.session.access_token;
 r = await api("/" + checkInId + "/review", tTok, { action: "approve" });
 const add = JSON.parse(await pg("select json_build_object('status',status,'ind',independent_count,'sup',supported_count,'no',not_yet_count,'next',next_review)::text from public.skill_progress where student_id='" + anamta + "' and skill_key='addition to 20'"));
-check("Approving a check-in updates the learner's skills from the teacher's marks (4 right on her own, but missed the last two: practising, recheck tomorrow)", add.status === "Practising" && add.ind === 4 && add.sup === 0 && add.no === 2, JSON.stringify(add));
+check("Approving a check-in updates the learner's skills from the teacher's marks (4 right on her own, but missed the last two: developing, recheck tomorrow)", add.status === "Developing" && add.ind === 4 && add.sup === 0 && add.no === 2, JSON.stringify(add));
 check("Unapproved check-ins add nothing to skills", (await pg("select count(*) from public.skill_progress where subject<>'Mathematics'")) === "0");
 check("A result can be approved only once (409)", r.status === 409, String(r.status));
 r = await api("/" + rd.id + "/review", tTok, { action: "approve" });
@@ -740,12 +745,12 @@ check("Parent sees each tutor session: goal, attempts, summary, next step and we
 const tTok2 = (await createClient(URL_SB, ANON, { auth: { persistSession: false } }).auth.signInWithPassword({ email: "teacher@example.com", password: "Test-pass-123" })).data.session.access_token;
 const revT = await (await tApi("/review", tTok2)).json();
 const halves = await pg("select status || '|' || independent_count || '|' || not_yet_count from public.skill_progress where student_id='" + anamta + "' and skill_key='maths.fractions.1.1'");
-check("Tutor attempts feed the learner's skills too, under the Mastery Framework objective id", halves === "Practising|1|1", halves);
+check("Tutor attempts feed the learner's skills too, under the Mastery Framework objective id", halves === "Developing|1|1", halves);
 const lastMathsOpen = aiSeen.filter(x => x.name === "zivora_tutor_open" && /Subject: Mathematics/.test(x.instructions)).at(-1).instructions;
 check("The tutor is told which skills Zivora tracks, with their framework ids", /"tracked_skills":\[[^\]]*"id":"maths\.fractions\.1\.1"/.test(lastMathsOpen));
-check("The tutor gets the Mastery Framework for the subject around her age band", /"framework":\{"framework_version":"1\.1","subject":"Mathematics"/.test(lastMathsOpen) && /maths\.fractions\.1\.1/.test(lastMathsOpen) && !/maths\.fractions\.4\.1/.test(lastMathsOpen));
+check("The tutor gets the Mastery Framework for the subject around her age band", /"framework":\{"framework_version":"1\.2","subject":"Mathematics"/.test(lastMathsOpen) && /maths\.fractions\.1\.1/.test(lastMathsOpen) && !/maths\.fractions\.4\.1/.test(lastMathsOpen));
 const firstCheckIn = aiSeen.find(x => x.name === "zivora_first_question");
-check("Check-ins get the Mastery Framework for the subject and level", /"framework":\{"framework_version":"1\.1","subject":"Mathematics"/.test(firstCheckIn.input[0].content) && /next_objective_id/.test(firstCheckIn.instructions));
+check("Check-ins get the Mastery Framework for the subject and level", /"framework":\{"framework_version":"1\.2","subject":"Mathematics"/.test(firstCheckIn.input[0].content) && /next_objective_id/.test(firstCheckIn.instructions));
 check("An objective id from another subject is not stored on a check-in question", (await pg("select count(*) from public.ai_assessments a, jsonb_array_elements(a.items) i where a.id='" + checkInId + "' and i ? 'objective_id'")) === "0");
 const { data: kSp } = await kid.from("skill_progress").select("id");
 check("The child cannot read mastery statuses", kSp.length === 0);
@@ -756,7 +761,7 @@ await d1.evaluate(() => window.ZivoraMasteryReview.load());
 await d1.waitForFunction(() => document.getElementById("masterySkills")?.innerText.includes("Addition to 20"), { timeout: 15000 });
 await d1.screenshot({ path: "/tmp/e2e/13-parent-mastery.png", fullPage: true });
 const mT = await d1.evaluate(() => document.querySelector('[data-mastery-learner="Anamta"]').innerText);
-check("Parent sees each skill with its label, counts, recall check and the evidence behind it", mT.includes("Addition to 20") && mT.includes("missed recently") && mT.includes("Finds a half and a quarter") && mT.includes("Practising") && /attempt\(s\)/.test(mT));
+check("Parent sees each skill with its label, counts, recall check and the evidence behind it", mT.includes("Addition to 20") && mT.includes("missed recently") && mT.includes("Finds a half and a quarter") && mT.includes("Developing") && /attempt\(s\)/.test(mT));
 check("Parent sees the Mastery Framework strand the evidence belongs to, with its working stage", mT.includes("Fractions, decimals and percentages") && mT.includes("Stage 1 Foundation") && mT.includes("maths.fractions.1.1") && /strand\(s\) not assessed yet/.test(mT));
 const mApi = await (await fetch(APP + "/api/mastery/review", { headers: { Authorization: "Bearer " + tokenA } })).json();
 check("The mastery API rolls tagged skills up to strands", mApi.strands.find(x => x.student_id === anamta)?.subjects[0].strands.find(x => x.key === "fractions")?.working_stage === 1);
@@ -925,8 +930,8 @@ check("A re-check after a reviewed check-in is recorded as one, must match its s
 
 // --- Teacher portal part three (migration 027): the teacher's mastery decisions.
 const decApi = (path, token, body) => fetch(APP + "/api/mastery" + path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: body ? JSON.stringify(body) : undefined });
-const sk1 = JSON.parse(await pg("select json_build_object('subject',subject,'key',skill_key,'status',status)::text from public.skill_progress where student_id='" + anamta + "' and status in ('Practising','Nearly secure') order by skill_key limit 1"));
-const rUp = await decApi("/" + anamta + "/decisions", tTok2, { subject: sk1.subject, skill_key: sk1.key, decision: "lower", teacher_status: "Mastered independently", reason: "She can do it" });
+const sk1 = JSON.parse(await pg("select json_build_object('subject',subject,'key',skill_key,'status',status)::text from public.skill_progress where student_id='" + anamta + "' and status in ('Developing','Supported understanding','Demonstrated independently') order by skill_key limit 1"));
+const rUp = await decApi("/" + anamta + "/decisions", tTok2, { subject: sk1.subject, skill_key: sk1.key, decision: "lower", teacher_status: "Secure mastery", reason: "She can do it" });
 const rNoWhy = await decApi("/" + anamta + "/decisions", tTok2, { subject: sk1.subject, skill_key: sk1.key, decision: "lower", teacher_status: "Introduced" });
 const rDecB = await decApi("/" + anamta + "/decisions", sB.access_token, { subject: sk1.subject, skill_key: sk1.key, decision: "confirm" });
 const rDecKid = await decApi("/" + anamta + "/decisions", kidTok, { subject: sk1.subject, skill_key: sk1.key, decision: "confirm" });
@@ -1132,7 +1137,7 @@ await d1.evaluate(id => {
 await d1.waitForFunction(() => document.querySelector("[data-observation]")?.textContent.includes("Read a page aloud"), { timeout: 15000 });
 check("A parent who teaches the child records an observation from the dashboard, stamped as the teacher", (await pg("select recorder_role || '|' || (recorded_by='" + aId + "') from public.observations where objective_id='reading.word_reading.1.1'")) === "teacher|true");
 const obsSkill = await pg("select status || '|' || (evidence->0->>'source') from public.skill_progress where student_id='" + anamta + "' and skill_key='reading.word_reading.1.1'");
-check("The observation counts toward the skill, shown as seen by an adult, and is not mastery on its own", /^(Introduced|Practising|Nearly secure)\|observation$/.test(obsSkill), obsSkill);
+check("The observation counts toward the skill, shown as seen by an adult, and is not mastery on its own", /^(Introduced|Developing|Supported understanding|Demonstrated independently)\|observation$/.test(obsSkill), obsSkill);
 const obsBody = { objective_id: "reading.word_reading.1.1", observed_on: new Date().toISOString().slice(0, 10), result: "correct", support: "independent" };
 const tokB = (await userB.auth.getSession()).data.session.access_token;
 r = await fetch(APP + "/api/mastery/" + anamta + "/observations", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokB }, body: JSON.stringify(obsBody) });
@@ -1705,6 +1710,51 @@ await dTM.waitForFunction(() => document.querySelector('#attendanceCard [data-at
 check("The teacher marks attendance on the teacher page, stamped as theirs", (await pg("select a.status || '|' || a.note || '|' || (a.marked_by=u.id) from public.attendance_records a, auth.users u where u.email='teacher@example.com' and a.student_id='" + anamta + "'")) === "late|Bus was late|true");
 const { error: attKid } = await userB.from("attendance_records").insert({ student_id: anamta, on_date: new Date().toISOString().slice(0, 10), subject: "Day", status: "absent" });
 check("Another family can't mark or read her attendance", Boolean(attKid) && ((await userB.from("attendance_records").select("id")).data || []).length === 0);
+
+// --- AI teaching assistant (038): answers from Anamta's records only.
+await dTM.click('[data-menu="assistant"]');
+await dTM.waitForSelector('#assistantCard [data-assistant-form]', { visible: true, timeout: 15000 });
+await dTM.evaluate(id => { const f = document.querySelector("#assistantCard [data-assistant-form]"); f.querySelector("select").value = id; f.querySelector("textarea").value = "Why is she finding halves hard?"; f.querySelector("button[type=submit]").click(); }, anamta);
+await dTM.waitForSelector('#assistantCard [data-assistant-out] [data-assistant-answer]', { timeout: 20000 });
+const asText = await dTM.$eval('#assistantCard [data-assistant-out]', d => d.innerText);
+const asCall = aiSeen.filter(x => x.name === "zivora_teaching_assistant").at(-1);
+const asInput = JSON.stringify(asCall?.input || "");
+check("The teacher asks the AI assistant about Anamta and gets an answer from her records only", asText.includes("From Anamta's records") && asInput.includes("Anamta") && !asInput.includes("Mayeda") && !asInput.includes("Hoorab"), asText.slice(0, 200));
+check("The question and answer are kept as the teacher's", (await pg("select (teacher_profile_id=(select id from auth.users where email='teacher@example.com'))::text || '|' || (student_id='" + anamta + "')::text from public.teacher_assistant_requests where question='Why is she finding halves hard?'")) === "true|true");
+const pB = createClient(URL_SB, ANON, { auth: { persistSession: false } });
+await pB.auth.signInWithPassword({ email: "parent.b@example.com", password: "Test-pass-123" });
+const tokPB = (await pB.auth.getSession()).data.session.access_token;
+const asB = await fetch(APP + "/api/teacher-assistant", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokPB }, body: JSON.stringify({ student_id: anamta, question: "Tell me about her" }) });
+const { data: aAsk, error: aAskErr } = await pB.from("teacher_assistant_requests").select("id");
+check("Another family cannot ask about Anamta or read the assistant's answers", asB.status === 403 && !aAskErr && (aAsk || []).length === 0, String(asB.status));
+
+// --- My development (039): activity from existing records, and the teacher's own goal.
+await dTM.click('[data-menu="development"]');
+await dTM.waitForSelector('#developmentCard [data-development-activity]', { visible: true, timeout: 15000 });
+const devText = await dTM.$eval("#developmentCard", d => d.innerText);
+check("My development counts the teacher's own work, with no ranking", devText.includes("1 resources shared") && devText.includes("1 parent meetings held") && devText.includes("never ranks teachers"), devText.slice(0, 300));
+await dTM.evaluate(() => { const f = document.querySelector("#developmentCard [data-new-development]"); f.closest("details").open = true;
+  f.querySelector('input[aria-label="Title"]').value = "Use more visual models for fractions"; f.querySelector("button[type=submit]").click(); });
+await dTM.waitForSelector('#developmentCard [data-development="goal"]', { timeout: 15000 });
+check("The teacher adds a development goal, stamped as theirs", (await pg("select kind || '|' || (author_id=teacher_profile_id)::text || '|' || status from public.teacher_development where title='Use more visual models for fractions'")) === "goal|true|open");
+const { data: bDev } = await pB.from("teacher_development").select("id");
+check("A parent reads no teacher's development entries", (bDev || []).length === 0);
+// --- Academic coordinator (owner or academic admin): the Teachers card and feedback.
+const dAT = await newDevice();
+await dAT.goto(APP);
+await signIn(dAT, "academy.admin@example.com");
+await dAT.waitForSelector('#teachersCard [data-teacher-row="' + tVId + '"]', { timeout: 20000 });
+const tRow = await dAT.$eval('#teachersCard [data-teacher-row="' + tVId + '"]', d => { d.open = true; return d.innerText; });
+check("The coordinator's Teachers card shows the teacher's learners, week, waiting work, leave and development", tRow.includes("Anamta") && tRow.includes("of class sessions this week") && tRow.includes("approved") && tRow.includes("1 open goal(s)") && tRow.includes("question(s) to the AI assistant"), tRow.slice(0, 300));
+await dAT.evaluate(id => { const r = document.querySelector('#teachersCard [data-teacher-row="' + id + '"]'); r.querySelector('input[aria-label="Feedback title"]').value = "Lovely fractions lesson"; r.querySelector("textarea").value = "The paper strips worked well."; r.querySelector("[data-feedback-send]").click(); }, tVId);
+await dAT.waitForFunction(id => { const r = document.querySelector('#teachersList [data-teacher-row="' + id + '"]'); return r?.open && r.innerText.includes("Lovely fractions lesson"); }, { timeout: 15000 }, tVId);
+check("The coordinator's feedback is stamped as theirs and kept for the teacher", (await pg("select kind || '|' || (author_id='" + admId + "')::text from public.teacher_development where title='Lovely fractions lesson'")) === "feedback|true");
+await dAT.browserContext().close();
+await dTM.reload();
+await dTM.waitForSelector('[data-menu="development"]', { visible: true, timeout: 20000 });
+await dTM.click('[data-menu="development"]');
+await dTM.waitForSelector('#developmentCard [data-development="feedback"]', { visible: true, timeout: 15000 });
+check("The teacher reads the coordinator's feedback in My development", (await dTM.$eval("#developmentCard", d => d.innerText)).includes("The paper strips worked well."));
 await dTM.browserContext().close();
 await dPM.reload();
 await dPM.waitForSelector("#myChildren [data-child-tab]", { timeout: 20000 });

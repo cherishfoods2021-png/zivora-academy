@@ -18,21 +18,21 @@ insert into students(id,family_id,display_name,profile_id) values ('50270000-000
 insert into teacher_assignments values ('a0270000-0000-0000-0000-000000000003','50270000-0000-0000-0000-000000000001');
 set role service_role;
 insert into mastery_decisions(id,student_id,subject,skill_key,skill,decision,ai_status,teacher_status,reason,decided_by) values
- ('d0270000-0000-0000-0000-000000000001','50270000-0000-0000-0000-000000000001','Mathematics','halves','Halves','lower','Nearly secure','Practising','Needed the picture each time','a0270000-0000-0000-0000-000000000003');
+ ('d0270000-0000-0000-0000-000000000001','50270000-0000-0000-0000-000000000001','Mathematics','halves','Halves','lower','Demonstrated independently','Developing','Needed the picture each time','a0270000-0000-0000-0000-000000000003');
 reset role;
-select zt_blocked('Lowering a level needs a reason', $q$insert into mastery_decisions(student_id,subject,skill_key,skill,decision,ai_status,teacher_status) values ('50270000-0000-0000-0000-000000000001','Mathematics','halves','Halves','lower','Nearly secure','Practising')$q$);
-select zt_blocked('Asking for more practice sets no level', $q$insert into mastery_decisions(student_id,subject,skill_key,skill,decision,ai_status,teacher_status,reason) values ('50270000-0000-0000-0000-000000000001','Mathematics','halves','Halves','more_practice','Nearly secure','Practising','x')$q$);
+select zt_blocked('Lowering a level needs a reason', $q$insert into mastery_decisions(student_id,subject,skill_key,skill,decision,ai_status,teacher_status) values ('50270000-0000-0000-0000-000000000001','Mathematics','halves','Halves','lower','Demonstrated independently','Developing')$q$);
+select zt_blocked('Asking for more practice sets no level', $q$insert into mastery_decisions(student_id,subject,skill_key,skill,decision,ai_status,teacher_status,reason) values ('50270000-0000-0000-0000-000000000001','Mathematics','halves','Halves','more_practice','Demonstrated independently','Developing','x')$q$);
 select zt_blocked('A decision cannot be changed, even by the server', $q$update mastery_decisions set reason='changed' where id='d0270000-0000-0000-0000-000000000001'$q$);
 select zt('A decision is in the change log', (select count(*) from audit_log where table_name='mastery_decisions' and record_id='d0270000-0000-0000-0000-000000000001')=1);
 
 begin; select set_config('request.jwt.claim.sub','a0270000-0000-0000-0000-000000000003',true); set local role authenticated;
 select zt('The teacher reads the decision', (select count(*) from mastery_decisions)=1);
-select zt_blocked('The teacher cannot write a decision straight into the table (the server does it)', $q$insert into mastery_decisions(student_id,subject,skill_key,skill,decision,ai_status) values ('50270000-0000-0000-0000-000000000001','Mathematics','halves','Halves','confirm','Nearly secure')$q$);
+select zt_blocked('The teacher cannot write a decision straight into the table (the server does it)', $q$insert into mastery_decisions(student_id,subject,skill_key,skill,decision,ai_status) values ('50270000-0000-0000-0000-000000000001','Mathematics','halves','Halves','confirm','Demonstrated independently')$q$);
 select zt_blocked('The teacher cannot delete a decision', $q$delete from mastery_decisions where id='d0270000-0000-0000-0000-000000000001' returning 1/0$q$);
 rollback;
 begin; select set_config('request.jwt.claim.sub','a0270000-0000-0000-0000-000000000001',true); set local role authenticated;
 select zt('The parent reads their child''s decision', (select count(*) from mastery_decisions)=1);
-select zt_blocked('The parent cannot add a decision', $q$insert into mastery_decisions(student_id,subject,skill_key,skill,decision,ai_status) values ('50270000-0000-0000-0000-000000000001','Mathematics','halves','Halves','confirm','Nearly secure')$q$);
+select zt_blocked('The parent cannot add a decision', $q$insert into mastery_decisions(student_id,subject,skill_key,skill,decision,ai_status) values ('50270000-0000-0000-0000-000000000001','Mathematics','halves','Halves','confirm','Demonstrated independently')$q$);
 rollback;
 begin; select set_config('request.jwt.claim.sub','a0270000-0000-0000-0000-000000000004',true); set local role authenticated;
 select zt('The child reads no decision', (select count(*) from mastery_decisions)=0);

@@ -18,36 +18,36 @@ test("Islamic studies shows only when the child takes it", () => {
 
 test("a subject counts its skills by level and says how much was done on their own", () => {
   const rows = cc.subjectRows([
-    skill("Mathematics", "Halves", "Mastered independently", { independent_count: 4, supported_count: 1 }),
-    skill("Mathematics", "Quarters", "Practising", { independent_count: 1, supported_count: 2 }),
-    skill("Mathematics", "Thirds", "Practising"),
+    skill("Mathematics", "Halves", "Secure mastery", { independent_count: 4, supported_count: 1 }),
+    skill("Mathematics", "Quarters", "Developing", { independent_count: 1, supported_count: 2 }),
+    skill("Mathematics", "Thirds", "Developing"),
     skill("Mathematics", "Ratio", "Not assessed")
   ], []);
   const m = rows.find(r => r.subject === "Mathematics");
   assert.equal(m.skills, 3);
-  assert.equal(m.label, "1 mastered, 2 practising");
+  assert.equal(m.label, "1 secure, 2 developing");
   assert.equal(m.help, "5 right on their own, 3 right with help");
   assert.ok(!/%/.test(m.label), "no percentage stands for mastery");
 });
 
 test("attention lists recall checks that are due first, then skills still being practised", () => {
   const list = cc.attention([
-    skill("English", "Inference", "Practising", { not_yet_count: 2, last_checked: "2026-12-20" }),
-    skill("Mathematics", "Halves", "Nearly secure", { next_review: "2026-12-22" }),
-    skill("Science", "Habitats", "Nearly secure", { next_review: "2026-12-30" }),
+    skill("English", "Inference", "Developing", { not_yet_count: 2, last_checked: "2026-12-20" }),
+    skill("Mathematics", "Halves", "Demonstrated independently", { next_review: "2026-12-22" }),
+    skill("Science", "Habitats", "Demonstrated independently", { next_review: "2026-12-30" }),
     skill("Mathematics", "Ratio", "Not assessed", { next_review: "2026-12-01" })
   ], "2026-12-23");
   assert.deepEqual(list.map(x => x.skill), ["Halves", "Inference"]);
   assert.equal(list[0].why, "Due for a short recall check");
 });
 
-test("achievements are recent moves to Nearly secure or Mastered independently", () => {
+test("achievements are recent moves to Demonstrated independently or higher", () => {
   const list = cc.achievements([
-    skill("Mathematics", "Halves", "Mastered independently", { updated_at: "2026-12-21T10:00:00Z" }),
-    skill("English", "Phonics", "Nearly secure", { updated_at: "2026-11-01T10:00:00Z" }),
-    skill("Science", "Plants", "Practising", { updated_at: "2026-12-22T10:00:00Z" })
+    skill("Mathematics", "Halves", "Secure mastery", { updated_at: "2026-12-21T10:00:00Z" }),
+    skill("English", "Phonics", "Demonstrated independently", { updated_at: "2026-11-01T10:00:00Z" }),
+    skill("Science", "Plants", "Developing", { updated_at: "2026-12-22T10:00:00Z" })
   ], "2026-12-09");
-  assert.deepEqual(list, [{ subject: "Mathematics", skill: "Halves", level: "Mastered independently" }]);
+  assert.deepEqual(list, [{ subject: "Mathematics", skill: "Halves", level: "Secure mastery" }]);
 });
 
 test("the week shows only the child's own classes, by day and time", () => {
@@ -93,10 +93,10 @@ test("the tips never ask for marks or comparisons", () => {
 });
 
 test("the teacher's lowered level shows to parents until new evidence arrives, and never raises a level", () => {
-  const rows = [skill("Mathematics", "Halves", "Nearly secure", { skill_key: "halves", last_checked: "2027-01-05" })];
-  const lower = { subject: "Mathematics", skill_key: "halves", decision: "lower", teacher_status: "Practising", created_at: "2027-01-06T09:00:00Z" };
-  assert.equal(cc.applyDecisions(rows, [lower])[0].status, "Practising");
-  assert.equal(cc.applyDecisions([{ ...rows[0], last_checked: "2027-01-08" }], [lower])[0].status, "Nearly secure");
-  assert.equal(cc.applyDecisions(rows, [{ ...lower, teacher_status: "Mastered independently" }])[0].status, "Nearly secure");
-  assert.equal(cc.applyDecisions(rows, [])[0].status, "Nearly secure");
+  const rows = [skill("Mathematics", "Halves", "Demonstrated independently", { skill_key: "halves", last_checked: "2027-01-05" })];
+  const lower = { subject: "Mathematics", skill_key: "halves", decision: "lower", teacher_status: "Developing", created_at: "2027-01-06T09:00:00Z" };
+  assert.equal(cc.applyDecisions(rows, [lower])[0].status, "Developing");
+  assert.equal(cc.applyDecisions([{ ...rows[0], last_checked: "2027-01-08" }], [lower])[0].status, "Demonstrated independently");
+  assert.equal(cc.applyDecisions(rows, [{ ...lower, teacher_status: "Secure mastery" }])[0].status, "Demonstrated independently");
+  assert.equal(cc.applyDecisions(rows, [])[0].status, "Demonstrated independently");
 });

@@ -13,7 +13,7 @@ const data = {
   ],
   checkIns: [{ student_id: "s1", subject: "Mathematics", status: "approved", reviewed_at: "2026-12-22T08:00:00Z" }, { student_id: "s2", subject: "English", status: "awaiting_review", reviewed_at: null }],
   reports: [{ student_id: "s2", kind: "monthly", created_at: "2026-12-22T08:00:00Z" }],
-  skills: [{ student_id: "s1", subject: "Mathematics", skill: "Halves", status: "Mastered independently", updated_at: "2026-12-21T08:00:00Z" }, { student_id: "s1", subject: "English", skill: "Phonics", status: "Practising", updated_at: "2026-12-21T08:00:00Z" }],
+  skills: [{ student_id: "s1", subject: "Mathematics", skill: "Halves", status: "Secure mastery", updated_at: "2026-12-21T08:00:00Z" }, { student_id: "s1", subject: "English", skill: "Phonics", status: "Developing", updated_at: "2026-12-21T08:00:00Z" }],
   announcements: [{ created_at: "2026-12-21T08:00:00Z" }],
   fees: [{ title: "January tuition", status: "due", due_on: "2026-12-28" }, { title: "Books", status: "due", due_on: "2027-02-01" }, { title: "Old", status: "paid", due_on: "2026-12-01" }]
 };
@@ -24,7 +24,7 @@ test("everything new since the last look shows, in a fixed order, by default", (
   assert.equal(out[0].text, "1 new message from the teacher about Anamta");
   assert.equal(out[1].text, "Anamta's Mathematics check-in result was approved by the teacher");
   assert.equal(out[2].text, "A new monthly report for Hoorab");
-  assert.equal(out[3].text, "Anamta: Halves (Mathematics) is now mastered independently");
+  assert.equal(out[3].text, "Anamta: Halves (Mathematics) is now secure mastery");
   assert.equal(out[5].text, "January tuition is due on 2026-12-28");
 });
 

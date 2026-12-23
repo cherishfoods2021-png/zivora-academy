@@ -141,7 +141,7 @@
     const open = new Set((d.plans || []).filter(p => p.status === "open").map(p => p.student_id + "\u0000" + String(p.skill || "").toLowerCase()));
     const out = [];
     for (const k of d.skills || []) {
-      if (!taught.has(k.student_id) || !["Introduced", "Practising"].includes(k.status)) continue;
+      if (!taught.has(k.student_id) || !["Introduced", "Developing", "Supported understanding"].includes(k.status)) continue;
       if (open.has(k.student_id + "\u0000" + String(k.skill || "").toLowerCase())) continue;
       const ny = Number(k.not_yet_count) || 0, sup = Number(k.supported_count) || 0, ind = Number(k.independent_count) || 0;
       let gap = null;
