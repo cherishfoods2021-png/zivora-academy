@@ -19,6 +19,7 @@ import { planRoutes } from "./plans.js";
 import { providerFromEnv } from "./ai-provider.js";
 import { voiceRoutes } from "./voice.js";
 import { adminRoutes } from "./admin.js";
+import { familyRoutes } from "./family.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -148,6 +149,7 @@ export function createApp(env = process.env, deps = {}) {
     timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", prices: aiPrices, now: deps.now, env
   }));
 
+  app.use("/api/family", familyRoutes({ requireUser, adminClient, appUrl: env.ZIVORA_APP_URL || "" }));
   app.use("/api/mastery", masteryRoutes({ requireUser, adminClient }));
   app.use("/api/plans", planRoutes({ requireUser, adminClient, ai: assessor, timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", now: deps.now }));
 

@@ -1168,6 +1168,72 @@ check("A parent still reads only their own family through the database", (bFam |
 const { error: bAdd } = await userB.from("students").insert({ family_id: famB, display_name: "Not allowed" });
 check("A parent still cannot add a learner (admin only)", Boolean(bAdd) && (await pg("select count(*) from public.students where display_name='Not allowed'")) === "0");
 
+// --- Parent portal part three: messages with the teacher, family settings (migration 024, /api/family)
+const dPM = await newDevice();
+await dPM.goto(APP);
+await signIn(dPM, "parent.a@example.com");
+await dPM.evaluate(() => show("parentportal"));
+await dPM.waitForSelector('#familyMessages [data-message-form="Anamta"]', { timeout: 20000 });
+await dPM.evaluate(() => { const d = document.querySelector('#familyMessages [data-messages-for="Anamta"]'); d.open = true;
+  const f = d.querySelector("form"); f.querySelector("select").value = "meeting_request"; f.querySelector("textarea").value = "Could we talk about fractions on Friday?"; f.querySelector("button").click(); });
+await dPM.waitForFunction(() => document.querySelector('#familyMessages [data-thread="Anamta"]')?.innerText.includes("Could we talk about fractions"), { timeout: 15000 });
+check("A parent asks Anamta's teacher for a meeting from the Parent Dashboard tab, stamped as the parent by the database",
+  (await pg("select kind || '|' || author_id || '|' || author_role from public.family_messages where body like 'Could we talk%'")) === "meeting_request|" + aId + "|parent and teacher");
+const tMsg = createClient(URL_SB, ANON, { auth: { persistSession: false } });
+await tMsg.auth.signInWithPassword({ email: "teacher@example.com", password: "Test-pass-123" });
+const { data: tSeen } = await tMsg.from("family_messages").select("body").eq("student_id", anamta);
+const { error: tReplyErr } = await tMsg.from("family_messages").insert({ student_id: anamta, body: "Friday at 4 works for me." });
+check("Anamta's teacher reads it and replies", (tSeen || []).some(m => m.body.includes("fractions on Friday")) && !tReplyErr
+  && (await pg("select author_role from public.family_messages where body='Friday at 4 works for me.'")) === "teacher", String(tReplyErr?.message));
+const { data: bMsgs } = await userB.from("family_messages").select("id");
+const { data: kMsgs } = await kid.from("family_messages").select("id");
+const { error: bMsgErr } = await userB.from("family_messages").insert({ student_id: anamta, body: "planted" });
+check("Another family and the child read none, and another family cannot write one", (bMsgs || []).length === 0 && (kMsgs || []).length === 0 && Boolean(bMsgErr)
+  && (await pg("select count(*) from public.family_messages where body='planted'")) === "0");
+const { error: editErr } = await userA.from("family_messages").update({ body: "changed" }).eq("student_id", anamta).select();
+check("A message cannot be edited", (await pg("select count(*) from public.family_messages where body='changed'")) === "0", String(editErr?.message));
+const dTM = await newDevice();
+await dTM.goto(APP + "/teacher.html");
+await dTM.waitForSelector("#teacherEmail", { timeout: 15000 });
+await dTM.type("#teacherEmail", "teacher@example.com");
+await dTM.type("#teacherPassword", "Test-pass-123");
+await dTM.click("#teacherSignIn");
+await dTM.waitForSelector('#familyMessages [data-messages-for="Anamta"]', { timeout: 20000 });
+check("The teacher page shows the family's messages", (await dTM.$eval("#familyMessages", d => d.innerText)).includes("Anamta"));
+await dTM.browserContext().close();
+
+// Family settings: a second guardian with their own login.
+await dPM.waitForSelector("#familySettings [data-add-guardian]", { timeout: 15000 });
+await dPM.type("#familySettings [data-add-guardian] input[aria-label='Their name']", "Parent A2");
+await dPM.type("#familySettings [data-add-guardian] input[type=email]", "parent.a2@example.com");
+await dPM.type("#familySettings [data-add-guardian] input[aria-label='Relationship']", "mother");
+await dPM.click("#familySettings [data-add-guardian] button[type=submit]");
+await dPM.waitForSelector("#familySettings [data-guardian-link] input", { timeout: 20000 });
+const gLink = await dPM.$eval("#familySettings [data-guardian-link] input", i => i.value);
+check("A parent adds a second guardian, who joins the family as a guardian, and gets a one-time sign-up link",
+  /\/verify\?/.test(gLink) && (await pg("select fm.member_role || '|' || fm.relationship || '|' || p.role from public.family_members fm join public.profiles p on p.id=fm.profile_id join auth.users u on u.id=fm.profile_id where u.email='parent.a2@example.com' and fm.family_id='" + famA + "'")) === "guardian|mother|parent");
+let rG = await fetch(APP + "/api/family/guardians", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokB }, body: JSON.stringify({ family_id: famA, name: "Intruder", email: "intruder@example.com" }) });
+check("Another family cannot add a guardian to this family (403)", rG.status === 403 && (await pg("select count(*) from auth.users where email='intruder@example.com'")) === "0", String(rG.status));
+const kidTokG = (await kid.auth.getSession()).data.session.access_token;
+rG = await fetch(APP + "/api/family/guardians", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + kidTokG }, body: JSON.stringify({ family_id: famA, name: "Kid pick", email: "kidpick@example.com" }) });
+check("A child cannot add a guardian (403)", rG.status === 403, String(rG.status));
+const dG = await openLink(gLink);
+await dG.waitForSelector("#zivoraNewPassword", { timeout: 20000 });
+await dG.type("#zivoraNewPassword", "Guardian-A2-pass");
+await dG.type("#zivoraNewPassword2", "Guardian-A2-pass");
+await dG.click("#zivoraSetPassword");
+await dG.waitForFunction(() => document.body.innerText.includes("privacy") || document.querySelector("#studentCards"), { timeout: 20000 });
+const g2 = createClient(URL_SB, ANON, { auth: { persistSession: false } });
+const g2In = await g2.auth.signInWithPassword({ email: "parent.a2@example.com", password: "Guardian-A2-pass" });
+const { data: g2Kids } = await g2.from("students").select("display_name");
+check("The second guardian chooses their own password and sees the same children, and no other family's",
+  !g2In.error && (g2Kids || []).map(k => k.display_name).sort().join() === (await pg("select string_agg(display_name, ',' order by display_name) from public.students where family_id='" + famA + "'")), JSON.stringify(g2Kids));
+await dG.browserContext().close();
+const pwdText = await dPM.$eval("#familySettings", d => d.innerText);
+check("Family settings show the guardians, the privacy agreement and how to ask for a copy or deletion",
+  pwdText.includes("Parent A2") && pwdText.includes("You agreed to the privacy notice") && pwdText.includes("deleted"), pwdText.slice(0, 300));
+await dPM.browserContext().close();
+
 check("No script errors on any page", errors.length === 0, errors.slice(0, 3).join(" | "));
 await browser.close();
 const failed = results.filter(x => !x[0]).length;

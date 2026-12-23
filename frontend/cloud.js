@@ -548,6 +548,12 @@
     window.dispatchEvent(new Event("zivora-cloud-ready"));
     if (window.ZivoraFees) window.ZivoraFees.mount(document.getElementById("overview"), sb).catch(() => {});
     if (window.ZivoraAnnouncements) window.ZivoraAnnouncements.mount(document.getElementById("overview"), sb).catch(() => {});
+    // Parent Dashboard tab: messages with the teacher on top, then family settings.
+    (async () => {
+      const pp = document.getElementById("parentportal");
+      if (window.ZivoraFamilySettings) await window.ZivoraFamilySettings.mount(pp, sb, familyId).catch(() => {});
+      if (window.ZivoraMessages) await window.ZivoraMessages.mountParent(pp, sb, familyId).catch(() => {});
+    })();
   }
 
   // ---------- menu per role ----------
