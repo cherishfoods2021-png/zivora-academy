@@ -571,7 +571,8 @@
       host: $("islandHost"),
       getLook: () => (avatar && avatar.saved) || null,
       onZone: subject => go({ section: "learn", subject }),
-      refreshAchievements: loadAchievements
+      refreshAchievements: loadAchievements,
+      who: student.id
     });
   }
 

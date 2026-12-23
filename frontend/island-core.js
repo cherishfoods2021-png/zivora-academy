@@ -21,21 +21,31 @@ export const zoneSpot = i => ({ x: Math.sin(zoneAngle(i)) * RING, z: Math.cos(zo
 // child has learned in its subject (a finished chat or check-in on that day,
 // counted on the server). Effort only, never marks or speed; it only ever goes
 // up, so a break never takes anything away; and it is never compared.
-export const GROWTH = [1, 3, 6];   // days to wake, to grow, to bloom
-export const STAGES = ["asleep", "waking", "growing", "blooming"];
+// It keeps going (owner: "keep zones growing"): eight stages, then a gem for
+// every 10 more days, so there is always a next thing to grow towards.
+export const GROWTH = [1, 3, 6, 10, 15, 21, 30];   // days to reach each stage after asleep
+export const STAGES = ["asleep", "waking", "growing", "blooming", "flourishing", "sparkling", "shining", "magical"];
+export const STAGE_EMOJI = ["🌰", "🌱", "🌿", "🌸", "🦋", "✨", "🌟", "🌈"];
+const STAGE_WORDS = ["", "It's waking up!", "It's growing!", "It's blooming!", "It's flourishing!", "It's sparkling!", "It's shining!", "It's magical!"];
+const NEXT_WORDS = ["", "it grows", "it blooms", "butterflies come", "it starts to sparkle", "lanterns light up", "it turns magical"];
+export const GEM_EVERY = 10, GEMS_MAX = 8;
 export const stageOf = days => GROWTH.filter(n => (Number(days) || 0) >= n).length;
+export const gemsOf = days => Math.min(GEMS_MAX, Math.max(0, Math.floor(((Number(days) || 0) - GROWTH[GROWTH.length - 1]) / GEM_EVERY)));
 export function growthOf(subjectDays) {
   const d = subjectDays && typeof subjectDays === "object" ? subjectDays : {};
-  return ZONES.map(z => { const days = Math.max(0, Math.floor(Number(d[z.subjectName]) || 0)); return { days, stage: stageOf(days) }; });
+  return ZONES.map(z => { const days = Math.max(0, Math.floor(Number(d[z.subjectName]) || 0)); return { days, stage: stageOf(days), gems: gemsOf(days) }; });
 }
 // One line for the zone's card, in the child's words.
 export function growthLine(days) {
   const n = Math.max(0, Math.floor(Number(days) || 0)), st = stageOf(n);
   const dayWord = k => k + (k === 1 ? " day" : " days");
   if (st === 0) return "🌰 This place is still asleep. Learn here to wake it up!";
-  if (st === 3) return `🌸 In full bloom! You've learned here on ${dayWord(n)}.`;
-  const next = GROWTH[st] - n;
-  return (st === 1 ? "🌱 It's waking up!" : "🌿 It's growing!") + ` You've learned here on ${dayWord(n)}. Learn here on ${next} more ${next === 1 ? "day" : "days"} and it ${st === 1 ? "grows" : "blooms"}.`;
+  const head = `${STAGE_EMOJI[st]} ${STAGE_WORDS[st]} You've learned here on ${dayWord(n)}.`;
+  if (st < GROWTH.length) { const next = GROWTH[st] - n; return `${head} Learn here on ${next} more ${next === 1 ? "day" : "days"} and ${NEXT_WORDS[st]}.`; }
+  const gems = gemsOf(n);
+  if (gems >= GEMS_MAX) return `${head} All ${GEMS_MAX} gems found here. Amazing!`;
+  const next = GROWTH[GROWTH.length - 1] + (gems + 1) * GEM_EVERY - n;
+  return `${head} ${gems ? (gems === 1 ? "1 gem" : gems + " gems") + " so far. " : ""}Learn here on ${next} more ${next === 1 ? "day" : "days"} for ${gems ? "another" : "a"} gem.`;
 }
 
 // Where a walker stops in front of a zone (between the plaza and the landmark).
@@ -48,6 +58,7 @@ export function buildIsland(T, toon, growth = []) {
   const root = new T.Group();
   const hits = [];   // invisible-ish pads a tap can hit, one per zone
   const stars = [];  // the floating stars over zones in full bloom (they turn)
+  const movers = []; // butterflies, sparkles and gems that move a little
 
   // Sea, sand and grass
   const sea = mesh(new T.CircleGeometry(40, 48), mat("#5FA8E8"), 0, -0.45, 0); sea.rotation.x = -Math.PI / 2; root.add(sea);
@@ -64,15 +75,16 @@ export function buildIsland(T, toon, growth = []) {
     // A sandy path from the plaza to the zone
     const path = mesh(new T.BoxGeometry(0.9, 0.06, RING - 1.6), mat("#E8D39A"), Math.sin(a) * (RING / 2 + 0.3), 0.17, Math.cos(a) * (RING / 2 + 0.3));
     path.rotation.y = a; root.add(path);
-    const stage = Math.max(0, Math.min(3, Number(growth[i]) || 0));
+    const gi = growth[i], stage = Math.max(0, Math.min(STAGES.length - 1, Number(gi && typeof gi === "object" ? gi.stage : gi) || 0));
+    const gems = gi && typeof gi === "object" ? Math.max(0, Math.min(GEMS_MAX, Number(gi.gems) || 0)) : 0;
     // The zone's round ground in its colour (paler while asleep), which a tap can hit
     const ground = stage ? z.colour : "#" + new T.Color(z.colour).lerp(new T.Color("#E4E8DC"), 0.6).getHexString();
     const pad = mesh(new T.CylinderGeometry(1.9, 1.9, 0.1, 30), mat(ground), p.x, 0.2, p.z);
     pad.userData.zone = i; hits.push(pad); root.add(pad);
     const g = new T.Group(); g.position.set(p.x, 0.25, p.z); g.rotation.y = a; root.add(g);
     landmark(z.key, g, mat, mesh, T);
-    g.scale.setScalar([0.72, 0.86, 1, 1][stage]);
-    grow(stage, i, g, root, p, a, z, mat, mesh, T, stars);
+    g.scale.setScalar([0.72, 0.86, 1, 1, 1.03, 1.05, 1.07, 1.1][stage]);
+    grow(stage, gems, i, g, root, p, a, z, mat, mesh, T, stars, movers);
     g.traverse(o => { if (o.isMesh) { o.userData.zone = i; hits.push(o); } });
   });
 
@@ -93,13 +105,13 @@ export function buildIsland(T, toon, growth = []) {
     clouds.add(c);
   }
   root.add(clouds);
-  return { root, hits, clouds, stars, dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const m of mats) m.dispose(); } };
+  return { root, hits, clouds, stars, movers, dispose() { root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const m of mats) m.dispose(); } };
 }
 
 // What grows round a zone: flowers from waking, bushes from growing, and in
 // full bloom a ring of light and a slowly turning star over the landmark.
 const PETALS = ["#F2795B", "#F4CB45", "#E46FA5", "#FFFFFF", "#8A5BD0"];
-function grow(stage, i, g, root, p, a, z, mat, mesh, T, stars) {
+function grow(stage, gems, i, g, root, p, a, z, mat, mesh, T, stars, movers) {
   if (!stage) {
     // A sleepy seed sign at the front of the zone
     root.add(mesh(new T.SphereGeometry(0.16, 8, 6), mat("#9B6A3F"), p.x - Math.sin(a) * 1.55, 0.3, p.z - Math.cos(a) * 1.55));
@@ -122,6 +134,39 @@ function grow(stage, i, g, root, p, a, z, mat, mesh, T, stars) {
     ring.rotation.x = Math.PI / 2; root.add(ring);
     const star = mesh(new T.OctahedronGeometry(0.28), mat("#F4CB45"), p.x, 3.4, p.z);
     star.scale.y = 1.3; star.userData.zone = i; root.add(star); stars.push(star);
+  }
+  const at = (t, r) => ({ x: p.x + Math.sin(a + t) * r, z: p.z + Math.cos(a + t) * r });
+  if (stage >= 4) for (let k = 0; k < 3; k++) {
+    // Butterflies flutter round the zone
+    const b = new T.Group(), c = PETALS[(k + i + 1) % PETALS.length];
+    for (const s of [-1, 1]) { const w = mesh(new T.CircleGeometry(0.13, 8), mat(c, { side: T.DoubleSide }), 0.08 * s, 0, 0); w.rotation.y = 0.5 * s; b.add(w); }
+    const q = at(Math.PI * 0.5 + k * 2.1, 2.1); b.position.set(q.x, 1.1 + k * 0.3, q.z);
+    root.add(b); movers.push({ obj: b, kind: "butterfly", cx: p.x, cz: p.z, r: 2.1, ang: a + Math.PI * 0.5 + k * 2.1, y: 1.1 + k * 0.3, k });
+  }
+  if (stage >= 5) for (let k = 0; k < 6; k++) {
+    // Sparkles drift up and down
+    const q = at(Math.PI * 0.2 + k * 1.05, 1.9);
+    const sp = mesh(new T.OctahedronGeometry(0.07), mat("#FFFFFF"), q.x, 0.9, q.z);
+    root.add(sp); movers.push({ obj: sp, kind: "sparkle", y: 0.9 + (k % 3) * 0.35, k });
+  }
+  if (stage >= 6) for (const t of [Math.PI * 0.55, Math.PI * 1.45]) {
+    // Two lanterns light the way in
+    const q = at(t, 2.2);
+    root.add(mesh(new T.CylinderGeometry(0.04, 0.05, 0.9, 6), mat("#5A4636"), q.x, 0.65, q.z));
+    root.add(mesh(new T.SphereGeometry(0.15, 10, 8), mat("#FFE59A"), q.x, 1.15, q.z));
+  }
+  if (stage >= 7) {
+    // A rainbow arch over the zone's path
+    ["#E4573D", "#F29A38", "#F4CB45", "#3FA36B", "#3A78D8", "#8A5BD0"].forEach((c, k) => {
+      const arc = mesh(new T.TorusGeometry(0.95 - k * 0.07, 0.035, 5, 20, Math.PI), mat(c), Math.sin(a) * (RING - 2.6), 0.2, Math.cos(a) * (RING - 2.6));
+      arc.rotation.y = a + Math.PI / 2; root.add(arc);
+    });
+  }
+  for (let k = 0; k < gems; k++) {
+    // A gem for every 10 more days, in a ring above the landmark
+    const t = (k / GEMS_MAX) * Math.PI * 2;
+    const gem = mesh(new T.OctahedronGeometry(0.12), mat(PETALS[(k + 2) % PETALS.length] === "#FFFFFF" ? "#7FD6C8" : PETALS[(k + 2) % PETALS.length]), p.x + Math.cos(t) * 0.9, 3.6, p.z + Math.sin(t) * 0.9);
+    root.add(gem); movers.push({ obj: gem, kind: "gem", cx: p.x, cz: p.z, ang: t, k });
   }
 }
 
@@ -351,7 +396,17 @@ export function worldClass(T, A) {
         b.root.position.set(this.bpos.x, 0.25 + (still ? 0 : Math.abs(Math.sin(t * 2.4 + 1)) * 0.04), this.bpos.z);
         b.root.rotation.y = this.face;
       }
-      if (!still) { this.island.clouds.rotation.y = t * 0.02; for (const s of this.island.stars) { s.rotation.y = t * 1.2; s.position.y = 3.4 + Math.sin(t * 2 + s.userData.zone) * 0.08; } }
+      if (!still) {
+        this.island.clouds.rotation.y = t * 0.02;
+        for (const s of this.island.stars) { s.rotation.y = t * 1.2; s.position.y = 3.4 + Math.sin(t * 2 + s.userData.zone) * 0.08; }
+        for (const m of this.island.movers) {
+          if (m.kind === "butterfly") {
+            const an = m.ang + t * 0.5; m.obj.position.set(m.cx + Math.sin(an) * m.r, m.y + Math.sin(t * 2 + m.k) * 0.15, m.cz + Math.cos(an) * m.r);
+            m.obj.rotation.y = an + Math.PI / 2; m.obj.children.forEach((w, j) => { w.rotation.y = (j ? 1 : -1) * (0.3 + Math.abs(Math.sin(t * 9 + m.k)) * 0.9); });
+          } else if (m.kind === "sparkle") { m.obj.position.y = m.y + Math.sin(t * 1.5 + m.k) * 0.25; m.obj.rotation.y = t * 2; }
+          else if (m.kind === "gem") { const an = m.ang + t * 0.4; m.obj.position.x = m.cx + Math.cos(an) * 0.9; m.obj.position.z = m.cz + Math.sin(an) * 0.9; m.obj.rotation.y = t; }
+        }
+      }
       this.world.rotation.y = this.yaw;
       this.renderer.render(this.scene, this.camera);
       this.drawn = true;

@@ -16,8 +16,7 @@
     return n;
   }
 
-  const GROW_EMOJI = ["🌰", "🌱", "🌿", "🌸"];
-  function mount({ host, getLook, onZone, refreshAchievements }) {
+  function mount({ host, getLook, onZone, refreshAchievements, who }) {
     if (!host) return null;
     const stage = el("div", { class: "island-stage", id: "islandStage" });
     const labels = el("div", { class: "island-labels", id: "islandLabels" });
@@ -35,12 +34,24 @@
     function takeGrowth(a) {
       if (!core || !a || !a.counts) return;
       growth = core.growthOf(a.counts.subjectDays);
-      if (world) world.setGrowth(growth.map(g => g.stage));
+      if (world) world.setGrowth(growth);
+      cheerGrowth();
       tags.forEach((t, k) => paintTag(t, k));
       if (!list.hidden) flat();
       if (chosen != null) show(chosen);
     }
     window.addEventListener("zivora:achievements", e => takeGrowth(e.detail));
+    // A zone that grew since this device last saw the island gets a cheer.
+    const seenKey = "zv-island-seen-" + (who || "me");
+    function cheerGrowth() {
+      let seen = null;
+      try { seen = JSON.parse(localStorage.getItem(seenKey) || "null"); localStorage.setItem(seenKey, JSON.stringify(growth.map(g => g.stage * 100 + g.gems))); } catch (_) { return; }
+      if (!Array.isArray(seen)) return;
+      const grew = zones.filter((z, i) => growth[i].stage * 100 + growth[i].gems > (Number(seen[i]) || 0));
+      if (!grew.length) return;
+      hint.textContent = "🎉 " + grew.map(z => z.name).join(" and ") + " grew" + " since your last visit! Tap " + (grew.length > 1 ? "them" : "it") + " to see.";
+      hint.className = "ok";
+    }
     function show(i) {
       chosen = i;
       if (i == null) { card.hidden = true; return; }
@@ -57,7 +68,7 @@
     function paintTag(b, i) {
       const g = growth[i] || { stage: 0, days: 0 };
       b.dataset.growth = core ? core.STAGES[g.stage] : "asleep";
-      b.lastChild.textContent = " " + GROW_EMOJI[g.stage];
+      b.lastChild.textContent = " " + (core ? core.STAGE_EMOJI[g.stage] : "");
       b.title = core ? core.growthLine(g.days) : "";
     }
     function button(z, i, cls) {
@@ -69,12 +80,12 @@
     }
     function flat() {
       stage.hidden = true; list.hidden = false;
-      hint.textContent = "Pick a place to visit.";
+      if (hint.className !== "ok") hint.textContent = "Pick a place to visit.";
       list.replaceChildren(...zones.map((z, i) => { const b = button(z, i, "island-zone"); b.append(el("small", { text: z.about }), el("small", { "data-zone-growth": "", text: core.growthLine((growth[i] || {}).days || 0) })); return b; }));
     }
     async function start() {
       if (started) return; started = true;
-      try { core = await import("/island-core.js"); zones = core.ZONES; growth = zones.map(() => ({ days: 0, stage: 0 })); if (window.ZivoraLastAchievements) takeGrowth(window.ZivoraLastAchievements); }
+      try { core = await import("/island-core.js"); zones = core.ZONES; growth = zones.map(() => ({ days: 0, stage: 0, gems: 0 })); if (window.ZivoraLastAchievements) takeGrowth(window.ZivoraLastAchievements); }
       catch (_) { host.replaceChildren(el("p", { class: "muted", text: "Zivora Island couldn't load. You can still pick a subject in Learn with Zivora." })); return; }
       let m = null;
       try { m = await import("/island.js"); if (!m.supported()) m = null; } catch (_) { m = null; }
@@ -83,7 +94,7 @@
       labels.replaceChildren(...tags);
       try {
         world = new m.IslandWorld(stage, getLook && getLook(), {
-          growth: growth.map(g => g.stage),
+          growth,
           onArrive: i => show(i),
           onLabels: spots => spots.forEach((s, k) => { tags[k].style.left = (s.x * 100).toFixed(2) + "%"; tags[k].style.top = (s.y * 100).toFixed(2) + "%"; })
         });

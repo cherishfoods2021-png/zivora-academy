@@ -139,13 +139,18 @@ test("zone names sit over their landmarks on screen", () => {
 });
 
 test("zones grow with days of learning in their subject, never shrink, and say so kindly", async () => {
-  const { GROWTH, stageOf, growthOf, growthLine } = await import("./island-core.js");
-  assert.deepEqual([0, 1, 2, 3, 5, 6, 40].map(stageOf), [0, 1, 1, 2, 2, 3, 3]);
-  assert.deepEqual(GROWTH, [1, 3, 6]);
-  const g = growthOf({ Mathematics: 4, English: 9, "Coding & technology": 1, Urdu: 30, Science: "x", Creativity: -2 });
-  assert.deepEqual(g.map(x => x.stage), [2, 3, 0, 1, 0, 0]);
+  const { GROWTH, STAGES, STAGE_EMOJI, stageOf, gemsOf, growthOf, growthLine } = await import("./island-core.js");
+  assert.deepEqual([0, 1, 2, 3, 5, 6, 10, 15, 21, 30, 400].map(stageOf), [0, 1, 1, 2, 2, 3, 4, 5, 6, 7, 7]);
+  assert.equal(STAGES.length, GROWTH.length + 1); assert.equal(STAGE_EMOJI.length, STAGES.length);
+  assert.deepEqual([29, 39, 40, 59, 60, 110, 999].map(gemsOf), [0, 0, 1, 2, 3, 8, 8]);
+  const g = growthOf({ Mathematics: 4, English: 9, "Coding & technology": 1, Urdu: 30, Science: "x", Creativity: 75 });
+  assert.deepEqual(g.map(x => x.stage), [2, 3, 0, 1, 7, 0]);
+  assert.equal(g[4].gems, 4);
   assert.deepEqual(growthOf(null).map(x => x.stage), [0, 0, 0, 0, 0, 0]);
-  for (const d of [0, 1, 2, 3, 5, 6, 12]) {
+  // It always has a next step until every gem is found
+  for (let d = 0; d < 110; d++) assert.match(growthLine(d), /more days?|asleep/, String(d));
+  assert.match(growthLine(110), /All 8 gems/);
+  for (const d of [0, 1, 2, 3, 5, 6, 12, 18, 25, 35, 55, 110]) {
     const line = growthLine(d);
     assert.ok(line.length < 120 && !/mark|score|level|fast|behind|better than|lost|streak/i.test(line), line);
   }
@@ -155,10 +160,14 @@ test("zones grow with days of learning in their subject, never shrink, and say s
 
 test("a grown island adds flowers, bushes and a turning star, and stays light", () => {
   const toon = A.toonGradient(THREE);
-  const small = buildIsland(THREE, toon, [0, 0, 0, 0, 0, 0]), big = buildIsland(THREE, toon, [3, 3, 3, 3, 3, 3]);
-  assert.ok(A.triangles(big.root) > A.triangles(small.root));
-  assert.ok(A.triangles(big.root) < 26000, "fully grown island: " + A.triangles(big.root));
-  assert.equal(small.stars.length, 0); assert.equal(big.stars.length, 6);
+  const max = { stage: 7, gems: 8 };
+  const small = buildIsland(THREE, toon, [0, 0, 0, 0, 0, 0]), mid = buildIsland(THREE, toon, [3, 3, 3, 3, 3, 3]), big = buildIsland(THREE, toon, Array(6).fill(max));
+  assert.ok(A.triangles(big.root) > A.triangles(mid.root) && A.triangles(mid.root) > A.triangles(small.root));
+  assert.ok(A.triangles(big.root) < 30000, "fully grown island: " + A.triangles(big.root));
+  assert.equal(small.stars.length, 0); assert.equal(mid.stars.length, 6);
+  assert.equal(big.movers.filter(m => m.kind === "gem").length, 48);
+  assert.equal(big.movers.filter(m => m.kind === "butterfly").length, 18);
+  mid.dispose();
   small.dispose(); big.dispose();
 });
 
@@ -168,10 +177,11 @@ test("the live island takes new growth without losing the child's place", () => 
   w.resize(); step();
   w.goTo(1); run(6000);
   const at = { ...w.pos }, before = w.island;
-  w.setGrowth([0, 3, 0, 0, 0, 0]);
+  w.setGrowth([0, { stage: 7, gems: 2 }, 0, 0, 0, 0]);
   assert.notEqual(w.island, before, "rebuilt");
   assert.equal(w.island.stars.length, 1);
   assert.deepEqual(w.pos, at);
-  const same = w.island; w.setGrowth([0, 3, 0, 0, 0, 0]); assert.equal(w.island, same, "no rebuild when nothing changed");
+  const same = w.island; w.setGrowth([0, { stage: 7, gems: 2 }, 0, 0, 0, 0]); assert.equal(w.island, same, "no rebuild when nothing changed");
+  run(500); // butterflies, sparkles and gems move without errors
   w.destroy();
 });
