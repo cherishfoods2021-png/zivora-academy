@@ -1717,7 +1717,8 @@ check("My children shows the resource the teacher shared, with the note and a do
 // Ask Zivora (037): a parent asks about their own child; records read as the parent.
 {
   const askAI = (token, body) => fetch(APP + "/api/parent-assistant/ask", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(body) });
-  const { data: { session: sPA } } = await userA.auth.getSession();
+  // The parent's current sign-in, from the page they're using (earlier tokens may have expired).
+  const sPA = { access_token: await dPM.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.includes("auth-token")) return JSON.parse(localStorage.getItem(k)).access_token; return ""; }) };
   const { data: { session: sPB } } = await userB.auth.getSession();
   let ra = await askAI(sPB.access_token, { student_id: anamta, question: "How is she doing?" });
   check("Another family can't ask about Anamta (403)", ra.status === 403, String(ra.status));
