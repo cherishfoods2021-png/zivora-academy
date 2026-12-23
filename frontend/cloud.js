@@ -98,10 +98,11 @@
       start();
     });
     const learnerLink = el("p", { style: "color:#73817b;font-size:14px;margin:14px 0 0" }, [
-      "Learner? ", el("a", { href: "/learner.html", id: "zivoraLearnerLink", style: "color:#245b4b", text: "Go to your learning space" }),
+      "Teacher? ", el("a", { href: "/teacher.html", id: "zivoraTeacherSignInLink", style: "color:#245b4b", text: "Teacher sign-in" }),
+      " · Learner? ", el("a", { href: "/learner.html", id: "zivoraLearnerLink", style: "color:#245b4b", text: "Go to your learning space" }),
       " · Academy admin? ", el("a", { href: "/admin.html", id: "zivoraAdminLink", style: "color:#245b4b", text: "Admin sign-in" })
     ]);
-    showOverlay("Sign in", "Parents open their family's learning records here. The academy admin login works here too.", [form, learnerLink]);
+    showOverlay("Sign in", "Parents open their family's learning records here. Teacher and academy admin logins work here too, and go to their own page.", [form, learnerLink]);
   }
 
   // ---------- family setup (first sign-in) ----------
