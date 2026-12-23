@@ -173,7 +173,7 @@
 
   // ---------- My home and the menu (learner portal part one) ----------
   const H = window.ZivoraLearnerHomeCore;
-  const SECTIONS = H ? H.SECTIONS : ["home", "learn", "checkins", "journal", "projects"];
+  const SECTIONS = H ? H.SECTIONS : ["home", "learn", "checkins", "journal", "projects", "avatar"];
   function sectionFromHash() {
     const h = location.hash.replace("#", "");
     return SECTIONS.includes(h) ? h : "home";
@@ -518,7 +518,14 @@
     show("spaceView");
     showChildNotice(uid);
     showSection(sectionFromHash());
-    await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns(), loadAchievements(), loadProjects(), loadNotes(), loadShared()]);
+    await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns(), loadAchievements(), loadProjects(), loadNotes(), loadShared(), loadAvatar()]);
+  }
+
+  // My avatar (041): the child's own character, beside Hello and in My avatar.
+  async function loadAvatar() {
+    if (!window.ZivoraAvatar) return;
+    try { await window.ZivoraAvatar.mountLearner({ sb, student, host: $("avatarHost"), hello: $("helloAvatar") }); }
+    catch (_) { $("avatarHost").replaceChildren(); }
   }
 
   // A one-line, child-friendly privacy note the first time on this device.
