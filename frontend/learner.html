@@ -57,6 +57,22 @@
   .grid2 .card { margin:0; }
   a { color:var(--green); }
   [hidden] { display:none !important; }
+  /* Learner home (part one): menu and Today */
+  nav.menu { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 6px; }
+  nav.menu button { background:var(--soft); color:var(--ink); border:2px solid transparent; padding:10px 16px; }
+  nav.menu button[aria-current="page"] { border-color:var(--green); background:#d9ebe0; }
+  .today { display:grid; gap:8px; }
+  .today button, .today p.line { text-align:left; width:100%; background:var(--sun); color:var(--ink); font-weight:550; margin:0; }
+  .today p.line { padding:12px 18px; border-radius:11px; }
+  .note { margin:8px 0 0; }
+  /* The same space at every age; younger children get bigger, simpler screens. */
+  body[data-band="young"] { font-size:20px; }
+  body[data-band="young"] h1 { font-size:34px; }
+  body[data-band="young"] button { padding:15px 20px; font-size:20px; }
+  body[data-band="young"] .subjects { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
+  body[data-band="young"] .subjects button small { display:none; }
+  body[data-band="young"] [data-older-only] { display:none !important; }
+  body[data-band="older"] { font-size:16px; }
 </style>
 </head>
 <body>
@@ -105,12 +121,33 @@
     <button id="learnerSignOut" class="light" type="button">Sign out</button>
   </header>
   <h1 id="hello"></h1>
-  <p class="muted" style="margin-top:0">This is your own learning space. Only you, your grown-ups and your teacher can see it.</p>
+  <p id="welcome" style="margin:0 0 4px"></p>
+  <p class="muted" style="margin-top:0" data-older-only>This is your own learning space. Only you, your grown-ups and your teacher can see it.</p>
+  <nav class="menu" id="menu" aria-label="My learning space">
+    <button type="button" data-go="home">🏠 My home</button>
+    <button type="button" data-go="learn">💬 Learn with Zivora</button>
+    <button type="button" data-go="checkins">✅ Check-ins</button>
+    <button type="button" data-go="journal">📔 My journal</button>
+  </nav>
   <section class="card" id="childNotice" hidden>
     <p id="childNoticeText" style="margin:0 0 12px"></p>
     <button id="childNoticeOk" type="button">Got it</button>
   </section>
 
+  <div data-section="home">
+    <section class="card" id="todayCard">
+      <h2>Today</h2>
+      <p class="note" id="todayHoliday" hidden></p>
+      <div class="today" id="todayList" aria-live="polite"></div>
+      <p class="muted note" id="todayLeft" hidden></p>
+      <p class="msg" id="todayMsg" role="status"></p>
+    </section>
+    <section class="card">
+      <h2>My subjects</h2>
+      <div class="subjects" id="homeSubjects"></div>
+    </section>
+  </div>
+  <div data-section="learn" hidden>
   <section class="card voicebar" id="voiceBar" aria-label="Talking with Zivora">
     <span style="font-weight:650">🎤 Talk with Zivora in</span>
     <span class="langs" role="group" aria-label="Language">
@@ -144,6 +181,8 @@
     </div>
     <p class="msg" id="tutorMsg" role="status"></p>
   </section>
+  </div>
+  <div data-section="journal" hidden>
 
   <section class="card">
     <h2>Today's reflection</h2>
@@ -164,6 +203,8 @@
     <div class="list" id="reflectionList"></div>
   </section>
 
+  </div>
+  <div data-section="checkins" hidden>
   <section class="card" id="checkInCard">
     <h2>Check-in with Zivora</h2>
     <div id="checkInPick">
@@ -186,16 +227,14 @@
     <p class="msg" id="checkInMsg" role="status"></p>
   </section>
 
-  <section class="card">
-    <h2>Skills I'm working on</h2>
-    <div class="list" id="masteryList"></div>
-  </section>
+  </div>
 </main>
 
 <script src="/config.js"></script>
 <script src="/vendor/supabase.js"></script>
 <script src="privacy-notice.js"></script>
 <script src="voice.js"></script>
+<script src="learner-home-core.js"></script>
 <script src="learner.js"></script>
 </body>
 </html>
