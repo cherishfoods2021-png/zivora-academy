@@ -162,7 +162,7 @@
 
   // ---------- My home and the menu (learner portal part one) ----------
   const H = window.ZivoraLearnerHomeCore;
-  const SECTIONS = H ? H.SECTIONS : ["home", "learn", "checkins", "journal"];
+  const SECTIONS = H ? H.SECTIONS : ["home", "learn", "checkins", "journal", "projects"];
   function sectionFromHash() {
     const h = location.hash.replace("#", "");
     return SECTIONS.includes(h) ? h : "home";
@@ -229,6 +229,14 @@
       b.addEventListener("click", () => go({ section: "learn", subject: s.key }));
       return b;
     }));
+  }
+
+  // My projects and portfolio (part three, projects-view.js).
+  async function loadProjects() {
+    if (!window.ZivoraProjects) return;
+    await window.ZivoraProjects.mountLearner($("projectsHost"), sb, student).catch(() => {
+      $("projectsHost").replaceChildren(el("p", "muted", "Your projects couldn't load. Try again later."));
+    });
   }
 
   // Effort badges (part two): earned for trying, exploring and reflecting.
@@ -491,7 +499,7 @@
     show("spaceView");
     showChildNotice(uid);
     showSection(sectionFromHash());
-    await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns(), loadAchievements()]);
+    await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns(), loadAchievements(), loadProjects()]);
   }
 
   // A one-line, child-friendly privacy note the first time on this device.
