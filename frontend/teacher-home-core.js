@@ -46,7 +46,7 @@
 
   // The order "Today" lists work in. A wellbeing stop comes first, then what
   // a family or a child is waiting on, then planning.
-  const ORDER = ["wellbeing", "checkin", "message", "pathway", "report", "lesson", "recall"];
+  const ORDER = ["wellbeing", "checkin", "message", "pathway", "report", "lesson", "support", "recall"];
 
   // What is waiting for this teacher. `learners` are the ones they teach
   // (the server's canReview); anything about another learner is left out.
@@ -92,6 +92,9 @@
     for (const l of d.lessons || []) {
       if (who(l.student_id) && l.status === "planned" && dayOf(l.created_at) < today) add("lesson", "plans", l.student_id, `Record what was taught in ${who(l.student_id)}'s ${l.subject} lesson${l.unit ? ": " + l.unit : ""}`, l.created_at);
     }
+    for (const p of d.plans || []) {
+      if (who(p.student_id) && p.status === "open" && p.follow_up_on && p.follow_up_on <= today) add("support", "support", p.student_id, `Follow up ${who(p.student_id)}'s ${p.subject} support plan${p.skill ? ": " + p.skill : ""}`, p.follow_up_on);
+    }
     const due = new Map();
     for (const k of d.skills || []) {
       if (who(k.student_id) && k.status && k.status !== "Not assessed" && k.next_review && k.next_review <= today) due.set(k.student_id, (due.get(k.student_id) || 0) + 1);
@@ -123,11 +126,63 @@
       lessons: mine(d.lessons).filter(l => l.status === "planned"),
       report: reports[0] || null,
       observations: observations.slice(0, 5),
-      waiting: todayList(d).filter(x => x.student_id === id)
+      waiting: todayList(d).filter(x => x.student_id === id),
+      plans: mine(d.plans).filter(p => p.status === "open"),
+      journal: mine(d.journal).sort(byNewest("observed_on")).slice(0, 5),
+      timeline: timeline(id, d)
     };
   }
 
-  const api = { DAYS, ORDER, weekdayOf, ageOn, sessionsOn, todayList, profile, addDays };
+  // Skills where the evidence suggests a support plan (part four). Described by
+  // what the records show, never by a label about the child. Skills that
+  // already have an open plan are left out.
+  function supportFlags(d, max = 8) {
+    const taught = new Map((d.learners || []).filter(l => l.canReview).map(l => [l.id, l.name]));
+    const open = new Set((d.plans || []).filter(p => p.status === "open").map(p => p.student_id + "\u0000" + String(p.skill || "").toLowerCase()));
+    const out = [];
+    for (const k of d.skills || []) {
+      if (!taught.has(k.student_id) || !["Introduced", "Practising"].includes(k.status)) continue;
+      if (open.has(k.student_id + "\u0000" + String(k.skill || "").toLowerCase())) continue;
+      const ny = Number(k.not_yet_count) || 0, sup = Number(k.supported_count) || 0, ind = Number(k.independent_count) || 0;
+      let gap = null;
+      if (ny >= 2 && ind === 0) gap = `${ny} tries not right yet, none right on their own`;
+      else if (sup >= 3 && ind === 0) gap = `Right only with help so far (${sup} times), not yet on their own`;
+      else if (ny >= 3) gap = `${ny} tries not right yet, ${ind} right on their own`;
+      if (gap) out.push({ student_id: k.student_id, name: taught.get(k.student_id), subject: k.subject, skill: k.skill, gap, last: k.last_checked || "" });
+    }
+    return out.sort((a, b) => String(b.last).localeCompare(String(a.last))).slice(0, max);
+  }
+
+  // One learner's learning journey, newest first: what happened and when,
+  // from the records that already exist. Nothing here is new evidence.
+  function timeline(id, d, max = 60) {
+    const ev = [];
+    const add = (at, kind, text) => { if (at) ev.push({ at: String(at), kind, text }); };
+    const mine = list => (list || []).filter(x => x.student_id === id);
+    for (const c of mine(d.checkIns)) {
+      add(c.started_at, "check-in", `${c.subject} check-in started`);
+      if (c.status === "approved") add(c.reviewed_at || c.finished_at, "check-in", `${c.subject} check-in result approved`);
+    }
+    for (const s of mine(d.sessions)) add(s.started_at, "tutor", `${s.subject} tutor session` + (s.summary?.next_step ? `. Next step: ${s.summary.next_step}` : ""));
+    for (const o of mine(d.observations)) add(o.observed_on, "observation", `Observation in ${o.subject}: ${o.objective}`);
+    for (const j of mine(d.journal)) add(j.observed_on, "journal", `Journal (${j.area}): ${j.what_happened}`);
+    for (const p of mine(d.pathways)) {
+      if (p.status === "approved" || p.status === "superseded") add(p.reviewed_at || p.created_at, "pathway", `${p.subject} pathway version ${p.version} approved`);
+      if (p.status === "rejected") add(p.reviewed_at || p.created_at, "pathway", `${p.subject} pathway version ${p.version} rejected`);
+    }
+    for (const l of mine(d.lessons)) if (l.status !== "planned") add(l.updated_at, "lesson", `${l.subject} lesson ${l.status === "delivered" ? "taught" : l.status === "partly_delivered" ? "partly taught" : "not taught"}${l.unit ? ": " + l.unit : ""}`);
+    for (const r of mine(d.reports)) if (r.status === "approved") add(r.reviewed_at || r.created_at, "report", `${r.kind === "monthly" ? "Monthly" : "Weekly"} report approved for parents`);
+    for (const x of mine(d.decisions)) add(x.created_at, "mastery", x.decision === "lower" ? `${x.skill}: level set to ${x.teacher_status} (evidence showed ${x.ai_status})` : x.decision === "more_practice" ? `${x.skill}: more practice asked` : `${x.skill}: ${x.ai_status} confirmed`);
+    for (const q of mine(d.requests)) add(q.created_at, "request", `${q.kind === "re-check" ? "Re-check" : "Check-in"} in ${q.subject} asked for`);
+    for (const p of mine(d.plans)) {
+      add(p.created_at, "support", `Support plan started in ${p.subject}: ${p.gap}`);
+      if (p.status === "closed") add(p.closed_at, "support", `Support plan closed: ${p.outcome}`);
+    }
+    for (const s of mine(d.steps)) add(s.created_at, "support", `Support step (${s.kind}): ${s.body}`);
+    return ev.sort((a, b) => b.at.localeCompare(a.at)).slice(0, max);
+  }
+
+  const api = { DAYS, ORDER, weekdayOf, ageOn, sessionsOn, todayList, profile, addDays, supportFlags, timeline };
   root.ZivoraTeacherHomeCore = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

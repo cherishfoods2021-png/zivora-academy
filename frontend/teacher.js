@@ -57,6 +57,12 @@
     if (window.ZivoraMasteryReview) await window.ZivoraMasteryReview.mount($("reviewHost"), token);
     if (window.ZivoraPlans) await window.ZivoraPlans.mount($("reviewHost"), token);
     if (window.ZivoraMessages) await window.ZivoraMessages.mountTeacher($("reviewHost"), sb).catch(() => {});  // under the wellbeing alerts
+    if (window.ZivoraSupport) {   // support plans and the journal (part four)
+      const h = { Authorization: "Bearer " + (await token()) };
+      const get = u => fetch(u, { headers: h }).then(r => (r.ok ? r.json() : null)).catch(() => null);
+      const [a, m] = await Promise.all([get("/api/assessments/review"), get("/api/mastery/review")]);
+      await window.ZivoraSupport.mount($("reviewHost"), sb, token, { learners: a?.learners || [], skills: m?.skills || [] }).catch(() => {});
+    }
     if (window.ZivoraWellbeing) await window.ZivoraWellbeing.mount($("reviewHost"), token);  // goes to the top
     if (window.ZivoraTimetable) await window.ZivoraTimetable.mount($("reviewHost"), sb).catch(() => {});
     if (window.ZivoraAnnouncements) await window.ZivoraAnnouncements.mount($("reviewHost"), sb).catch(() => {});  // goes to the top

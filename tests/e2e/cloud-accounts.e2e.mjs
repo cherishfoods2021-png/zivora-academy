@@ -829,6 +829,26 @@ check("The teacher confirms the evidence's level on the page; the earlier decisi
   (await pg("select string_agg(decision, ',' order by created_at) from public.mastery_decisions where student_id='" + anamta + "'")) === "lower,confirm"
   && (await d1.$eval('[data-mastery-learner="Anamta"] [data-decide="' + sk1.subject + "|" + sk1.key + '"]', d => d.textContent)).includes("lowered to Introduced"));
 
+// --- Teacher portal part four (migration 028): support plans and the teacher's journal.
+const tSup = createClient(URL_SB, ANON, { auth: { persistSession: false } });
+await tSup.auth.signInWithPassword({ email: "teacher@example.com", password: "Test-pass-123" });
+const { data: plan1, error: planErr } = await tSup.from("support_plans").insert({ student_id: anamta, subject: "Mathematics", skill: "Halves", gap: "3 tries at halves of odd numbers, none right on her own", plan: "Paper strips, then a re-check", follow_up_on: "2026-12-30" }).select("id,status,created_by").single();
+const { error: planB } = await userB.from("support_plans").insert({ student_id: anamta, subject: "Mathematics", gap: "x" });
+const { error: planA } = await userA.from("support_plans").insert({ student_id: mayeda, subject: "Mathematics", gap: "x" });
+check("The teacher starts a support plan, stamped as theirs; another family and a parent who isn't the teacher can't", !planErr && plan1.status === "open" && plan1.created_by === tId && Boolean(planB) && Boolean(planA), String(planErr?.message));
+await tSup.from("support_plan_steps").insert({ plan_id: plan1.id, kind: "practice", body: "Ten minutes with paper strips" });
+const { error: closeNoWhy } = await tSup.from("support_plans").update({ status: "closed" }).eq("id", plan1.id);
+const { data: aPlans } = await userA.from("support_plans").select("id").eq("student_id", anamta);
+const { data: aSteps } = await userA.from("support_plan_steps").select("body").eq("student_id", anamta);
+const { data: kPlans } = await kid.from("support_plans").select("id");
+check("A plan can't close without an outcome; the parent reads the plan and its steps; the child reads none",
+  Boolean(closeNoWhy) && (aPlans || []).length === 1 && (aSteps || [])[0]?.body === "Ten minutes with paper strips" && (kPlans || []).length === 0, String(closeNoWhy?.message));
+const { error: jErr } = await tSup.from("journal_entries").insert({ student_id: anamta, area: "communication", observed_on: "2026-12-20", what_happened: "Explained halves to her brother with a chapati", interpretation: "Growing confidence with halves" });
+const { error: jFuture } = await tSup.from("journal_entries").insert({ student_id: anamta, area: "communication", observed_on: "2099-01-01", what_happened: "x" });
+const { error: jParent } = await userA.from("journal_entries").insert({ student_id: mayeda, area: "academic", observed_on: "2026-12-20", what_happened: "x" });   // parent A doesn't teach Mayeda
+check("The teacher writes a journal note, with what happened kept apart from what it means; no future dates; a parent who isn't the teacher can't write in it",
+  !jErr && Boolean(jFuture) && Boolean(jParent) && (await pg("select author_id || '|' || interpretation from public.journal_entries where student_id='" + anamta + "'")) === tId + "|Growing confidence with halves", [jErr?.message, jFuture?.message, jParent?.message].join(" / "));
+
 // --- Monthly reports and the teacher's comment (parent portal part four, migration 025)
 r = await plApi("/reports", tokenA, { student_id: anamta, kind: "monthly", week_of: "2026-12-15" });
 const monthly = await r.json();
@@ -1404,6 +1424,21 @@ await dTM.type("#teacherPassword", "Test-pass-123");
 await dTM.click("#teacherSignIn");
 await dTM.waitForSelector('#familyMessages [data-messages-for="Anamta"]', { timeout: 20000 });
 check("The teacher page shows the family's messages", (await dTM.$eval("#familyMessages", d => d.innerText)).includes("Anamta"));
+await dTM.waitForSelector('[data-menu="support"]', { visible: true, timeout: 20000 });   // the page has finished arranging its sections
+await dTM.click('[data-menu="support"]');
+await dTM.waitForSelector('#supportPlansCard [data-plan]', { visible: true, timeout: 20000 });
+check("The teacher page has Support plans with the open plan and its step", (await dTM.$eval("#supportPlansCard", d => d.innerText)).includes("3 tries at halves of odd numbers")
+  && (await dTM.$$('#supportPlansCard [data-plan-step="practice"]')).length === 1 && Boolean(await dTM.$('[data-menu="journal"]')));
+await dTM.$eval('#supportPlansCard [data-plan] input[aria-label="Outcome"]', i => { i.value = "Halves of odd numbers right on her own twice"; });
+await dTM.evaluate(() => document.querySelector("#supportPlansCard [data-close-plan]").click());
+await dTM.waitForFunction(() => document.querySelector("#supportPlansCard details"), { timeout: 15000 });
+check("The teacher closes the plan with its outcome on the page", (await pg("select status || '|' || outcome from public.support_plans where student_id='" + anamta + "'")) === "closed|Halves of odd numbers right on her own twice");
+await dTM.click('[data-menu="journal"]');
+await dTM.waitForSelector('#journalCard [data-journal="communication"]', { visible: true, timeout: 15000 });
+await dTM.click('[data-menu="students"]');
+await dTM.waitForSelector('#myStudents [data-timeline="Anamta"]', { timeout: 20000 });
+const tlText = await dTM.$eval('#myStudents [data-timeline="Anamta"]', d => d.textContent);
+check("Anamta's learning timeline shows the support plan, the journal note, the mastery decisions and her check-ins", tlText.includes("Support plan closed") && tlText.includes("Journal (communication)") && tlText.includes("confirmed") && tlText.includes("check-in result approved"), tlText.slice(0, 300));
 await dTM.browserContext().close();
 
 // Family settings: a second guardian with their own login. (A first sign-in on

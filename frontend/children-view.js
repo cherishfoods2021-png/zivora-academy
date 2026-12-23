@@ -28,7 +28,7 @@
   async function load(sb, child) {
     const id = child.id;
     const q = (table, cols) => sb.from(table).select(cols).eq("student_id", id);
-    const [sk, ci, ts, rp, pw, mem, sl, gr, hol, dec] = await Promise.all([
+    const [sk, ci, ts, rp, pw, mem, sl, gr, hol, dec, sp, jn] = await Promise.all([
       q("skill_progress", "subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review,updated_at"),
       q("ai_assessments", "id,subject,status,current_level,started_at,finished_at").order("started_at", { ascending: false }).limit(3),
       q("tutor_sessions", "id,subject,status,started_at,summary").order("started_at", { ascending: false }).limit(3),
@@ -38,12 +38,15 @@
       sb.from("timetable_slots").select("group_id,subject,weekday,starts_at,minutes"),
       sb.from("class_groups").select("id,name"),
       sb.from("holidays").select("name,starts_on,ends_on").gte("ends_on", today()).order("starts_on").limit(3),
-      q("mastery_decisions", "subject,skill_key,decision,teacher_status,created_at")   // the teacher's decisions (027)
+      q("mastery_decisions", "subject,skill_key,decision,teacher_status,created_at"),   // the teacher's decisions (027)
+      q("support_plans", "subject,skill,gap,plan,status,follow_up_on,created_at").eq("status", "open").order("created_at", { ascending: false }).limit(5),   // 028
+      q("journal_entries", "area,observed_on,what_happened,author_name").order("observed_on", { ascending: false }).limit(3)
     ]);
     return {
       skills: core().applyDecisions(sk.data || [], dec.data || []), checkIns: ci.data || [], sessions: ts.data || [], report: (rp.data || [])[0] || null,
       pathways: pw.data || [], week: core().weekSlots(sl.data || [], mem.data || [], gr.data || [], id),
-      holiday: core().nextHoliday(hol.data || [], today())
+      holiday: core().nextHoliday(hol.data || [], today()),
+      plans: (sp && sp.data) || [], journal: (jn && jn.data) || []
     };
   }
 
@@ -79,6 +82,13 @@
     parts.push(section("Learning pathway", pw.length ? [...pw, go("Open pathways", "pathway")] : [empty("No pathway yet."), go("Open pathways", "pathway")]));
 
     parts.push(section("Ideas for home", homeBlock(child, d, look)));
+
+    // From the teacher (028): open support plans and the latest journal notes.
+    const fromTeacher = [
+      ...d.plans.map(x => line(`Support in ${x.subject}${x.skill ? " (" + x.skill + ")" : ""}: ${x.plan || x.gap}`, { "data-child-plan": "" })),
+      ...d.journal.map(j => line(`${day(j.observed_on)} · ${j.area}: ${j.what_happened}`, { "data-child-journal": "" }))
+    ];
+    parts.push(section("From the teacher", fromTeacher.length ? fromTeacher : [empty("Support plans and notes from " + child.display_name + "'s teacher appear here.")]));
 
     parts.push(section("Latest report", d.report
       ? [line(`Latest: ${d.report.kind === "monthly" ? "monthly" : "weekly"}, ${day(d.report.period_start)} to ${day(d.report.period_end)}`), go("Read reports", "reports")]
