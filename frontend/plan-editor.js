@@ -40,7 +40,7 @@
     if (schema.type === "array") {
       const parts = (value || []).map((v, i) => {
         const f = field(schema.items, v, key);
-        const box = el("fieldset", { style: "border:1px solid var(--line,#e5e9e2);border-radius:10px;margin:8px 0;padding:8px 10px" },
+        const box = el("fieldset", { style: "border:1px solid var(--line,#dbe4f1);border-radius:10px;margin:8px 0;padding:8px 10px" },
           [el("legend", { text: `${label(key).replace(/s$/, "")} ${i + 1}${v && v.title ? ": " + v.title : ""}` }), f.node]);
         return { node: box, read: f.read };
       });
@@ -59,7 +59,7 @@
     const msg = el("p", { class: "msg", role: "status" });
     const ok = el("button", { class: "btn", type: "submit", text: "Save changes", "data-edit-save": "" });
     const no = el("button", { class: "btn ghost", type: "button", text: "Cancel" });
-    const node = el("form", { "data-plan-editor": "", style: "margin:8px 0;padding:10px;border:1px dashed #9bb;border-radius:10px" }, [
+    const node = el("form", { "data-plan-editor": "", style: "margin:8px 0;padding:10px;border:1px dashed #9db7e6;border-radius:10px" }, [
       el("strong", { text: title || "Edit" }),
       el("p", { class: "sub", style: "margin:2px 0", text: "Change the words as you see fit. The AI's first version is kept alongside yours." }),
       f.node, el("div", { class: "formactions" }, [ok, no]), msg

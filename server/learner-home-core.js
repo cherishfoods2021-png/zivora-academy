@@ -82,16 +82,16 @@ export function todayList({ day, open = null, requests = [], tasks = [], slots =
 // levels or mastery, and never compared with anyone. Each badge is earned
 // once and stays earned.
 export const BADGES = [
-  { key: "first-chat", icon: "💬", title: "First chat with Zivora", need: c => c.chats >= 1 },
-  { key: "five-chats", icon: "🌱", title: "5 learning chats", need: c => c.chats >= 5 },
-  { key: "twenty-chats", icon: "🌳", title: "20 learning chats", need: c => c.chats >= 20 },
-  { key: "explorer", icon: "🧭", title: "Explored 3 subjects", need: c => c.subjects >= 3 },
-  { key: "all-rounder", icon: "🌈", title: "Explored 7 subjects", need: c => c.subjects >= 7 },
-  { key: "brave", icon: "🦁", title: "First check-in finished", need: c => c.checkins >= 1 },
-  { key: "thinker", icon: "📔", title: "5 journal entries", need: c => c.reflections >= 5 },
-  { key: "deep-thinker", icon: "🔭", title: "20 journal entries", need: c => c.reflections >= 20 },
-  { key: "ten-days", icon: "📅", title: "Learned on 10 different days", need: c => c.days >= 10 }
-];
+  { key: "first-chat", icon: "💬", title: "First chat with Zivora", count: "chats", n: 1 },
+  { key: "five-chats", icon: "🌱", title: "5 learning chats", count: "chats", n: 5 },
+  { key: "twenty-chats", icon: "🌳", title: "20 learning chats", count: "chats", n: 20 },
+  { key: "explorer", icon: "🧭", title: "Explored 3 subjects", count: "subjects", n: 3 },
+  { key: "all-rounder", icon: "🌈", title: "Explored 7 subjects", count: "subjects", n: 7 },
+  { key: "brave", icon: "🦁", title: "First check-in finished", count: "checkins", n: 1 },
+  { key: "thinker", icon: "📔", title: "5 journal entries", count: "reflections", n: 5 },
+  { key: "deep-thinker", icon: "🔭", title: "20 journal entries", count: "reflections", n: 20 },
+  { key: "ten-days", icon: "📅", title: "Learned on 10 different days", count: "days", n: 10 }
+].map(b => ({ ...b, need: c => (Number(c[b.count]) || 0) >= b.n }));
 
 export function effortCounts({ sessions = [], checkins = [], reflections = [], dayOf = t => String(t).slice(0, 10) }) {
   const chats = (sessions || []).filter(s => s.status === "finished" && (Number(s.learner_messages) || 0) > 0);
@@ -110,10 +110,28 @@ export function effortCounts({ sessions = [], checkins = [], reflections = [], d
   };
 }
 
-export function achievements(counts) {
-  return {
+export function achievements(counts, week = null) {
+  const out = {
     counts,
     earned: BADGES.filter(b => b.need(counts)).map(({ key, icon, title }) => ({ key, icon, title })),
-    next: BADGES.filter(b => !b.need(counts)).slice(0, 2).map(({ key, icon, title }) => ({ key, icon, title }))
+    // How far along the next badges are, in the same effort counts (for the progress bar).
+    next: BADGES.filter(b => !b.need(counts)).slice(0, 2).map(({ key, icon, title, count, n }) => ({ key, icon, title, have: Math.min(Number(counts[count]) || 0, n), need: n }))
   };
+  if (week) out.week = week;
+  return out;
+}
+
+// "My learning week" on the learner home: for each of the last seven days
+// (ending today, in the academy's time zone), how many things the child did:
+// finished chats, finished check-ins and journal entries. Effort only, never
+// marks, results or levels.
+export function effortWeek({ sessions = [], checkins = [], reflections = [], dayOf = t => String(t).slice(0, 10), today }) {
+  const end = new Date(String(today).slice(0, 10) + "T12:00:00Z");
+  const days = Array.from({ length: 7 }, (_, i) => new Date(end.getTime() - (6 - i) * 86400000).toISOString().slice(0, 10));
+  const count = Object.fromEntries(days.map(d => [d, 0]));
+  const add = d => { if (d in count) count[d] += 1; };
+  for (const s of sessions || []) if (s.status === "finished" && (Number(s.learner_messages) || 0) > 0) add(dayOf(s.started_at));
+  for (const a of checkins || []) if (a.finished_at) add(dayOf(a.started_at));
+  for (const r of reflections || []) add(r.reflected_on || dayOf(r.created_at));
+  return days.map(d => ({ day: d, weekday: new Date(d + "T12:00:00Z").getUTCDay(), count: count[d] }));
 }

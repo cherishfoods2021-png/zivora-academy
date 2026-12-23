@@ -24,6 +24,8 @@
   const day = d => (d ? new Date(String(d).length === 10 ? d + "T12:00:00" : d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "");
   const go = (label, view) => { const b = el("button", { class: "btn light", type: "button", text: label, style: "margin-top:6px" }); b.addEventListener("click", () => window.show && window.show(view)); return b; };
   const section = (title, kids) => el("div", { class: "card", style: "margin:10px 0;padding:14px" }, [el("h3", { style: "margin:0 0 8px;font-size:16px", text: title }), ...kids]);
+  // A shade of a colour: `a` of the colour over white.
+  const mix = (hex, a) => "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * a + 255 * (1 - a)).toString(16).padStart(2, "0")).join("");
   const line = (text, attrs = {}) => el("p", { style: "margin:3px 0", text, ...attrs });
   const empty = text => el("p", { class: "empty", style: "margin:3px 0", text });
 
@@ -71,13 +73,22 @@
 
     const subj = c.subjectRows(d.skills, child.optional_subjects);
     const table = el("div", { "data-child-subjects": child.display_name });
+    // A bar per subject: how many skills sit at each level, lowest to highest (counts, not percentages).
+    const charts = window.ZivoraCharts;
+    const up = c.LEVELS.slice().reverse();
+    const shades = [0.22, 0.38, 0.54, 0.7, 0.85, 1].map(a => mix("#2b63c6", a));
+    const short = { "Introduced": "Just started", "Developing": "Developing", "Supported understanding": "Right with help", "Demonstrated independently": "Right on their own", "Secure mastery": "Secure", "Retention confirmed": "Remembered over time" };
+    if (charts && subj.some(r => r.skills)) table.append(charts.legend(up.map((l, i) => ({ colour: shades[i], label: short[l] || l }))));
     for (const r of subj) {
-      table.append(el("div", { "data-child-subject": r.subject, style: "display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid #eee;flex-wrap:wrap" }, [
-        el("strong", { text: r.subject }),
+      const bar = charts && r.skills
+        ? el("span", { class: "subjectbar" }, [charts.stacked(up.map(l => r.counts[l] || 0), shades, { width: 260, height: 14, label: `${r.subject}: ${r.label}` })])
+        : null;
+      table.append(el("div", { "data-child-subject": r.subject, class: "subjectrow" }, [
+        el("strong", { text: r.subject }), bar,
         el("span", { class: r.skills ? "" : "sub", text: r.label + (r.help ? " · " + r.help : "") })
       ]));
     }
-    parts.push(section("Progress by subject", [table,
+    parts.push(section("📊 Progress by subject", [table,
       el("p", { class: "sub", text: "Levels come from approved check-ins, tutor sessions and observations: just started, developing, right with help, right on their own, secure (right on their own over several days), and remembered over time (still right three weeks or more later). No percentages, and no comparison with other children." }),
       go("See skills and evidence", "assessments")]));
 
@@ -149,14 +160,31 @@
     // Attendance for the last 30 days (035): counts, and only the days that weren't "present".
     if (window.ZivoraAttendance) {
       const a = window.ZivoraAttendance.summary(d.attendance, today(), 30);
-      parts.push(section("Attendance (last 30 days)", a.total
-        ? [line(`Present ${a.counts.present} · Late ${a.counts.late} · Absent ${a.counts.absent} · Excused ${a.counts.excused}`, { "data-child-attendance": "" }), ...a.lines.map(t => line(t))]
+      const COL = { present: "#2b63c6", late: "#f4b740", absent: "#e2665a", excused: "#8a6ee0" };
+      const NAME = { present: "Present", late: "Late", absent: "Absent", excused: "Excused" };
+      const from = daysAgo(29);
+      const days = d.attendance.filter(r => r.on_date >= from && COL[r.status]).slice().sort((x, y) => String(x.on_date).localeCompare(String(y.on_date)));
+      const sq = window.ZivoraCharts && days.length
+        ? [window.ZivoraCharts.squares(days.map(r => ({ colour: COL[r.status], title: `${day(r.on_date)}${r.subject ? " " + r.subject : ""}: ${NAME[r.status]}` })), { label: `Attendance, last 30 days: present ${a.counts.present}, late ${a.counts.late}, absent ${a.counts.absent}, excused ${a.counts.excused}` }),
+           window.ZivoraCharts.legend(["present", "late", "absent", "excused"].map(k => ({ colour: COL[k], label: `${NAME[k]} ${a.counts[k]}` })))]
+        : [];
+      parts.push(section("🗓️ Attendance (last 30 days)", a.total
+        ? [...sq, line(`Present ${a.counts.present} · Late ${a.counts.late} · Absent ${a.counts.absent} · Excused ${a.counts.excused}`, { "data-child-attendance": "" }), ...a.lines.map(t => line(t))]
         : [empty("When the teacher marks attendance for " + child.display_name + ", it appears here.")]));
     }
 
-    const wk = d.week.map(s => line(`${s.day} ${s.time} · ${s.subject}` + (s.group ? ` (${s.group})` : ""), { "data-child-slot": "" }));
+    // This week as a table: day, time, subject (with its colour) and class.
+    const subjColour = name => { const i = c.SUBJECTS.indexOf(name); return window.ZivoraCharts ? window.ZivoraCharts.colourFor(i < 0 ? 0 : i) : "#2b63c6"; };
+    const wk = d.week.length ? [el("div", { class: "tablewrap" }, [el("table", { class: "weektable" }, [
+      el("tr", {}, ["Day", "Time", "Subject", "Class"].map(h => el("th", { text: h }))),
+      ...d.week.map(s => el("tr", { "data-child-slot": "" }, [
+        el("td", { text: s.day }), el("td", { text: s.time }),
+        el("td", {}, [el("i", { class: "dot", style: `background:${subjColour(s.subject)}` }), document.createTextNode(s.subject)]),
+        el("td", { text: s.group || "" })
+      ]))
+    ])])] : [];
     if (d.holiday) wk.push(el("p", { class: "sub", style: "margin:6px 0 0", text: `Next holiday: ${d.holiday.name}, ${day(d.holiday.starts_on)} to ${day(d.holiday.ends_on)}` }));
-    parts.push(section("This week", d.week.length ? wk : [empty("No class sessions set for " + child.display_name + " yet."), ...wk]));
+    parts.push(section("🕘 This week", d.week.length ? wk : [empty("No class sessions set for " + child.display_name + " yet."), ...wk]));
 
     box.replaceChildren(...parts);
   }

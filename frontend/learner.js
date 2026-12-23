@@ -233,9 +233,10 @@
     if (t.empty) list.append(el("p", "muted", t.empty));
     $("todayHoliday").hidden = !t.holiday; $("todayHoliday").textContent = t.holiday || "";
     $("todayLeft").hidden = !t.left; $("todayLeft").textContent = t.left || "";
-    $("homeSubjects").replaceChildren(...(today.subjects || []).map(s => {
+    $("homeSubjects").replaceChildren(...(today.subjects || []).map((s, i) => {
       const b = el("button", null, H.icon(s.name) + " " + s.name);
       b.type = "button";
+      b.style.setProperty("--tile", `var(--c${(i % 6) + 1})`);
       b.dataset.homeSubject = s.key;
       if (s.hint) b.append(el("small", null, s.hint));
       b.addEventListener("click", () => go({ section: "learn", subject: s.key }));
@@ -269,10 +270,32 @@
       list.replaceChildren(...(a.earned || []).map(b => { const n = el("span", "badge", b.icon + " " + b.title); n.dataset.badge = b.key; return n; }));
       if (!(a.earned || []).length) list.replaceChildren(el("p", "muted", "Your first badge is one chat with Zivora away!"));
       next.textContent = (a.next || []).length ? "Coming up: " + a.next.map(b => b.icon + " " + b.title).join(", ") : "You've earned every badge. Amazing! 🎉";
+      const soon = (a.next || [])[0];
+      $("badgeProgress").replaceChildren(...(soon && soon.need ? [
+        window.ZivoraCharts.progress(soon.have || 0, soon.need, { label: `${soon.title}: ${soon.have || 0} of ${soon.need}` }),
+        el("p", "muted note", `${soon.icon} ${soon.have || 0} of ${soon.need} for your next badge`)
+      ] : []));
+      showWeek(a.week);
     } catch (_) {
       list.replaceChildren(el("p", "muted", "Your badges couldn't load. Try again later."));
       next.textContent = "";
+      $("badgeProgress").replaceChildren();
+      $("weekCard").hidden = true;
     }
+  }
+
+  // My learning week: how many chats, check-ins and journal entries on each of
+  // the last seven days. Effort only, never marks or levels.
+  function showWeek(week) {
+    const card = $("weekCard");
+    if (!Array.isArray(week) || !week.length || !window.ZivoraCharts) { card.hidden = true; return; }
+    card.hidden = false;
+    const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const items = week.map((d, i) => ({ label: i === week.length - 1 ? "Today" : names[d.weekday] || "", value: Number(d.count) || 0, colour: window.ZivoraCharts.colourFor(i + 1) }));
+    const days = items.filter(d => d.value > 0).length;
+    $("weekLine").textContent = days ? `You learned on ${days} ${days === 1 ? "day" : "days"} this week. Every chat counts!` : "Your week starts with one chat with Zivora!";
+    const chart = window.ZivoraCharts.bars(items, { width: 760, height: 150, max: 3, label: "My learning week: " + items.map(d => `${d.label} ${d.value}`).join(", ") });
+    $("weekChart").replaceChildren(chart);
   }
 
   // ---------- check-ins with the AI ----------

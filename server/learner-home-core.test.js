@@ -105,3 +105,29 @@ test("the teacher's open tasks join Today, soonest first, without done or withdr
   assert.equal(t.items[0].late, true);
   assert.equal(t.items[1].late, false);
 });
+
+import { effortWeek } from "./learner-home-core.js";
+
+test("next badges show how far along the child is, in effort counts only", () => {
+  const a = achievements({ chats: 3, subjects: 1, checkins: 0, reflections: 0, days: 2 });
+  assert.deepEqual(a.next.map(b => [b.key, b.have, b.need]), [["five-chats", 3, 5], ["twenty-chats", 3, 20]]);
+  assert.equal(a.week, undefined);
+});
+
+test("my learning week counts the last seven days of chats, check-ins and journal entries", () => {
+  const w = effortWeek({
+    today: "2027-01-08",
+    sessions: [
+      { status: "finished", learner_messages: 2, started_at: "2027-01-08T05:00:00Z" },
+      { status: "finished", learner_messages: 0, started_at: "2027-01-08T06:00:00Z" },
+      { status: "open", learner_messages: 3, started_at: "2027-01-07T05:00:00Z" },
+      { status: "finished", learner_messages: 1, started_at: "2027-01-01T05:00:00Z" }
+    ],
+    checkins: [{ started_at: "2027-01-05T05:00:00Z", finished_at: "2027-01-05T05:20:00Z", items: [{ mark: "not_yet" }] }, { started_at: "2027-01-06T05:00:00Z", finished_at: null }],
+    reflections: [{ reflected_on: "2027-01-05" }, { reflected_on: "2027-01-02" }]
+  });
+  assert.deepEqual(w.map(d => d.day), ["2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08"]);
+  assert.deepEqual(w.map(d => d.count), [1, 0, 0, 2, 0, 0, 1]);
+  assert.equal(w[6].weekday, 5);
+  assert.ok(!/mark|result|level|correct/i.test(JSON.stringify(w)));
+});

@@ -41,6 +41,7 @@
     return r.json();
   }
   const quiet = p => p.catch(() => null);
+  const addDaysLocal = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
 
   async function load() {
     const uid = (await sb.auth.getSession()).data.session?.user?.id;
@@ -55,13 +56,16 @@
       sb.from("support_plan_steps").select("plan_id,student_id,kind,body,created_at").limit(1000),
       sb.from("journal_entries").select("student_id,area,observed_on,what_happened,interpretation,author_name,created_at").order("observed_on", { ascending: false }).limit(300)
     ]);
+    // Attendance for the learners table on Home (035); the database returns only the teacher's own learners.
+    const att = await quiet(Promise.resolve(sb.from("attendance_records").select("student_id,on_date,status").gte("on_date", addDaysLocal(t, -29)).limit(3000)));
     data = {
       today: t, me: uid,
       learners: (a?.learners || []).filter(l => l.canReview),
       checkIns: a?.checkIns || [], pathways: p?.pathways || [], lessons: p?.lessons || [], reports: p?.reports || [],
       skills: m?.skills || [], observations: m?.observations || [], sessions: ts?.sessions || [],
       messages: msg.data || [], slots: slots.data || [], groups: groups.data || [], holidays: hol.data || [],
-      plans: plans.data || [], steps: steps.data || [], journal: journal.data || [], decisions: m?.decisions || [], requests: a?.requests || []
+      plans: plans.data || [], steps: steps.data || [], journal: journal.data || [], decisions: m?.decisions || [], requests: a?.requests || [],
+      attendance: (att && att.data) || []
     };
     return data;
   }
@@ -103,6 +107,8 @@
     const teach = ses.holiday ? [line("No sessions today: " + ses.holiday + ".")]
       : ses.sessions.length ? ses.sessions.map(s => line(`${s.time} · ${s.subject}, ${s.group}`, { "data-today-session": "" }))
         : [empty("No class sessions on your timetable today.")];
+    renderGlance(items);
+    renderLearners(items);
     box.replaceChildren(
       el("div", { class: "sectionhead" }, [el("h2", { text: "Today" }), el("span", { class: "tagline", text: c.DAYS[c.weekdayOf(data.today)] + " " + day(data.today) })]),
       el("p", { class: "sub", style: "margin:0 0 6px", text: "What is waiting for you, worked out from your learners' records. Tap a line to open it." }),
@@ -110,6 +116,61 @@
       el("h3", { style: "margin:14px 0 4px;font-size:15px", text: "Your sessions today" }),
       ...teach,
       el("p", { class: "sub", style: "margin:10px 0 0", text: `${data.learners.length} learner${data.learners.length === 1 ? "" : "s"} assigned to you.` })
+    );
+  }
+
+  // Four counts at a glance above Today. Each opens its section.
+  function renderGlance(items) {
+    const box = document.getElementById("teacherGlance");
+    if (!box) return;
+    const n = kinds => items.filter(i => kinds.includes(i.kind)).length;
+    const tiles = [
+      ["Check-ins to review", n(["checkin"]), "checkins", "#f2795b"],
+      ["Reports to approve", n(["report"]), "reports", "#8a6ee0"],
+      ["Family messages", n(["message"]), "messages", "#f4b740"],
+      ["Plans and lessons", n(["pathway", "lesson"]), "plans", "#2fa588"]
+    ];
+    box.replaceChildren(...tiles.map(([label, count, section, colour]) => {
+      const b = el("button", { type: "button", class: "tile", "data-glance": section, style: `border-top-color:${colour}`, "aria-label": `${label}: ${count}` },
+        [el("span", { class: "sub", text: label }), el("strong", { text: String(count) })]);
+      b.addEventListener("click", () => open(section));
+      return b;
+    }));
+  }
+
+  // My learners at a glance, A to Z (never ranked): attendance over the last
+  // 30 days, what is waiting, the last tutor session and open support plans.
+  function renderLearners(items) {
+    const box = document.getElementById("teacherLearners");
+    if (!box) return;
+    const ls = (data.learners || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    if (!ls.length) { box.hidden = true; return; }
+    box.hidden = false;
+    const charts = window.ZivoraCharts;
+    const COL = ["#2b63c6", "#f4b740", "#e2665a", "#8a6ee0"];
+    const rows = ls.map(l => {
+      const a = { present: 0, late: 0, absent: 0, excused: 0 };
+      for (const r of data.attendance || []) if (r.student_id === l.id && a[r.status] != null) a[r.status]++;
+      const total = a.present + a.late + a.absent + a.excused;
+      const attText = total ? `${a.present} present, ${a.late} late, ${a.absent} absent` + (a.excused ? `, ${a.excused} excused` : "") : "Not marked yet";
+      const attCell = el("td", {}, [
+        total && charts ? charts.stacked([a.present, a.late, a.absent, a.excused], COL, { width: 140, height: 12, label: attText }) : null,
+        el("span", { class: "sub", text: attText })]);
+      const waiting = items.filter(i => i.student_id === l.id).length;
+      const last = (data.sessions || []).filter(x => x.student_id === l.id).sort((x, y) => String(y.started_at).localeCompare(String(x.started_at)))[0];
+      const plans = (data.plans || []).filter(x => x.student_id === l.id && x.status === "open").length;
+      return el("tr", { "data-learner-row": l.name }, [
+        el("td", {}, [el("strong", { text: l.name })]), attCell,
+        el("td", { text: waiting ? String(waiting) : "Nothing" }),
+        el("td", { text: last ? `${day(last.started_at)}, ${last.subject}` : "None yet" }),
+        el("td", { text: plans ? `${plans} open` : "None" })
+      ]);
+    });
+    box.replaceChildren(
+      el("div", { class: "sectionhead" }, [el("h2", { text: "My learners" }), el("span", { class: "tagline", text: "A to Z, never ranked" })]),
+      el("div", { class: "tablewrap" }, [el("table", {}, [
+        el("tr", {}, ["Learner", "Attendance, 30 days", "Waiting for you", "Last tutor session", "Support plans"].map(h => el("th", { text: h }))),
+        ...rows])])
     );
   }
 
@@ -208,7 +269,9 @@
       if (key === "home") {
         if (notices) s.append(notices);
         if (alerts) s.append(alerts);
+        s.append(el("div", { id: "teacherGlance", class: "glance" }));
         s.append(el("section", { class: "card", id: "teacherToday" }, [empty("Loading…")]));
+        s.append(el("section", { class: "card", id: "teacherLearners", hidden: "" }));
       } else if (key === "students") s.append(el("section", { class: "card", id: "myStudents" }, [empty("Loading…")]));
       else if (key === "account") s.append(accountView(me?.display_name));
       else s.append(cards[id]);

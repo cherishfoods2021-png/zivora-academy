@@ -9,7 +9,7 @@
   const RESULT_CHOICES = [["correct", "Did it correctly"], ["partially_correct", "Partly"], ["incorrect", "Not yet"], ["not_attempted", "Did not try"]];
   const SUPPORT_CHOICES = [["independent", "On their own"], ["prompt", "After a prompt"], ["hint", "With a hint"], ["explanation", "After I explained or showed how"], ["not_yet_able", "Not yet able, even with help"]];
   let framework = null;
-  const COLOURS = { "Not assessed": "#eee", "Introduced": "#fde8e8", "Developing": "#fff4d6", "Supported understanding": "#fdf0c8", "Demonstrated independently": "#e3f0fb", "Secure mastery": "#dff3e4", "Retention confirmed": "#c9ead3" };
+  const COLOURS = { "Not assessed": "#eee", "Introduced": "#fde8e8", "Developing": "#fff1c2", "Supported understanding": "#fdf0c8", "Demonstrated independently": "#e3f0fb", "Secure mastery": "#dff3e4", "Retention confirmed": "#c9ead3" };
 
   function el(tag, cls, text, attrs) {
     const n = document.createElement(tag);
