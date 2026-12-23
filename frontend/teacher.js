@@ -68,6 +68,8 @@
       if (window.ZivoraProjects) await window.ZivoraProjects.mountTeacher($("reviewHost"), sb, { learners: a?.learners || [] }).catch(() => {});
       // Notes and small tasks for learners (learner portal part four, migration 032).
       if (window.ZivoraNotes) await window.ZivoraNotes.mountTeacher($("reviewHost"), sb, { learners: a?.learners || [] }).catch(() => {});
+      // Attendance (migration 035).
+      if (window.ZivoraAttendance) await window.ZivoraAttendance.mountTeacher($("reviewHost"), sb, { learners: a?.learners || [] }).catch(() => {});
       // The resource library (033): share with the learners this teacher teaches.
       if (window.ZivoraResources) await window.ZivoraResources.mount($("reviewHost"), sb, token, { learners: a?.learners || [] }).catch(() => {});
       // My workload (034): the week, meetings, leave and teaching hours.

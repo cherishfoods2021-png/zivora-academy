@@ -30,7 +30,7 @@
   async function load(sb, child) {
     const id = child.id;
     const q = (table, cols) => sb.from(table).select(cols).eq("student_id", id);
-    const [sk, ci, ts, rp, pw, mem, sl, gr, hol, dec, sp, jn, mt, pj, pc, nt, rf] = await Promise.all([
+    const [sk, ci, ts, rp, pw, mem, sl, gr, hol, dec, sp, jn, mt, pj, pc, nt, rf, at] = await Promise.all([
       q("skill_progress", "subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review,updated_at"),
       q("ai_assessments", "id,subject,status,current_level,started_at,finished_at").order("started_at", { ascending: false }).limit(3),
       q("tutor_sessions", "id,subject,status,started_at,summary").order("started_at", { ascending: false }).limit(3),
@@ -48,13 +48,15 @@
       q("learner_projects", "id,kind,title,body,link,in_portfolio,archived,updated_at").eq("archived", false).order("updated_at", { ascending: false }).limit(10),
       q("project_comments", "project_id,body,author_name,created_at").order("created_at"),
       q("learner_notes", "kind,body,subject,due_on,done_at,author_name,created_at").eq("withdrawn", false).order("created_at", { ascending: false }).limit(10),
-      q("learner_reflections", "reflected_on,learned,challenge,feeling,extra,created_at").order("reflected_on", { ascending: false, nullsFirst: false }).limit(5)
+      q("learner_reflections", "reflected_on,learned,challenge,feeling,extra,created_at").order("reflected_on", { ascending: false, nullsFirst: false }).limit(5),
+      q("attendance_records", "on_date,subject,status,note").gte("on_date", daysAgo(29)).order("on_date", { ascending: false })   // 035
     ]);
     return {
       skills: core().applyDecisions(sk.data || [], dec.data || []), checkIns: ci.data || [], sessions: ts.data || [], report: (rp.data || [])[0] || null,
       pathways: pw.data || [], week: core().weekSlots(sl.data || [], mem.data || [], gr.data || [], id),
       holiday: core().nextHoliday(hol.data || [], today()),
       plans: (sp && sp.data) || [], journal: (jn && jn.data) || [], meetings: (mt && mt.data) || [],
+      attendance: (at && at.data) || [],
       projects: (pj && pj.data) || [], projectComments: (pc && pc.data) || [], notes: (nt && nt.data) || [], reflections: (rf && rf.data) || [],
       // Worksheets, videos and exercises the teacher shared (033).
       shared: window.ZivoraResources
@@ -135,6 +137,14 @@
     parts.push(section("Latest report", d.report
       ? [line(`Latest: ${d.report.kind === "monthly" ? "monthly" : "weekly"}, ${day(d.report.period_start)} to ${day(d.report.period_end)}`), go("Read reports", "reports")]
       : [empty("No report yet. You can ask for one on the Reports tab."), go("Open reports", "reports")]));
+
+    // Attendance for the last 30 days (035): counts, and only the days that weren't "present".
+    if (window.ZivoraAttendance) {
+      const a = window.ZivoraAttendance.summary(d.attendance, today(), 30);
+      parts.push(section("Attendance (last 30 days)", a.total
+        ? [line(`Present ${a.counts.present} · Late ${a.counts.late} · Absent ${a.counts.absent} · Excused ${a.counts.excused}`, { "data-child-attendance": "" }), ...a.lines.map(t => line(t))]
+        : [empty("When the teacher marks attendance for " + child.display_name + ", it appears here.")]));
+    }
 
     const wk = d.week.map(s => line(`${s.day} ${s.time} · ${s.subject}` + (s.group ? ` (${s.group})` : ""), { "data-child-slot": "" }));
     if (d.holiday) wk.push(el("p", { class: "sub", style: "margin:6px 0 0", text: `Next holiday: ${d.holiday.name}, ${day(d.holiday.starts_on)} to ${day(d.holiday.ends_on)}` }));
