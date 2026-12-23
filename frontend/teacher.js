@@ -63,7 +63,11 @@
       const get = u => fetch(u, { headers: h }).then(r => (r.ok ? r.json() : null)).catch(() => null);
       const [a, m] = await Promise.all([get("/api/assessments/review"), get("/api/mastery/review")]);
       await window.ZivoraSupport.mount($("reviewHost"), sb, token, { learners: a?.learners || [], skills: m?.skills || [] }).catch(() => {});
-      // The resource library (029): share with the learners this teacher teaches.
+      // Learners' projects (learner portal part three, migration 031).
+      if (window.ZivoraProjects) await window.ZivoraProjects.mountTeacher($("reviewHost"), sb, { learners: a?.learners || [] }).catch(() => {});
+      // Notes and small tasks for learners (learner portal part four, migration 032).
+      if (window.ZivoraNotes) await window.ZivoraNotes.mountTeacher($("reviewHost"), sb, { learners: a?.learners || [] }).catch(() => {});
+      // The resource library (033): share with the learners this teacher teaches.
       if (window.ZivoraResources) await window.ZivoraResources.mount($("reviewHost"), sb, token, { learners: a?.learners || [] }).catch(() => {});
     }
     if (window.ZivoraWellbeing) await window.ZivoraWellbeing.mount($("reviewHost"), token);  // goes to the top

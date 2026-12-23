@@ -342,7 +342,7 @@ await d5.waitForFunction(() => document.body.dataset.band && document.querySelec
 const homeText = await d5.evaluate(() => document.querySelector('[data-section="home"]').innerText);
 check("The learner space opens on My home: menu, Today and her subjects, nothing else showing", await d5.evaluate(() =>
   !document.querySelector('[data-section="home"]').hidden && ["learn", "checkins", "journal"].every(n => document.querySelector(`[data-section="${n}"]`).hidden)
-  && document.querySelectorAll("#menu [data-go]").length === 4 && document.querySelector('#menu [data-go="home"]').getAttribute("aria-current") === "page")
+  && document.querySelectorAll("#menu [data-go]").length === 5 && document.querySelector('#menu [data-go="home"]').getAttribute("aria-current") === "page")
   && homeText.includes("Today") && homeText.includes("Mathematics"));
 check("A 7-year-old gets the young look; the page never shows her age or birth date", (await d5.evaluate(() => document.body.dataset.band)) === "young" && !/2019|age 7|7 years/.test(homeText));
 check("My home shows no skills, levels or marks (the old skills card is gone)", !(await d5.$("#masteryList")) && !/level|score|mastered|secure|correct/i.test(homeText));
@@ -647,6 +647,43 @@ check("The subject button shows the learner where she'll carry on", true);
   await d5.click('#menu [data-go="home"]');
   await d5.waitForSelector('#badgeList [data-badge="first-chat"]', { timeout: 15000 });
   check("My home shows her badges and what's coming up", (await d5.evaluate(() => document.getElementById("achievementsCard").innerText)).includes("Coming up"));
+  // Learner portal part three: My projects and portfolio.
+  await d5.click('#menu [data-go="projects"]');
+  await d5.waitForSelector("#projectTitle", { visible: true, timeout: 15000 });
+  await d5.select("#projectKind", "science");
+  await d5.type("#projectTitle", "Growing beans");
+  await d5.type("#projectBody", "Day 1: I planted three beans in wet cotton.");
+  await d5.type("#projectLink", "javascript:alert(1)");
+  await d5.click("#projectSave");
+  await d5.waitForFunction(() => document.querySelector("#projectForm .msg").textContent.includes("https://"), { timeout: 15000 });
+  check("A project link must start with https://", (await pg("select count(*) from public.learner_projects")) === "0");
+  await d5.$eval("#projectLink", i => { i.value = "https://example.org/beans"; });
+  await d5.click("#projectBest");
+  await d5.click("#projectSave");
+  await d5.waitForSelector("#projectList [data-project]", { timeout: 15000 });
+  check("The learner saves a project in My projects, stamped as hers, in her portfolio", (await pg("select p.title || '|' || p.kind || '|' || p.in_portfolio || '|' || (p.created_by='" + kidId + "') || '|' || s.display_name from public.learner_projects p join public.students s on s.id=p.student_id")) === "Growing beans|science|true|true|Anamta");
+  await d5.click("#projectList [data-project-edit]");
+  await d5.$eval("#projectBody", t => { t.value = "Day 2: a green shoot!"; });
+  await d5.click("#projectSave");
+  await d5.waitForFunction(() => document.getElementById("projectList").innerText.includes("Day 2: a green shoot"), { timeout: 15000 });
+  await d5.click('[data-projects="portfolio"]');
+  await d5.waitForFunction(() => document.querySelector('[data-projects="portfolio"]').textContent.includes("(1)") && document.querySelectorAll("#projectList [data-project]").length === 1, { timeout: 15000 });
+  check("She adds to her project later, and My portfolio shows her best work", (await pg("select body from public.learner_projects")) === "Day 2: a green shoot!");
+  const { error: pDel } = await kid.from("learner_projects").delete().eq("title", "Growing beans");
+  const { data: pOther } = await userB.from("learner_projects").select("id");
+  check("A project is never deleted, and another family reads none", (await pg("select count(*) from public.learner_projects")) === "1" && (pOther || []).length === 0, String(pDel?.message));
+  // Learner portal part four: a task from her teacher on My home.
+  await pg("insert into public.learner_notes(student_id, kind, body, subject) values ((select id from public.students where display_name='Anamta'), 'task', 'Count the coins in your money box', 'Life skills')");
+  await d5.click('#menu [data-go="home"]');
+  await d5.waitForSelector("#learnerNotes [data-note-done]", { visible: true, timeout: 15000 });
+  await d5.waitForFunction(() => document.getElementById("todayList").innerText.includes("Count the coins"), { timeout: 15000 });
+  check("Her teacher's task shows on My home and in Today", (await d5.evaluate(() => document.getElementById("learnerNotesCard").innerText)).includes("Count the coins in your money box"));
+  await d5.click("#learnerNotes [data-note-done]");
+  await d5.waitForFunction(() => document.querySelector("#learnerNotes [data-note-done]")?.textContent.includes("Done"), { timeout: 15000 });
+  await d5.waitForFunction(() => !document.getElementById("todayList").innerText.includes("Count the coins"), { timeout: 15000 });
+  check("She ticks the task: the database records when, and it leaves Today", (await pg("select (done_at is not null)::text from public.learner_notes where body='Count the coins in your money box'")) === "true");
+  const { error: kNote } = await kid.from("learner_notes").insert({ student_id: await pg("select id from public.students where display_name='Anamta'"), body: "hi" });
+  check("She can't write a note herself (it goes one way)", Boolean(kNote) && (await pg("select count(*) from public.learner_notes")) === "1");
   await d5.click('#menu [data-go="learn"]');
 }
 await d5.click('#tutorSubjects button[data-subject="maths"]');
@@ -1501,8 +1538,29 @@ await dTM.click('[data-menu="students"]');
 await dTM.waitForSelector('#myStudents [data-timeline="Anamta"]', { timeout: 20000 });
 const tlText = await dTM.$eval('#myStudents [data-timeline="Anamta"]', d => d.textContent);
 check("Anamta's learning timeline shows the support plan, the journal note, the mastery decisions and her check-ins", tlText.includes("Support plan closed") && tlText.includes("Journal (communication)") && tlText.includes("confirmed") && tlText.includes("check-in result approved"), tlText.slice(0, 300));
+// Learner portal part three: the teacher comments on Anamta's project.
+await dTM.click('[data-menu="projects"]');
+await dTM.waitForSelector('#learnerWorkCard [data-teacher-project]', { visible: true, timeout: 15000 });
+check("Learners' projects shows Anamta's project to her teacher", (await dTM.$eval("#learnerWorkCard", d => d.innerText)).includes("Anamta: Growing beans"));
+await dTM.type("#learnerWorkCard [data-comment-for]", "Lovely careful notes! What will you measure next?");
+await dTM.click("#learnerWorkCard [data-comment-send]");
+await dTM.waitForSelector("#learnerWorkCard [data-project-comment]", { timeout: 15000 });
+check("The teacher's comment is stamped as theirs and the family reads it", (await pg("select (c.author_id=u.id)::text || '|' || (c.student_id='" + anamta + "') from public.project_comments c, auth.users u where u.email='teacher@example.com'")) === "true|true"
+  && ((await userA.from("project_comments").select("body")).data || []).some(c => c.body.startsWith("Lovely careful notes")));
+// Learner portal part four: the teacher writes Anamta a note.
+await dTM.click('[data-menu="notes"]');
+await dTM.waitForSelector('#learnerNotesCard [data-teacher-note]', { visible: true, timeout: 15000 });
+check("Notes for learners shows the task Anamta ticked", (await dTM.$eval("#learnerNotesCard", d => d.innerText)).includes("ticked done"));
+await dTM.type("#learnerNotesCard [data-note-body]", "Super coin counting! Next, can you make 50 rupees two ways?");
+await dTM.click("#learnerNotesCard [data-note-send]");
+await dTM.waitForFunction(() => document.querySelectorAll("#learnerNotesCard [data-teacher-note]").length === 2, { timeout: 15000 });
+check("The teacher's note is stamped as theirs, for Anamta, and the family reads it", (await pg("select (n.author_id=u.id)::text || '|' || (n.student_id='" + anamta + "') || '|' || n.kind from public.learner_notes n, auth.users u where u.email='teacher@example.com' and n.body like 'Super coin%'")) === "true|true|note"
+  && ((await userA.from("learner_notes").select("body")).data || []).length === 2);
+await dTM.click('#learnerNotesCard [data-teacher-note] [data-note-withdraw]');
+await dTM.waitForFunction(() => document.getElementById("learnerNotesCard").innerText.includes("taken back"), { timeout: 15000 });
+check("The teacher can take a note back; its words stay as written", (await pg("select withdrawn::text || '|' || body from public.learner_notes where body like 'Super coin%'")) === "true|Super coin counting! Next, can you make 50 rupees two ways?");
 
-// --- The teaching resource library (029): add a worksheet with a file, share it with Anamta.
+// --- The teaching resource library (033): add a worksheet with a file, share it with Anamta.
 writeFileSync("/tmp/e2e/halves.pdf", "%PDF-1.4\n% Halves worksheet for the test\n%%EOF\n");
 await dTM.click('[data-menu="library"]');
 await dTM.waitForSelector('#resourcesCard [data-add-resource]', { visible: true, timeout: 15000 });

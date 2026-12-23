@@ -1,4 +1,4 @@
--- 029: teaching resource library. Teachers keep worksheets, videos, reading,
+-- 033: teaching resource library. Teachers keep worksheets, videos, reading,
 -- coding exercises and activities in one shared library, tagged by subject and
 -- skill, and share each one with the learners they teach.
 -- 1. teaching_resources: the material. Any teacher or admin can add it and read
@@ -153,46 +153,5 @@ begin
   end if;
 end $$;
 
--- The family export now includes which resources were shared with each learner.
-create or replace function public.zivora_export_family(target_family uuid)
-returns jsonb language plpgsql security definer set search_path = public as $$
-declare
-  sids uuid[];
-  out jsonb;
-  t text;
-  rows jsonb;
-begin
-  if not exists (select 1 from family_groups where id = target_family) then
-    raise exception 'No family with id %', target_family;
-  end if;
-  select coalesce(array_agg(id), '{}') into sids from students where family_id = target_family;
-  out := jsonb_build_object(
-    'exported_at', now(),
-    'family', (select to_jsonb(f) from family_groups f where f.id = target_family),
-    'members', (select coalesce(jsonb_agg(jsonb_build_object(
-                  'profile_id', fm.profile_id, 'member_role', fm.member_role, 'relationship', fm.relationship,
-                  'display_name', p.display_name, 'email', u.email)), '[]')
-                from family_members fm join profiles p on p.id = fm.profile_id
-                left join auth.users u on u.id = fm.profile_id
-                where fm.family_id = target_family),
-    'students', (select coalesce(jsonb_agg(to_jsonb(s)), '[]') from students s where s.family_id = target_family),
-    'consents', (select coalesce(jsonb_agg(to_jsonb(c)), '[]') from consents c where c.family_id = target_family),
-    'dashboard_records', (select coalesce(jsonb_agg(to_jsonb(a)), '[]') from family_app_state a where a.family_id = target_family),
-    'fees', (select coalesce(jsonb_agg(to_jsonb(fi)), '[]') from fee_invoices fi where fi.family_id = target_family),
-    'audit_log', (select coalesce(jsonb_agg(to_jsonb(l) order by l.id), '[]') from audit_log l
-                  where l.family_id = target_family or l.student_id = any(sids)));
-  foreach t in array array[
-    'assessment_records', 'learning_sessions', 'learning_pathways', 'mastery_records', 'learner_reflections',
-    'learner_logins', 'ai_assessments', 'tutor_sessions', 'skill_progress', 'pathway_versions',
-    'lesson_plans', 'progress_reports', 'teacher_assignments', 'observations', 'family_messages', 'checkin_requests', 'mastery_decisions',
-    'support_plans', 'support_plan_steps', 'journal_entries', 'resource_shares']
-  loop
-    if to_regclass('public.' || t) is not null then
-      execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.%I x where x.student_id = any($1)', t)
-        into rows using sids;
-      out := out || jsonb_build_object(t, rows);
-    end if;
-  end loop;
-  return out;
-end $$;
-revoke execute on function public.zivora_export_family(uuid) from public, anon, authenticated, service_role;
+-- The family export already lists resource_shares (migration 032 added it
+-- ahead of this table), so it is not redefined here.

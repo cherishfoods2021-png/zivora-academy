@@ -92,3 +92,16 @@ test("badges are earned by effort and the next two show what's coming", () => {
   assert.ok(!/correct|mark|level|mastery|rank|better than/i.test(JSON.stringify(BADGES.map(b => b.title))));
   assert.equal(achievements({ chats: 0, subjects: 0, checkins: 0, reflections: 0, days: 0 }).earned.length, 0);
 });
+
+test("the teacher's open tasks join Today, soonest first, without done or withdrawn ones", () => {
+  const t = todayList({ day: DAY, subjects, tasks: [
+    { kind: "task", body: "Read a page aloud", due_on: "2027-01-08" },
+    { kind: "task", body: "Count coins", due_on: "2027-01-05" },
+    { kind: "task", body: "Done already", done_at: "2027-01-05T10:00:00Z" },
+    { kind: "task", body: "Taken back", withdrawn: true },
+    { kind: "note", body: "A note is not a task" }
+  ] });
+  assert.deepEqual(t.items.map(i => i.body), ["Count coins", "Read a page aloud"]);
+  assert.equal(t.items[0].late, true);
+  assert.equal(t.items[1].late, false);
+});

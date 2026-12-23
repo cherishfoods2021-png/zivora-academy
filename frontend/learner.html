@@ -17,7 +17,7 @@
   .center { min-height:90vh; display:grid; place-items:center; }
   .center .card { width:min(420px,100%); }
   label { display:block; font-weight:650; margin:12px 0 4px; }
-  input, textarea { display:block; width:100%; padding:12px; border:1px solid var(--line); border-radius:10px; font:inherit; background:#fff; }
+  input, textarea, select { display:block; width:100%; padding:12px; border:1px solid var(--line); border-radius:10px; font:inherit; background:#fff; }
   textarea { min-height:84px; resize:vertical; }
   button { border:0; background:var(--green); color:#fff; border-radius:11px; padding:12px 18px; font:inherit; font-weight:650; cursor:pointer; }
   button.light { background:var(--soft); color:var(--green); }
@@ -66,6 +66,7 @@
   .today p.line { padding:12px 18px; border-radius:11px; }
   .note { margin:8px 0 0; }
   .badges { display:flex; flex-wrap:wrap; gap:8px; }
+  .comments { display:grid; gap:6px; margin:8px 0; }
   .badge { background:var(--sun); border-radius:14px; padding:10px 14px; font-weight:600; }
   /* The same space at every age; younger children get bigger, simpler screens. */
   body[data-band="young"] { font-size:20px; }
@@ -130,6 +131,7 @@
     <button type="button" data-go="learn">💬 Learn with Zivora</button>
     <button type="button" data-go="checkins">✅ Check-ins</button>
     <button type="button" data-go="journal">📔 My journal</button>
+    <button type="button" data-go="projects">🎨 My projects</button>
   </nav>
   <section class="card" id="childNotice" hidden>
     <p id="childNoticeText" style="margin:0 0 12px"></p>
@@ -144,6 +146,7 @@
       <p class="muted note" id="todayLeft" hidden></p>
       <p class="msg" id="todayMsg" role="status"></p>
     </section>
+    <div id="notesHost"></div>
     <section class="card">
       <h2>My subjects</h2>
       <div class="subjects" id="homeSubjects"></div>
@@ -244,6 +247,7 @@
   </section>
 
   </div>
+  <div data-section="projects" id="projectsHost" hidden></div>
 </main>
 
 <script src="/config.js"></script>
@@ -251,6 +255,8 @@
 <script src="privacy-notice.js"></script>
 <script src="voice.js"></script>
 <script src="learner-home-core.js"></script>
+<script src="projects-view.js"></script>
+<script src="notes-view.js"></script>
 <script src="resources-view.js"></script>
 <script src="learner.js"></script>
 </body>

@@ -1,4 +1,4 @@
--- Tests for 029 (the teaching resource library). Own seed.
+-- Tests for 033 (the teaching resource library). Own seed.
 -- Parent R (…01) in Family R with learner R1 (own login …04); Parent S (…02) in Family S with learner S1;
 -- Teacher V (…03) teaches R1; Teacher W (…05) teaches S1 only.
 \set QUIET on

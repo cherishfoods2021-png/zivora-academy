@@ -9,7 +9,7 @@
     "Mathematics": "🔢", "English": "📖", "Science": "🔬", "Logical reasoning": "🧩",
     "Coding & technology": "💻", "Creativity": "🎨", "Life skills": "🧺", "Urdu": "✍️", "Islamic studies": "🌙"
   };
-  const SECTIONS = ["home", "learn", "checkins", "journal"];
+  const SECTIONS = ["home", "learn", "checkins", "journal", "projects"];
   const icon = subject => ICONS[subject] || "⭐";
 
   function until(at, minutes) {
@@ -27,6 +27,8 @@
         return { text: `${icon(s)} ${young ? "Carry on with " + s : "Carry on your " + s + " chat with Zivora"}`, go: { section: "learn", subject: item.key || null } };
       case "checkin":
         return { text: `${icon(s)} ${young ? "Your teacher asked for a " + s + " check-in" : `Your teacher asked for a ${item.recheck ? "new " : ""}${s} check-in`}`, go: { section: "checkins", subject: null } };
+      case "task":
+        return { text: `📝 ${young ? "From your teacher: " : "Task from your teacher: "}${item.body}${item.due && !young ? (item.late ? " (it was for " + item.due + ")" : " (by " + item.due + ")") : ""}`, go: { section: "home", subject: null, notes: true } };
       case "lesson":
         return { text: `🕘 ${item.at}${older && item.minutes ? " to " + until(item.at, item.minutes) : ""}: ${s}${young ? "" : " lesson"}`, go: null };
       case "next":
