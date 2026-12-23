@@ -70,6 +70,9 @@
         send.disabled = false;
         if (error) { msg.textContent = /someone else/.test(error.message) ? "Someone else writes feedback for you." : "Could not save the feedback. Please try again."; return; }
         await load({ sb, el });
+        // Keep the teacher's row open, so the saved feedback shows straight away.
+        const again = document.querySelector('#teachersList [data-teacher-row="' + t.id + '"]');
+        if (again) again.open = true;
       });
       const devList = mine.slice(0, 8).map(d => el("p", { class: "sub", style: "margin:2px 0", text: `${day(d.created_at)} · ${d.kind === "self_assessment" ? "self-assessment" : d.kind}: ${d.title}${d.kind === "feedback" && d.author_name ? " (by " + d.author_name + ")" : ""}` }));
       const qList = qs.slice(0, 5).map(a => el("p", { class: "sub", style: "margin:2px 0", text: `${day(a.created_at)} · ${a.student_id ? (learnerName.get(a.student_id) || "a learner") + ": " : ""}${a.question.slice(0, 140)}` }));
