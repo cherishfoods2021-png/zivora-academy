@@ -1,5 +1,6 @@
 // End-to-end test against a local Supabase and the Zivora server.
 import puppeteer from "puppeteer-core";
+import { writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 
 const URL_SB = "http://127.0.0.1:54321";
@@ -1439,7 +1440,66 @@ await dTM.click('[data-menu="students"]');
 await dTM.waitForSelector('#myStudents [data-timeline="Anamta"]', { timeout: 20000 });
 const tlText = await dTM.$eval('#myStudents [data-timeline="Anamta"]', d => d.textContent);
 check("Anamta's learning timeline shows the support plan, the journal note, the mastery decisions and her check-ins", tlText.includes("Support plan closed") && tlText.includes("Journal (communication)") && tlText.includes("confirmed") && tlText.includes("check-in result approved"), tlText.slice(0, 300));
+
+// --- The teaching resource library (029): add a worksheet with a file, share it with Anamta.
+writeFileSync("/tmp/e2e/halves.pdf", "%PDF-1.4\n% Halves worksheet for the test\n%%EOF\n");
+await dTM.click('[data-menu="library"]');
+await dTM.waitForSelector('#resourcesCard [data-add-resource]', { visible: true, timeout: 15000 });
+await dTM.click('#resourcesCard [data-add-resource]');
+await dTM.waitForSelector('#resourcesCard [data-new-resource]', { visible: true, timeout: 10000 });
+await dTM.type('#resourcesCard [data-new-resource] input[aria-label="Title"]', "Halves with paper strips");
+await dTM.type('#resourcesCard [data-new-resource] input[aria-label="Skill"]', "Halves");
+await dTM.type('#resourcesCard [data-new-resource] input[aria-label="Web link"]', "https://example.org/halves");
+await (await dTM.$('#resourcesCard [data-new-resource] input[type=file]')).uploadFile("/tmp/e2e/halves.pdf");
+await dTM.click('#resourcesCard [data-new-resource] button[type=submit]');
+await dTM.waitForFunction(() => [...document.querySelectorAll("#resourcesCard [data-resource]")].some(c => c.innerText.includes("Halves with paper strips") && c.querySelector("[data-resource-download]")), { timeout: 20000 });
+const resId = await pg("select id from public.teaching_resources where title='Halves with paper strips'");
+check("A teacher adds a worksheet with a link and a PDF; the server keeps the file under the resource and the database stamps who added it",
+  (await pg("select kind || '|' || file_type || '|' || (file_path like id::text || '/%')::text || '|' || (created_by = (select id from auth.users where email='teacher@example.com'))::text from public.teaching_resources where id='" + resId + "'")) === "worksheet|application/pdf|true|true");
+await dTM.evaluate(id => {
+  const c = document.querySelector('#resourcesCard [data-resource="' + id + '"]');
+  const sel = c.querySelector("[data-share-form] select");
+  sel.value = [...sel.options].find(o => o.textContent === "Anamta").value;
+  c.querySelector('[data-share-form] input').value = "Try the first page";
+  c.querySelector("[data-share]").click();
+}, resId);
+await dTM.waitForSelector('#resourcesCard [data-resource="' + resId + '"] [data-resource-share="' + anamta + '"]', { timeout: 15000 });
+check("The teacher shares it with Anamta, with a note", (await pg("select note from public.resource_shares where resource_id='" + resId + "' and student_id='" + anamta + "'")) === "Try the first page");
+const tLibTok = (await (async () => { const c = createClient(URL_SB, ANON, { auth: { persistSession: false } }); await c.auth.signInWithPassword({ email: "teacher@example.com", password: "Test-pass-123" }); return (await c.auth.getSession()).data.session.access_token; })());
+const upload = (tok, bytes, name) => fetch(APP + "/api/resources/" + resId + "/file", { method: "POST", body: bytes, headers: { "Content-Type": "application/octet-stream", "X-File-Name": name, ...(tok ? { Authorization: "Bearer " + tok } : {}) } });
+let rr = await upload(tLibTok, Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03]), "game.exe");
+check("A program is refused as a resource file (400)", rr.status === 400, String(rr.status));
+rr = await upload(tokenA, Buffer.from("%PDF-1.4"), "mine.pdf");
+check("A parent cannot attach a file to a teacher's resource (403)", rr.status === 403, String(rr.status));
+const fileGet = tok => fetch(APP + "/api/resources/" + resId + "/file", { headers: tok ? { Authorization: "Bearer " + tok } : {} });
+rr = await fileGet(tokenA);
+const fileBody = rr.ok ? await rr.text() : "";
+check("Anamta's parent downloads the shared file, as a download", rr.status === 200 && fileBody.startsWith("%PDF-1.4") && /^attachment;/.test(rr.headers.get("content-disposition") || ""), String(rr.status));
+check("Another family cannot download it, and nor can someone signed out", (await fileGet(tokB)).status === 404 && (await fileGet(null)).status === 401);
+const { data: aRes } = await userA.from("teaching_resources").select("title");
+const { data: bRes } = await userB.from("teaching_resources").select("title");
+const { data: bShares } = await userB.from("resource_shares").select("id");
+const { error: aResErr } = await userA.from("teaching_resources").insert({ title: "Planted", kind: "link", subject: "Mathematics", url: "https://example.org" });
+check("Anamta's parent reads the resource shared with her; another family reads none; parents cannot add to the library",
+  (aRes || []).map(x => x.title).join() === "Halves with paper strips" && (bRes || []).length === 0 && (bShares || []).length === 0 && Boolean(aResErr));
 await dTM.browserContext().close();
+await dPM.reload();
+await dPM.waitForSelector("#myChildren [data-child-tab]", { timeout: 20000 });
+await dPM.evaluate(() => document.querySelector('#myChildren [data-child-tab="Anamta"]').click());
+await dPM.waitForSelector('#myChildren [data-shared-resource]', { timeout: 15000 });
+const libText = await dPM.$eval("#myChildren", d => d.innerText);
+check("My children shows the resource the teacher shared, with the note and a download", libText.includes("Resources from the teacher") && libText.includes("Halves with paper strips") && libText.includes("Try the first page") && Boolean(await dPM.$('#myChildren [data-resource-download]')), libText.slice(0, 300));
+r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokenA }, body: JSON.stringify({ student_id: anamta, username: "anamta-lib", password: "Kid-pass-9" }) });
+const dKL = await newDevice();
+await dKL.goto(APP + "/learner.html");
+await dKL.waitForSelector("#learnerUsername", { visible: true, timeout: 15000 });
+await dKL.type("#learnerUsername", "anamta-lib");
+await dKL.type("#learnerPassword", "Kid-pass-9");
+await dKL.click("#learnerSignIn");
+await dKL.waitForSelector('#sharedResources [data-shared-resource]', { timeout: 20000 });
+const kLib = await dKL.$eval("#sharedResourcesCard", d => d.innerText);
+check("Anamta sees the worksheet her teacher shared in her own space", r.status === 200 && kLib.includes("Halves with paper strips") && kLib.includes("Try the first page"), kLib.slice(0, 200));
+await dKL.browserContext().close();
 
 // Family settings: a second guardian with their own login. (A first sign-in on
 // a new device reloads the page once to load the family's records, so open

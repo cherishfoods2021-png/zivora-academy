@@ -26,7 +26,7 @@
     ["home", "Home"], ["students", "My students"], ["checkins", "Check-ins", "aiCheckInsCard"],
     ["tutor", "Tutor sessions", "tutorSessionsCard"], ["skills", "Skills and mastery", "masteryCard"],
     ["support", "Support plans", "supportPlansCard"], ["journal", "Observation journal", "journalCard"],
-    ["plans", "Pathways and lessons", "pathwaysCard"], ["reports", "Reports", "progressReportsCard"],
+    ["plans", "Pathways and lessons", "pathwaysCard"], ["library", "Resource library", "resourcesCard"], ["reports", "Reports", "progressReportsCard"],
     ["messages", "Messages", "familyMessages"], ["timetable", "Timetable", "myTimetable"], ["account", "My account"]
   ];
   const CHECKIN = { in_progress: "in progress", awaiting_review: "waiting for your review", approved: "approved", discarded: "discarded" };

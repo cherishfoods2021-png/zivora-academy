@@ -46,6 +46,7 @@
       show("reviewView");
       await window.ZivoraTimetable.mount($("reviewHost"), sb).catch(() => {});
       if (window.ZivoraAnnouncements) await window.ZivoraAnnouncements.mount($("reviewHost"), sb).catch(() => {});
+      if (window.ZivoraResources) await window.ZivoraResources.mount($("reviewHost"), sb, async () => (await sb.auth.getSession()).data.session?.access_token).catch(() => {});
       await arrange();
       return;
     }
@@ -62,6 +63,8 @@
       const get = u => fetch(u, { headers: h }).then(r => (r.ok ? r.json() : null)).catch(() => null);
       const [a, m] = await Promise.all([get("/api/assessments/review"), get("/api/mastery/review")]);
       await window.ZivoraSupport.mount($("reviewHost"), sb, token, { learners: a?.learners || [], skills: m?.skills || [] }).catch(() => {});
+      // The resource library (029): share with the learners this teacher teaches.
+      if (window.ZivoraResources) await window.ZivoraResources.mount($("reviewHost"), sb, token, { learners: a?.learners || [] }).catch(() => {});
     }
     if (window.ZivoraWellbeing) await window.ZivoraWellbeing.mount($("reviewHost"), token);  // goes to the top
     if (window.ZivoraTimetable) await window.ZivoraTimetable.mount($("reviewHost"), sb).catch(() => {});

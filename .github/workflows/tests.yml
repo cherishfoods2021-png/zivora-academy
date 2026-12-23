@@ -69,7 +69,7 @@ jobs:
         run: |
           mkdir -p /tmp/sb && cd /tmp/sb
           supabase init --force > /dev/null
-          supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,supavisor,postgres-meta
+          supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,supavisor,postgres-meta
           supabase status -o env > /tmp/sb/status.env
           cd "$GITHUB_WORKSPACE"
           for f in database/migrations/*.sql; do

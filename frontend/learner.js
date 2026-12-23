@@ -140,6 +140,17 @@
     }));
   }
 
+  // Worksheets, videos and exercises the teacher shared (migration 029).
+  async function loadShared() {
+    const list = $("sharedResources");
+    if (!window.ZivoraResources) return;
+    const token = async () => (await sb.auth.getSession()).data.session?.access_token;
+    const items = await window.ZivoraResources.sharedWith(sb, token, student.id).catch(() => null);
+    if (!items) return emptyLine(list, "Couldn't load what your teacher shared.");
+    if (!items.length) return emptyLine(list, "When your teacher shares a worksheet, video or exercise, it appears here.");
+    list.replaceChildren(...items);
+  }
+
   async function loadMastery() {
     const list = $("masteryList");
     const { data, error } = await sb.from("mastery_records")
@@ -398,7 +409,7 @@
     $("hello").textContent = `Hello, ${student.display_name}!`;
     show("spaceView");
     showChildNotice(uid);
-    await Promise.all([loadTutor(), loadReflections(), loadMastery(), loadCheckIns()]);
+    await Promise.all([loadTutor(), loadReflections(), loadMastery(), loadCheckIns(), loadShared()]);
   }
 
   // A one-line, child-friendly privacy note the first time on this device.
