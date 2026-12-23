@@ -690,6 +690,20 @@ check("Another family can neither write nor read Anamta's reports and plans", r.
 const { data: kPw } = await kid.from("pathway_versions").select("id");
 const { data: kRp } = await kid.from("progress_reports").select("id");
 check("The child reads no pathways or reports directly", kPw.length === 0 && kRp.length === 0);
+
+// --- My children on the parent dashboard (parent portal part two)
+await d2.reload();
+await d2.waitForSelector("#myChildren [data-child-tab]", { timeout: 20000 });
+const childTabs = await d2.$$eval("#myChildren [data-child-tab]", bs => bs.map(b => b.dataset.childTab).sort().join(","));
+check("My children is the first card on the parent's home screen, with a tab for each of the family's children only", childTabs === "Anamta,Hoorab,Mayeda", childTabs);
+await d2.evaluate(() => document.querySelector('#myChildren [data-child-tab="Anamta"]').click());
+await d2.waitForFunction(() => document.querySelector('#myChildren [data-child-subjects="Anamta"]'), { timeout: 15000 });
+const childText = await d2.$eval("#myChildren", d => d.innerText);
+const mathsLine = await d2.$eval('#myChildren [data-child-subject="Mathematics"]', d => d.innerText);
+check("Anamta's page shows each subject's levels from her evidence, the active pathway, the weekly report and the tutor's next step, with no percentages and no conversation",
+  !mathsLine.includes("Not assessed yet") && /right on their own/.test(mathsLine) && childText.includes("Mathematics: version 2, active programme")
+  && childText.includes("Latest:") && childText.includes("with the tutor") && childText.includes("Science") && !/%/.test(childText) && !childText.includes("Zivora:"), mathsLine);
+await d2.screenshot({ path: "/tmp/e2e/15b-my-children.png", fullPage: false });
 check("The assigned teacher sees the learner's tutor sessions", revT.sessions.length === 3 && revT.sessions.every(x => x.student_id === anamta));
 
 // Parent's other device picks up the child's reflection
