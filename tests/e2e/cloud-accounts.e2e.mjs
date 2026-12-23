@@ -845,9 +845,9 @@ check("A plan can't close without an outcome; the parent reads the plan and its 
   Boolean(closeNoWhy) && (aPlans || []).length === 1 && (aSteps || [])[0]?.body === "Ten minutes with paper strips" && (kPlans || []).length === 0, String(closeNoWhy?.message));
 const { error: jErr } = await tSup.from("journal_entries").insert({ student_id: anamta, area: "communication", observed_on: "2026-12-20", what_happened: "Explained halves to her brother with a chapati", interpretation: "Growing confidence with halves" });
 const { error: jFuture } = await tSup.from("journal_entries").insert({ student_id: anamta, area: "communication", observed_on: "2099-01-01", what_happened: "x" });
-const { error: jParent } = await userA.from("journal_entries").insert({ student_id: anamta, area: "academic", observed_on: "2026-12-20", what_happened: "x" });
-check("The teacher writes a journal note, with what happened kept apart from what it means; no future dates; parents can't write in it",
-  !jErr && Boolean(jFuture) && Boolean(jParent) && (await pg("select author_id || '|' || interpretation from public.journal_entries where student_id='" + anamta + "'")) === tId + "|Growing confidence with halves", String(jErr?.message));
+const { error: jParent } = await userA.from("journal_entries").insert({ student_id: mayeda, area: "academic", observed_on: "2026-12-20", what_happened: "x" });   // parent A doesn't teach Mayeda
+check("The teacher writes a journal note, with what happened kept apart from what it means; no future dates; a parent who isn't the teacher can't write in it",
+  !jErr && Boolean(jFuture) && Boolean(jParent) && (await pg("select author_id || '|' || interpretation from public.journal_entries where student_id='" + anamta + "'")) === tId + "|Growing confidence with halves", [jErr?.message, jFuture?.message, jParent?.message].join(" / "));
 
 // --- Monthly reports and the teacher's comment (parent portal part four, migration 025)
 r = await plApi("/reports", tokenA, { student_id: anamta, kind: "monthly", week_of: "2026-12-15" });
