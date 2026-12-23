@@ -45,7 +45,9 @@ begin
   if tg_op = 'INSERT' then
     new.created_by := auth.uid(); new.created_at := now(); new.updated_at := now();
   else
-    if new.student_id is distinct from old.student_id or new.created_by is distinct from old.created_by
+    -- created_by may only become empty, when the child's login is removed
+    -- (on delete set null); the project and its learner stay.
+    if new.student_id is distinct from old.student_id or (new.created_by is distinct from old.created_by and new.created_by is not null)
        or new.created_at is distinct from old.created_at then
       raise exception 'A project stays with the learner who made it.';
     end if;
