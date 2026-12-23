@@ -1,7 +1,9 @@
 // "My children" at the top of the parent dashboard: one child at a time, with
 // progress in each subject (levels and how much was done on their own), what
 // needs a look, recent achievements, check-ins and tutor sessions, the active
-// pathways, the latest weekly report and this week's timetable.
+// pathways, the latest weekly report, this week's timetable, and from the
+// child's own space: the teacher's notes and tasks, their projects and their
+// learning journal.
 // Read only. The database (Row Level Security) returns only this family's
 // children and their records. Tutor sessions show the summary, never the
 // conversation (that stays one tap away on the Assessments tab). Children are
@@ -28,7 +30,7 @@
   async function load(sb, child) {
     const id = child.id;
     const q = (table, cols) => sb.from(table).select(cols).eq("student_id", id);
-    const [sk, ci, ts, rp, pw, mem, sl, gr, hol, dec, sp, jn, mt] = await Promise.all([
+    const [sk, ci, ts, rp, pw, mem, sl, gr, hol, dec, sp, jn, mt, pj, pc, nt, rf] = await Promise.all([
       q("skill_progress", "subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review,updated_at"),
       q("ai_assessments", "id,subject,status,current_level,started_at,finished_at").order("started_at", { ascending: false }).limit(3),
       q("tutor_sessions", "id,subject,status,started_at,summary").order("started_at", { ascending: false }).limit(3),
@@ -41,13 +43,19 @@
       q("mastery_decisions", "subject,skill_key,decision,teacher_status,created_at"),   // the teacher's decisions (027)
       q("support_plans", "subject,skill,gap,plan,status,follow_up_on,created_at").eq("status", "open").order("created_at", { ascending: false }).limit(5),   // 028
       q("journal_entries", "area,observed_on,what_happened,author_name").order("observed_on", { ascending: false }).limit(3),
-      q("teacher_meetings", "starts_at,minutes,title,notes,status,outcome,teacher_name").neq("status", "cancelled").order("starts_at", { ascending: false }).limit(5)   // 034
+      q("teacher_meetings", "starts_at,minutes,title,notes,status,outcome,teacher_name").neq("status", "cancelled").order("starts_at", { ascending: false }).limit(5),   // 034
+      // The child's own work and the teacher's notes to them (learner portal, 031 and 032).
+      q("learner_projects", "id,kind,title,body,link,in_portfolio,archived,updated_at").eq("archived", false).order("updated_at", { ascending: false }).limit(10),
+      q("project_comments", "project_id,body,author_name,created_at").order("created_at"),
+      q("learner_notes", "kind,body,subject,due_on,done_at,author_name,created_at").eq("withdrawn", false).order("created_at", { ascending: false }).limit(10),
+      q("learner_reflections", "reflected_on,learned,challenge,feeling,extra,created_at").order("reflected_on", { ascending: false, nullsFirst: false }).limit(5)
     ]);
     return {
       skills: core().applyDecisions(sk.data || [], dec.data || []), checkIns: ci.data || [], sessions: ts.data || [], report: (rp.data || [])[0] || null,
       pathways: pw.data || [], week: core().weekSlots(sl.data || [], mem.data || [], gr.data || [], id),
       holiday: core().nextHoliday(hol.data || [], today()),
       plans: (sp && sp.data) || [], journal: (jn && jn.data) || [], meetings: (mt && mt.data) || [],
+      projects: (pj && pj.data) || [], projectComments: (pc && pc.data) || [], notes: (nt && nt.data) || [], reflections: (rf && rf.data) || [],
       // Worksheets, videos and exercises the teacher shared (033).
       shared: window.ZivoraResources
         ? await window.ZivoraResources.sharedWith(sb, async () => (await sb.auth.getSession()).data.session?.access_token, id, 5).catch(() => [])
@@ -94,6 +102,29 @@
       ...d.journal.map(j => line(`${day(j.observed_on)} · ${j.area}: ${j.what_happened}`, { "data-child-journal": "" }))
     ];
     parts.push(section("From the teacher", fromTeacher.length ? fromTeacher : [empty("Support plans and notes from " + child.display_name + "'s teacher appear here.")]));
+
+    // The child's own space (learner portal): notes and tasks from the teacher,
+    // their projects with the teacher's comments, and their latest journal.
+    const notes = d.notes.map(n => line(`${day(n.created_at)} · ${n.kind === "task" ? "Task" : "Note"}${n.subject ? " (" + n.subject + ")" : ""}: ${n.body}`
+      + (n.kind === "task" ? (n.done_at ? ` · ticked done ${day(n.done_at)}` : n.due_on ? ` · for ${day(n.due_on)}` : " · not ticked yet") : ""), { "data-child-note": n.kind }));
+    parts.push(section("Notes and tasks from the teacher", notes.length ? notes : [empty("Notes and small tasks " + child.display_name + "'s teacher writes for them appear here, and on their own home screen.")]));
+    const kinds = { science: "Science", writing: "Writing", art: "Art", coding: "Coding", presentation: "Presentation", research: "Research", life: "Life skills", other: "Project" };
+    const projects = d.projects.map(p => {
+      const kids = [el("strong", { text: (p.in_portfolio ? "⭐ " : "") + p.title }), el("span", { class: "sub", text: ` · ${kinds[p.kind] || "Project"} · ${day(p.updated_at)}` })];
+      const box = el("div", { "data-child-project": "", style: "padding:6px 0;border-bottom:1px solid #eee" }, [el("div", {}, kids)]);
+      if (p.body) box.append(el("p", { style: "margin:4px 0;white-space:pre-wrap", text: p.body.length > 400 ? p.body.slice(0, 400) + "…" : p.body }));
+      if (p.link && /^https:\/\/[^\s<>"]+$/.test(p.link)) box.append(el("a", { href: p.link, target: "_blank", rel: "noopener noreferrer", text: "Open the link" }));
+      for (const c of d.projectComments.filter(c => c.project_id === p.id)) box.append(el("p", { class: "sub", style: "margin:4px 0", text: `💬 ${c.author_name || "Teacher"}: ${c.body}` }));
+      return box;
+    });
+    parts.push(section("Projects and portfolio", projects.length ? projects : [empty(child.display_name + "'s projects from their own learning space appear here. ⭐ marks their portfolio.")]));
+    const journal = d.reflections.map(r => {
+      const x = r.extra || {};
+      const bits = [r.learned && "Learned: " + r.learned, r.challenge && "Tricky: " + r.challenge,
+        typeof x.proud === "string" && x.proud && "Proud of: " + x.proud, typeof x.explore === "string" && x.explore && "Wants to explore: " + x.explore].filter(Boolean);
+      return line(`${day(r.reflected_on || r.created_at)}${r.feeling ? " · " + r.feeling : ""} · ${bits.join(". ")}`, { "data-child-reflection": "" });
+    });
+    parts.push(section("Their learning journal", journal.length ? journal : [empty("What " + child.display_name + " writes in My learning journal appears here.")]));
 
     const meet = d.meetings.map(m => line(new Date(m.starts_at).toLocaleString("en-GB", { timeZone: "Asia/Karachi", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
       + ` · ${m.title}` + (m.teacher_name ? ` with ${m.teacher_name}` : "") + (m.status === "done" ? `. Agreed: ${m.outcome}` : m.notes ? `. ${m.notes}` : ""), { "data-child-meeting": m.status }));
