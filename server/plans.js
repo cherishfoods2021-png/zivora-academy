@@ -15,6 +15,7 @@ import { ageFrom, localDay, startLevel, offered } from "./assessment-core.js";
 import { skillsForAi } from "./mastery-core.js";
 import { withDecisions } from "./mastery.js";
 import { frameworkForAi, strandsFromProgress, subjectKeyByName } from "./mastery-framework.js";
+import { curriculumForPlanner, curriculumForLesson } from "./curriculum-map.js";
 
 const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const clip = (v, n) => String(v ?? "").slice(0, n);
@@ -117,7 +118,9 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
         parent_skill_notes: (mr.data || []).map(x => ({ skill: clip(x.skill, 150), status: clip(x.status, 60), evidence: clip(x.evidence, 300), date: x.observed_on })),
         // Mastery Framework: where the learner is in each strand, and the objectives to plan from.
         framework_strands: strandsFromProgress(sp.data || [])[0]?.strands.map(x => ({ strand: x.strand, working_stage: x.working_stage, secure_stages: x.secure_stages, evidence: x.evidence })) || null,
-        framework: frameworkForAi(subjectKeyByName(request.subject), startLevel(ageFrom(s?.date_of_birth, now())), { all: true, below: 2, above: 1 })
+        framework: frameworkForAi(subjectKeyByName(request.subject), startLevel(ageFrom(s?.date_of_birth, now())), { all: true, below: 2, above: 1 }),
+        // Curriculum Map: what comes next from the evidence, prerequisites and resources.
+        curriculum: curriculumForPlanner(subjectKeyByName(request.subject), sp.data || [], { level: startLevel(ageFrom(s?.date_of_birth, now())) })
       };
       const usage = {};
       const content = await ai.generateJson({
@@ -182,7 +185,7 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
       const plan = await ai.generateJson({
         instructions: lessonInstructions(),
         input: lessonInput({
-          learner: learnerFacts(s, ageFrom(s?.date_of_birth, now())), pathway, unit,
+          learner: learnerFacts(s, ageFrom(s?.date_of_birth, now())), pathway, unit, curriculum: curriculumForLesson(unit),
           skills: skillsForAi(sp.data || [], today()),
           lastLessons: (lp.data || []).slice(0, 4).map(l => ({ unit: l.unit, status: l.status, objective: clip(l.plan?.objective, 200), taught: clip(l.delivery?.taught, 300), unfinished: clip(l.delivery?.unfinished, 300) }))
         }),

@@ -11,6 +11,7 @@ import OpenAI from "openai";
 import { createClient } from "@supabase/supabase-js";
 import { buildTutorInstructions, cleanTutorRequest } from "./tutor.js";
 import { learnerLoginRoutes } from "./learner-logins.js";
+import { curriculumRoutes } from "./curriculum-routes.js";
 import { assessmentRoutes } from "./assessments.js";
 import { tutorSessionRoutes } from "./tutor-sessions.js";
 import { mailerFromEnv } from "./mailer.js";
@@ -162,6 +163,7 @@ export function createApp(env = process.env, deps = {}) {
 
   app.use("/api/family", familyRoutes({ requireUser, adminClient, appUrl: env.ZIVORA_APP_URL || "" }));
   app.use("/api/mastery", masteryRoutes({ requireUser, adminClient }));
+  app.use("/api/curriculum", curriculumRoutes({ requireUser }));
   app.use("/api/resources", resourceRoutes({ requireUser, adminClient }));
   app.use("/api/projects", projectPhotoRoutes({ requireUser, adminClient }));
   app.use("/api/parent-assistant", parentAssistantRoutes({ requireUser, adminClient, ai: assessor, enabled: env.ZIVORA_PARENT_ASSISTANT === "on", timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", now: deps.now }));

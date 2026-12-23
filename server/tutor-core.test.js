@@ -130,3 +130,25 @@ test("tutor context carries the framework and the instructions explain it", () =
   assert.deepEqual(ctx.framework, framework);
   assert.match(tutorInstructions(ctx), /evidence\.objective_id/);
 });
+
+test("an outside resource is shown only when the tutor was given it, with the map's own link", async () => {
+  const { resourceFrom } = await import("./tutor-core.js");
+  const offered = ["oak-m6-ratio"];
+  const r = resourceFrom({ resource_id: "oak-m6-ratio" }, "Mathematics", offered);
+  assert.equal(r.title, "Ratio and proportion (Year 6)");
+  assert.match(r.url, /^https:\/\/www\.thenational\.academy\//);
+  assert.equal(resourceFrom({ resource_id: "oak-m6-ratio" }, "Mathematics", []), null, "not offered in this session");
+  assert.equal(resourceFrom({ resource_id: "" }, "Mathematics", offered), null);
+  assert.equal(resourceFrom({ resource_id: "https://example.com" }, "Mathematics", offered), null);
+  assert.ok(TURN_SCHEMA.required.includes("resource_id"));
+  const child = forChild({ id: "s1", subject: "Mathematics", status: "open", transcript: [{ role: "assistant", text: "Try this", resource: r }], summary: null });
+  assert.equal(child.messages[0].resource.id, "oak-m6-ratio");
+});
+
+test("the tutor's instructions explain how to use the curriculum and resources", () => {
+  const text = tutorInstructions(tutorContext({ student: { display_name: "Sample" }, age: 9, subject: "Mathematics", curriculum: { ready_next: [], working_on: [], gaps: [], resources: [] } }));
+  assert.match(text, /Outside resources/);
+  assert.match(text, /never write a\s+web address/);
+  assert.match(text, /Visiting a resource is\s+never evidence/);
+  assert.match(text, /"curriculum"/);
+});

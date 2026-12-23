@@ -51,6 +51,8 @@ export function curriculumView(env = {}) {
       history: REPO + "/commits/main/server/tutor-core.js",
       checkinHistory: REPO + "/commits/main/server/assessment-core.js",
       framework: REPO + "/blob/main/docs/MASTERY_FRAMEWORK.md",
+      curriculum: REPO + "/blob/main/docs/CURRICULUM_FRAMEWORK.md",
+      curriculumHistory: REPO + "/commits/main/server/curriculum-map.js",
       frameworkHistory: REPO + "/commits/main/server/mastery-framework.js",
       blueprint: REPO + "/blob/main/docs/AI_AGENT_BLUEPRINT.md",
       changelog: REPO + "/blob/main/CHANGELOG.md",

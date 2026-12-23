@@ -428,6 +428,26 @@
     return data;
   }
   function tutorBubble(from, text, spoken) { bubble($("tutorMessages"), from, text, spoken); }
+  // An outside activity the tutor suggested (Curriculum Map). The title and
+  // link come from Zivora's own list, never from the AI; only https links on
+  // the map's hosts are shown, and they open in a new tab.
+  const RESOURCE_HOSTS = ["www.khanacademy.org", "www.thenational.academy", "studio.code.org", "readtheory.org"];
+  function resourceCard(r) {
+    if (!r || !r.title) return;
+    const box = $("tutorMessages");
+    const card = el("div", "bubble zivora resource");
+    card.dataset.tutorResource = r.id || "";
+    card.append(el("strong", null, r.provider ? r.provider + ": " : ""), document.createTextNode(r.title));
+    let ok = false;
+    try { const u = new URL(r.url); ok = u.protocol === "https:" && RESOURCE_HOSTS.includes(u.hostname); } catch { ok = false; }
+    if (ok) {
+      const a = el("a", "btn light", "Open in a new tab");
+      a.href = r.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      card.append(el("br"), a, el("small", "muted", " Come back and tell Zivora what you found."));
+    } else card.append(el("small", "muted", " Open your book at home for this."));
+    box.append(card);
+    box.scrollTop = box.scrollHeight;
+  }
   function tutorDone(done, next) {
     $("tutorForm").hidden = done;
     $("tutorDone").hidden = !done;
@@ -439,7 +459,7 @@
     $("tutorPick").hidden = true;
     $("tutorChat").hidden = false;
     $("tutorMessages").replaceChildren();
-    for (const m of data.messages) tutorBubble(m.from, m.text, m.spoken);
+    for (const m of data.messages) { tutorBubble(m.from, m.text, m.spoken); if (m.resource) resourceCard(m.resource); }
     tutorDone(data.done, data.next);
   }
   function showTutorPick() {
@@ -491,6 +511,7 @@
     try {
       const r = await tutorApi("POST", "/" + tutor.id + "/message", { ...body, lang: V ? V.lang() : "en" });
       tutorBubble("zivora", r.reply);
+      if (r.resource) resourceCard(r.resource);
       if (V) V.speak(r.reply);
       if (r.done) tutorDone(true, r.next);
       return true;
