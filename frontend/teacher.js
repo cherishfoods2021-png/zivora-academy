@@ -64,6 +64,8 @@
       await window.ZivoraSupport.mount($("reviewHost"), sb, token, { learners: a?.learners || [], skills: m?.skills || [] }).catch(() => {});
       // Learners' projects (learner portal part three, migration 031).
       if (window.ZivoraProjects) await window.ZivoraProjects.mountTeacher($("reviewHost"), sb, { learners: a?.learners || [] }).catch(() => {});
+      // Notes and small tasks for learners (learner portal part four, migration 032).
+      if (window.ZivoraNotes) await window.ZivoraNotes.mountTeacher($("reviewHost"), sb, { learners: a?.learners || [] }).catch(() => {});
     }
     if (window.ZivoraWellbeing) await window.ZivoraWellbeing.mount($("reviewHost"), token);  // goes to the top
     if (window.ZivoraTimetable) await window.ZivoraTimetable.mount($("reviewHost"), sb).catch(() => {});

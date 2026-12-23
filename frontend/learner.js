@@ -177,7 +177,7 @@
   }
   for (const b of document.querySelectorAll("#menu [data-go]")) b.addEventListener("click", () => {
     showSection(b.dataset.go);
-    if (b.dataset.go === "home") { loadHome(); loadAchievements(); }
+    if (b.dataset.go === "home") { loadHome(); loadAchievements(); if (notes) notes.reload(); }
     window.scrollTo(0, 0);
   });
   // A tap on Today or a subject: open that place, and for a subject start
@@ -185,7 +185,8 @@
   function go(target) {
     if (!target) return;
     showSection(target.section);
-    window.scrollTo(0, 0);
+    if (!target.notes) window.scrollTo(0, 0);
+    if (target.notes && $("learnerNotesCard")) $("learnerNotesCard").scrollIntoView({ behavior: "smooth" });
     if (target.section === "learn" && target.subject && !$("tutorPick").hidden) {
       const b = document.querySelector(`#tutorSubjects button[data-subject="${CSS.escape(target.subject)}"]`);
       if (b && !b.disabled) b.click();
@@ -237,6 +238,13 @@
     await window.ZivoraProjects.mountLearner($("projectsHost"), sb, student).catch(() => {
       $("projectsHost").replaceChildren(el("p", "muted", "Your projects couldn't load. Try again later."));
     });
+  }
+
+  // Notes and small tasks from the teacher (part four, notes-view.js).
+  let notes = null;
+  async function loadNotes() {
+    if (!window.ZivoraNotes) return;
+    notes = await window.ZivoraNotes.mountLearner($("notesHost"), sb, student, { onChange: loadHome }).catch(() => null);
   }
 
   // Effort badges (part two): earned for trying, exploring and reflecting.
@@ -499,7 +507,7 @@
     show("spaceView");
     showChildNotice(uid);
     showSection(sectionFromHash());
-    await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns(), loadAchievements(), loadProjects()]);
+    await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns(), loadAchievements(), loadProjects(), loadNotes()]);
   }
 
   // A one-line, child-friendly privacy note the first time on this device.

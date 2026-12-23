@@ -671,6 +671,18 @@ check("The subject button shows the learner where she'll carry on", true);
   const { error: pDel } = await kid.from("learner_projects").delete().eq("title", "Growing beans");
   const { data: pOther } = await userB.from("learner_projects").select("id");
   check("A project is never deleted, and another family reads none", (await pg("select count(*) from public.learner_projects")) === "1" && (pOther || []).length === 0, String(pDel?.message));
+  // Learner portal part four: a task from her teacher on My home.
+  await pg("insert into public.learner_notes(student_id, kind, body, subject) values ((select id from public.students where display_name='Anamta'), 'task', 'Count the coins in your money box', 'Life skills')");
+  await d5.click('#menu [data-go="home"]');
+  await d5.waitForSelector("#learnerNotes [data-note-done]", { visible: true, timeout: 15000 });
+  await d5.waitForFunction(() => document.getElementById("todayList").innerText.includes("Count the coins"), { timeout: 15000 });
+  check("Her teacher's task shows on My home and in Today", (await d5.evaluate(() => document.getElementById("learnerNotesCard").innerText)).includes("Count the coins in your money box"));
+  await d5.click("#learnerNotes [data-note-done]");
+  await d5.waitForFunction(() => document.querySelector("#learnerNotes [data-note-done]")?.textContent.includes("Done"), { timeout: 15000 });
+  await d5.waitForFunction(() => !document.getElementById("todayList").innerText.includes("Count the coins"), { timeout: 15000 });
+  check("She ticks the task: the database records when, and it leaves Today", (await pg("select (done_at is not null)::text from public.learner_notes where body='Count the coins in your money box'")) === "true");
+  const { error: kNote } = await kid.from("learner_notes").insert({ student_id: await pg("select id from public.students where display_name='Anamta'"), body: "hi" });
+  check("She can't write a note herself (it goes one way)", Boolean(kNote) && (await pg("select count(*) from public.learner_notes")) === "1");
   await d5.click('#menu [data-go="learn"]');
 }
 await d5.click('#tutorSubjects button[data-subject="maths"]');
@@ -1534,6 +1546,18 @@ await dTM.click("#learnerWorkCard [data-comment-send]");
 await dTM.waitForSelector("#learnerWorkCard [data-project-comment]", { timeout: 15000 });
 check("The teacher's comment is stamped as theirs and the family reads it", (await pg("select (c.author_id=u.id)::text || '|' || (c.student_id='" + anamta + "') from public.project_comments c, auth.users u where u.email='teacher@example.com'")) === "true|true"
   && ((await userA.from("project_comments").select("body")).data || []).some(c => c.body.startsWith("Lovely careful notes")));
+// Learner portal part four: the teacher writes Anamta a note.
+await dTM.click('[data-menu="notes"]');
+await dTM.waitForSelector('#learnerNotesCard [data-teacher-note]', { visible: true, timeout: 15000 });
+check("Notes for learners shows the task Anamta ticked", (await dTM.$eval("#learnerNotesCard", d => d.innerText)).includes("ticked done"));
+await dTM.type("#learnerNotesCard [data-note-body]", "Super coin counting! Next, can you make 50 rupees two ways?");
+await dTM.click("#learnerNotesCard [data-note-send]");
+await dTM.waitForFunction(() => document.querySelectorAll("#learnerNotesCard [data-teacher-note]").length === 2, { timeout: 15000 });
+check("The teacher's note is stamped as theirs, for Anamta, and the family reads it", (await pg("select (n.author_id=u.id)::text || '|' || (n.student_id='" + anamta + "') || '|' || n.kind from public.learner_notes n, auth.users u where u.email='teacher@example.com' and n.body like 'Super coin%'")) === "true|true|note"
+  && ((await userA.from("learner_notes").select("body")).data || []).length === 2);
+await dTM.click('#learnerNotesCard [data-teacher-note] [data-note-withdraw]');
+await dTM.waitForFunction(() => document.getElementById("learnerNotesCard").innerText.includes("taken back"), { timeout: 15000 });
+check("The teacher can take a note back; its words stay as written", (await pg("select withdrawn::text || '|' || body from public.learner_notes where body like 'Super coin%'")) === "true|Super coin counting! Next, can you make 50 rupees two ways?");
 await dTM.browserContext().close();
 
 // Family settings: a second guardian with their own login. (A first sign-in on

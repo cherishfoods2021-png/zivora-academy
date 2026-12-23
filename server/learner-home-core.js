@@ -44,9 +44,10 @@ export function unitsBySubject(pathways = [], lessons = []) {
 }
 
 // The Today list, in a fixed order by kind (never by how well the child is
-// doing): carry on an open tutor chat, check-ins the teacher asked for, today's
+// doing): carry on an open tutor chat, check-ins the teacher asked for, the
+// teacher's small tasks, today's
 // timetable, then the next thing in each subject that has an approved pathway.
-export function todayList({ day, open = null, requests = [], slots = [], holiday = null, units = {}, left = 0, subjects = [] }) {
+export function todayList({ day, open = null, requests = [], tasks = [], slots = [], holiday = null, units = {}, left = 0, subjects = [] }) {
   const items = [];
   const known = new Set((subjects || []).map(s => s.name));
   const keyOf = name => (subjects || []).find(s => s.name === name)?.key || null;
@@ -57,6 +58,11 @@ export function todayList({ day, open = null, requests = [], slots = [], holiday
     seen.add(r.subject);
     items.push({ kind: "checkin", subject: clip(r.subject, 60), recheck: r.kind === "re-check" });
   }
+  // Small tasks from the teacher (part four) that aren't done or taken back,
+  // soonest due first. Only the task's own words, written for the child.
+  for (const t of (tasks || []).filter(t => t && t.kind === "task" && !t.done_at && !t.withdrawn)
+    .sort((a, b) => String(a.due_on || "9999").localeCompare(String(b.due_on || "9999"))).slice(0, 5))
+    items.push({ kind: "task", body: clip(t.body, 200), due: t.due_on || null, late: Boolean(t.due_on && t.due_on < day) });
   if (!holiday) {
     const wd = weekdayOf(day);
     for (const s of (slots || []).filter(s => s.weekday === wd).sort((a, b) => hhmm(a.starts_at).localeCompare(hhmm(b.starts_at))))
