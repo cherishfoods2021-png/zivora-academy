@@ -117,20 +117,31 @@
       reflected_on: new Date().toISOString().slice(0, 10),
       learned,
       challenge: $("refChallenge").value.trim(),
-      feeling
+      feeling,
+      // Learning journal (part two): kept in the reflection's extra fields,
+      // which the parent dashboard shows as the same record.
+      extra: journalExtra()
     });
     btn.disabled = false;
     if (error) { msg.textContent = "Your reflection wasn't saved. Please try again."; return; }
-    $("refLearned").value = ""; $("refChallenge").value = "";
+    $("refLearned").value = ""; $("refChallenge").value = ""; $("refProud").value = ""; $("refExplore").value = "";
     msg.className = "msg ok";
     msg.textContent = "Saved! Well done for thinking about your learning.";
     loadReflections();
+    loadAchievements();
   });
+  function journalExtra() {
+    const out = {};
+    const proud = $("refProud").value.trim(), explore = $("refExplore").value.trim();
+    if (proud) out.proud = proud.slice(0, 2000);
+    if (explore) out.explore = explore.slice(0, 2000);
+    return out;
+  }
 
   async function loadReflections() {
     const list = $("reflectionList");
     const { data, error } = await sb.from("learner_reflections")
-      .select("id,reflected_on,learned,challenge,feeling,created_at")
+      .select("id,reflected_on,learned,challenge,feeling,extra,created_at")
       .eq("student_id", student.id).order("reflected_on", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false }).limit(50);
     if (error) return emptyLine(list, "Your reflections couldn't load. Try again later.");
@@ -141,6 +152,9 @@
       if (r.feeling) top.append(el("span", "tag", r.feeling));
       item.append(top, el("div", null, r.learned || ""));
       if (r.challenge) item.append(el("div", "muted", "Tricky: " + r.challenge));
+      const x = r.extra || {};
+      if (typeof x.proud === "string" && x.proud) item.append(el("div", null, "⭐ Proud of: " + x.proud));
+      if (typeof x.explore === "string" && x.explore) item.append(el("div", null, "🔭 Next I want to explore: " + x.explore));
       return item;
     }));
   }
@@ -163,7 +177,7 @@
   }
   for (const b of document.querySelectorAll("#menu [data-go]")) b.addEventListener("click", () => {
     showSection(b.dataset.go);
-    if (b.dataset.go === "home") loadHome();
+    if (b.dataset.go === "home") { loadHome(); loadAchievements(); }
     window.scrollTo(0, 0);
   });
   // A tap on Today or a subject: open that place, and for a subject start
@@ -215,6 +229,23 @@
       b.addEventListener("click", () => go({ section: "learn", subject: s.key }));
       return b;
     }));
+  }
+
+  // Effort badges (part two): earned for trying, exploring and reflecting.
+  async function loadAchievements() {
+    const list = $("badgeList"), next = $("badgeNext");
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch("/api/learner/achievements", { headers: { Authorization: "Bearer " + (session ? session.access_token : "") } });
+      const a = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error();
+      list.replaceChildren(...(a.earned || []).map(b => { const n = el("span", "badge", b.icon + " " + b.title); n.dataset.badge = b.key; return n; }));
+      if (!(a.earned || []).length) list.replaceChildren(el("p", "muted", "Your first badge is one chat with Zivora away!"));
+      next.textContent = (a.next || []).length ? "Coming up: " + a.next.map(b => b.icon + " " + b.title).join(", ") : "You've earned every badge. Amazing! 🎉";
+    } catch (_) {
+      list.replaceChildren(el("p", "muted", "Your badges couldn't load. Try again later."));
+      next.textContent = "";
+    }
   }
 
   // ---------- check-ins with the AI ----------
@@ -460,7 +491,7 @@
     show("spaceView");
     showChildNotice(uid);
     showSection(sectionFromHash());
-    await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns()]);
+    await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns(), loadAchievements()]);
   }
 
   // A one-line, child-friendly privacy note the first time on this device.

@@ -354,11 +354,15 @@ check("Learner sees her own reflection, and no assessment records", kidText.incl
 check("Learner sees nothing of her siblings' records", !kidText.includes("Long division") && !kidText.includes("from V24") && !kidText.includes("Mayeda") && !kidText.includes("Hoorab"));
 await d5.type("#refLearned", "Fractions are parts of a whole");
 await d5.type("#refChallenge", "Adding them");
+await d5.type("#refProud", "I kept trying");
+await d5.type("#refExplore", "Dividing pizzas");
 await d5.evaluate(() => [...document.querySelectorAll("#feelings button")].find(b => b.textContent.includes("Getting there")).click());
 await d5.click("#saveReflection");
 await d5.waitForFunction(() => document.getElementById("reflectionList").innerText.includes("Fractions are parts"), { timeout: 15000 });
 await d5.screenshot({ path: "/tmp/e2e/7-learner-space.png", fullPage: true });
 check("Learner's reflection is saved as hers, written by her", (await pg("select s.display_name || '|' || (r.recorded_by='" + kidId + "') || '|' || r.feeling from public.learner_reflections r join public.students s on s.id=r.student_id where r.learned='Fractions are parts of a whole' and r.client_ref is not null")) === "Anamta|true|🙂 Getting there");
+check("Learning journal: what she is proud of and wants to explore next are saved with the reflection and shown in her list", (await pg("select (extra->>'proud') || '|' || (extra->>'explore') from public.learner_reflections where learned='Fractions are parts of a whole'")) === "I kept trying|Dividing pizzas"
+  && (await d5.evaluate(() => document.getElementById("reflectionList").innerText)).includes("Proud of: I kept trying") && (await d5.evaluate(() => document.getElementById("reflectionList").innerText)).includes("explore: Dividing pizzas"));
 
 const kid = createClient(URL_SB, ANON, { auth: { persistSession: false } });
 const { data: ks } = await kid.auth.signInWithPassword({ email: "anamta-a@learners.zivora.invalid", password: "Kid-pass-7" });
@@ -630,6 +634,20 @@ check("The session is saved with each attempt, the help given, a summary and the
 await d5.click("#tutorBack");
 await d5.waitForFunction(() => document.querySelector('#tutorSubjects button[data-subject="maths"]')?.innerText.includes("Next: You found halves"), { timeout: 15000 });
 check("The subject button shows the learner where she'll carry on", true);
+{
+  // Learner portal part two: effort badges from what she did, never from marks.
+  const ach = (token) => fetch(APP + "/api/learner/achievements", { headers: { Authorization: "Bearer " + token } });
+  const rp = await ach(tokenA);
+  const ra = await ach(kidToken);
+  const aj = await ra.json();
+  check("Only a learner reads her achievements (a parent gets 403)", rp.status === 403, String(rp.status));
+  check("Her first finished chat earns a badge; counts are effort only, with nothing about marks", ra.status === 200 && aj.earned.some(b => b.key === "first-chat") && aj.counts.chats === 1 && aj.counts.reflections >= 1
+    && !/correct|incorrect|independent|mark|level|mastery/i.test(JSON.stringify(aj)), JSON.stringify(aj));
+  await d5.click('#menu [data-go="home"]');
+  await d5.waitForSelector('#badgeList [data-badge="first-chat"]', { timeout: 15000 });
+  check("My home shows her badges and what's coming up", (await d5.evaluate(() => document.getElementById("achievementsCard").innerText)).includes("Coming up"));
+  await d5.click('#menu [data-go="learn"]');
+}
 await d5.click('#tutorSubjects button[data-subject="maths"]');
 await d5.waitForFunction(() => !document.getElementById("tutorChat").hidden && document.querySelectorAll("#tutorMessages .bubble").length === 1, { timeout: 15000 });
 check("The next maths session starts from the recorded next step", (await pg("select goal from public.tutor_sessions where student_id='" + anamta + "' and status='open'")) === "Carry on: Ask half of 12 fresh"
