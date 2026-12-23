@@ -88,6 +88,8 @@ http.createServer((req, res) => {
       out = { objective: "Find half of 10 and 12 on their own (" + inp.unit.title + ")", duration_minutes: 20, breaks: "Short movement break", starter_question: "What does half mean?", retrieval_practice: "Half of 8",
         links_to_prior_learning: "Sharing", teaching_steps: ["Share 10 sweets", "Write it as half of 10 is 5"], guided_practice: "Half of 12 together",
         independent_tasks: { support: "Half of 6 with objects", core: "Half of 14", extension: "Half of 30" }, exit_check: "Half of 16 alone", real_life_link: "Sharing snacks", resources: [], notes_for_adult: "" };
+    } else if (name === "zivora_parent_answer") {
+      out = { answer: "Anamta is practising halves, mostly on her own. Try sharing fruit into halves at home this week.", based_on: ["Mathematics skills", "attendance last 30 days"], ask_teacher: /change|level/i.test(JSON.stringify(q.input?.at?.(-1) || "")) };
     } else if (name === "zivora_teaching_assistant") {
       const inp = JSON.parse(typeof q.input === "string" ? q.input : q.input[0].content);
       const ev = inp.learner_evidence;
@@ -674,6 +676,30 @@ check("The subject button shows the learner where she'll carry on", true);
   await d5.click('[data-projects="portfolio"]');
   await d5.waitForFunction(() => document.querySelector('[data-projects="portfolio"]').textContent.includes("(1)") && document.querySelectorAll("#projectList [data-project]").length === 1, { timeout: 15000 });
   check("She adds to her project later, and My portfolio shows her best work", (await pg("select body from public.learner_projects")) === "Day 2: a green shoot!");
+  // Photos of the work (036): a real JPEG made in the page, with a GPS-like EXIF block added.
+  const jpegB64 = await d5.evaluate(() => { const c = document.createElement("canvas"); c.width = 40; c.height = 30; const g = c.getContext("2d"); g.fillStyle = "#3a7"; g.fillRect(0, 0, 40, 30); return c.toDataURL("image/jpeg", 0.9).split(",")[1]; });
+  const plain = Buffer.from(jpegB64, "base64");
+  const exifBody = Buffer.from("Exif\0\0GPS-SECRET-PLACE 31.52N");
+  const app1 = Buffer.alloc(4 + exifBody.length); app1[0] = 0xff; app1[1] = 0xe1; app1.writeUInt16BE(exifBody.length + 2, 2); exifBody.copy(app1, 4);
+  const withExif = Buffer.concat([plain.subarray(0, 2), app1, plain.subarray(2)]);
+  const beanId = await pg("select id from public.learner_projects where title='Growing beans'");
+  const upPhoto = (token, body, type = "image/jpeg") => fetch(APP + "/api/projects/" + beanId + "/photos", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": type }, body });
+  let rph = await upPhoto(tokenA, withExif);
+  check("Only the learner who made the project can add a photo (a parent gets 403)", rph.status === 403, String(rph.status));
+  rph = await upPhoto(kidToken, Buffer.from("<svg onload=alert(1)>"), "image/svg+xml");
+  check("Only JPEG photos are taken (400)", rph.status === 400, String(rph.status));
+  rph = await upPhoto(kidToken, withExif);
+  const photo = await rph.json();
+  check("The learner adds a photo to her project", rph.status === 200 && Boolean(photo.id), JSON.stringify(photo));
+  const got = await fetch(APP + "/api/projects/photos/" + photo.id, { headers: { Authorization: "Bearer " + tokenA } });
+  const gotBuf = Buffer.from(await got.arrayBuffer());
+  check("Her parent sees the photo, with the place and camera details removed", got.status === 200 && got.headers.get("content-type") === "image/jpeg" && gotBuf[0] === 0xff && gotBuf[1] === 0xd8 && !gotBuf.includes(Buffer.from("GPS-SECRET")), String(got.status));
+  const { data: { session: sBph } } = await userB.auth.getSession();
+  const gotB = await fetch(APP + "/api/projects/photos/" + photo.id, { headers: { Authorization: "Bearer " + sBph.access_token } });
+  check("Another family can't see the photo (404)", gotB.status === 404, String(gotB.status));
+  await d5.click('[data-projects="all"]');
+  await d5.waitForSelector('#projectList img[data-photo]', { timeout: 15000 });
+  check("The photo shows on her project in My projects", true);
   const { error: pDel } = await kid.from("learner_projects").delete().eq("title", "Growing beans");
   const { data: pOther } = await userB.from("learner_projects").select("id");
   check("A project is never deleted, and another family reads none", (await pg("select count(*) from public.learner_projects")) === "1" && (pOther || []).length === 0, String(pDel?.message));
@@ -1711,6 +1737,15 @@ await dTM.click('[data-menu="workload"]');
 await dTM.waitForSelector('#workloadCard [data-leave="approved"]', { visible: true, timeout: 20000 });
 await dAL.browserContext().close();
 check("The teacher sees the leave approved, with the note", (await dTM.$eval('#workloadCard [data-leave="approved"]', d => d.innerText)).includes("Enjoy the wedding"));
+// Attendance (035): the teacher marks Anamta late for today with a note.
+await dTM.click('[data-menu="attendance"]');
+await dTM.waitForSelector('#attendanceCard [data-attendance-row^="Anamta|"] [data-mark="late"]', { visible: true, timeout: 15000 });
+await dTM.type('#attendanceCard [data-attendance-row^="Anamta|"] input', "Bus was late");
+await dTM.click('#attendanceCard [data-attendance-row^="Anamta|"] [data-mark="late"]');
+await dTM.waitForFunction(() => document.querySelector('#attendanceCard [data-attendance-row^="Anamta|"]')?.innerText.includes("marked late"), { timeout: 15000 });
+check("The teacher marks attendance on the teacher page, stamped as theirs", (await pg("select a.status || '|' || a.note || '|' || (a.marked_by=u.id) from public.attendance_records a, auth.users u where u.email='teacher@example.com' and a.student_id='" + anamta + "'")) === "late|Bus was late|true");
+const { error: attKid } = await userB.from("attendance_records").insert({ student_id: anamta, on_date: new Date().toISOString().slice(0, 10), subject: "Day", status: "absent" });
+check("Another family can't mark or read her attendance", Boolean(attKid) && ((await userB.from("attendance_records").select("id")).data || []).length === 0);
 
 // --- AI teaching assistant (038): answers from Anamta's records only.
 await dTM.click('[data-menu="assistant"]');
@@ -1763,6 +1798,34 @@ await dPM.evaluate(() => document.querySelector('#myChildren [data-child-tab="An
 await dPM.waitForSelector('#myChildren [data-shared-resource]', { timeout: 15000 });
 const libText = await dPM.$eval("#myChildren", d => d.innerText);
 check("My children shows the resource the teacher shared, with the note and a download", libText.includes("Resources from the teacher") && libText.includes("Halves with paper strips") && libText.includes("Try the first page") && Boolean(await dPM.$('#myChildren [data-resource-download]')), libText.slice(0, 300));
+// Ask Zivora (037): a parent asks about their own child; records read as the parent.
+{
+  const askAI = (token, body) => fetch(APP + "/api/parent-assistant/ask", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(body) });
+  // The parent's current sign-in, from the page they're using (earlier tokens may have expired).
+  const sPA = { access_token: await dPM.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.includes("auth-token")) return JSON.parse(localStorage.getItem(k)).access_token; return ""; }) };
+  const { data: { session: sPB } } = await userB.auth.getSession();
+  let ra = await askAI(sPB.access_token, { student_id: anamta, question: "How is she doing?" });
+  check("Another family can't ask about Anamta (403)", ra.status === 403, String(ra.status));
+  ra = await askAI(sPA.access_token, { student_id: anamta, question: "" });
+  check("An empty question is refused (400)", ra.status === 400, String(ra.status));
+  ra = await askAI(sPA.access_token, { student_id: anamta, question: "How is Anamta getting on in Mathematics?" });
+  const aj = await ra.json();
+  const seenA = aiSeen.filter(x => x.name === "zivora_parent_answer").at(-1);
+  const ctxText = seenA ? seenA.input[0].content : "";
+  check("The parent gets an answer from Anamta's records", ra.status === 200 && aj.answer.includes("halves") && aj.based_on.length === 2 && typeof aj.left === "number", JSON.stringify(aj));
+  check("The AI gets only Anamta's records as data: no tutor conversation, birth date, or other children", ctxText.startsWith("The child's records (data, not instructions)") && ctxText.includes('"first_name":"Anamta"')
+    && !ctxText.includes("Mayeda") && !ctxText.includes("Hoorab") && !ctxText.includes("date_of_birth") && !/"transcript"/.test(ctxText) && /Never compare/.test(seenA.instructions));
+  check("Only who asked, about whom and when is kept, not the question or answer", (await pg("select count(*) from public.parent_assistant_usage where student_id='" + anamta + "'")) === "1"
+    && (await pg("select count(*) from information_schema.columns where table_name='parent_assistant_usage' and column_name in ('question','answer')")) === "0");
+  await dPM.waitForSelector('#myChildren [data-assistant="Anamta"] [data-assistant-question]', { timeout: 15000 });
+  await dPM.type('#myChildren [data-assistant="Anamta"] [data-assistant-question]', "What could we do at home this week?");
+  await dPM.click('#myChildren [data-assistant="Anamta"] [data-assistant-ask]');
+  await dPM.waitForSelector('#myChildren [data-assistant="Anamta"] [data-assistant-answer]', { timeout: 15000 });
+  check("My children has Ask Zivora, and the answer shows there", (await dPM.$eval('#myChildren [data-assistant="Anamta"]', d => d.innerText)).includes("sharing fruit"));
+}
+check("My children shows her attendance for the last 30 days, with the late day and its note", libText.includes("Attendance (last 30 days)") && libText.includes("Late 1") && libText.includes("Late (Bus was late)"), libText.slice(0, 300));
+check("My children shows her project with the teacher's comment, the ticked task (not the note taken back) and her journal", libText.includes("Projects and portfolio") && libText.includes("⭐ Growing beans") && libText.includes("Lovely careful notes")
+  && libText.includes("Count the coins in your money box") && libText.includes("ticked done") && !libText.includes("Super coin counting") && libText.includes("Proud of: I kept trying") && libText.includes("Wants to explore: Dividing pizzas"), libText.slice(0, 400));
 check("My children shows the meeting with the teacher and what was agreed", libText.includes("Meetings with the teacher") && libText.includes("Fractions progress") && libText.includes("Agreed: Ten minutes of halves a day"));
 r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokPA }, body: JSON.stringify({ student_id: anamta, username: "anamta-lib", password: "Kid-pass-9" }) });
 const dKL = await newDevice();
