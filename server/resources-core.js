@@ -1,4 +1,4 @@
-// Checks for files a teacher attaches to a library resource (migration 029).
+// Checks for files a teacher attaches to a library resource (migration 033).
 // The type comes from the file's own first bytes, never from its name or the
 // browser's say-so, and the name is cleaned before it is stored or sent back.
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;

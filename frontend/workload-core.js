@@ -1,4 +1,4 @@
-// Teacher workload (migration 030): pure helpers that turn a teacher's
+// Teacher workload (migration 034): pure helpers that turn a teacher's
 // timetable, meetings, check-in requests, holidays and leave into their week
 // and their teaching hours. Rules only, no AI, no browser or network code, so
 // it can be tested on its own. Days are YYYY-MM-DD in Pakistan time.

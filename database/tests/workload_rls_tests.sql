@@ -1,4 +1,4 @@
--- Tests for 030 (teacher workload: meetings and leave). Own seed.
+-- Tests for 034 (teacher workload: meetings and leave). Own seed.
 -- Parent R (…01) with learner R1 (own login …04); Parent S (…02) with S1; Teacher V (…03) teaches R1;
 -- Teacher W (…05) teaches S1; Admin O (…06) is an owner.
 \set QUIET on

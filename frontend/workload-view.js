@@ -1,4 +1,4 @@
-// My workload on the teacher page (migration 030): the teacher's week (class
+// My workload on the teacher page (migration 034): the teacher's week (class
 // sessions, parent meetings), the check-ins they asked for and lessons still
 // to teach, teaching hours for the week and the month, parent meetings, and
 // leave requests. The database decides who reads and writes, and stamps who

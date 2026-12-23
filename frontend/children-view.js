@@ -48,7 +48,7 @@
       pathways: pw.data || [], week: core().weekSlots(sl.data || [], mem.data || [], gr.data || [], id),
       holiday: core().nextHoliday(hol.data || [], today()),
       plans: (sp && sp.data) || [], journal: (jn && jn.data) || [], meetings: (mt && mt.data) || [],
-      // Worksheets, videos and exercises the teacher shared (029).
+      // Worksheets, videos and exercises the teacher shared (033).
       shared: window.ZivoraResources
         ? await window.ZivoraResources.sharedWith(sb, async () => (await sb.auth.getSession()).data.session?.access_token, id, 5).catch(() => [])
         : []

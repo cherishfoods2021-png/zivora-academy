@@ -1,4 +1,4 @@
-// Teachers' leave requests on the admin page (migration 030). An owner or
+// Teachers' leave requests on the admin page (migration 034). An owner or
 // academic admin approves or declines a request with an optional note; the
 // database stamps who decided and refuses anyone else, and nobody decides on
 // their own leave. Text people typed is set with textContent.

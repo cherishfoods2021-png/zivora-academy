@@ -39,14 +39,16 @@ export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/K
       const s = req.student;
       const day = localDay(now(), timeZone);
       const subjects = Object.entries(TUTOR_SUBJECTS).filter(([, t]) => offered(t.name, s)).map(([key, t]) => ({ key, name: t.name, hint: t.hint }));
-      const [open, sessions, requests, pathways, lessons, members, holidays] = await Promise.all([
+      const [open, sessions, requests, pathways, lessons, members, holidays, tasks] = await Promise.all([
         adminClient.from("tutor_sessions").select("subject,started_at,last_activity_at").eq("student_id", s.id).eq("status", "open").order("started_at", { ascending: false }).limit(1),
         adminClient.from("tutor_sessions").select("started_at").eq("student_id", s.id).order("started_at", { ascending: false }).limit(40),
         adminClient.from("checkin_requests").select("subject,kind,status").eq("student_id", s.id).eq("status", "open").order("created_at").limit(20),
         adminClient.from("pathway_versions").select("subject,status,content").eq("student_id", s.id).eq("status", "approved"),
         adminClient.from("lesson_plans").select("subject,unit,status").eq("student_id", s.id).order("created_at", { ascending: false }).limit(200),
         adminClient.from("class_group_members").select("group_id").eq("student_id", s.id),
-        adminClient.from("holidays").select("name,starts_on,ends_on").lte("starts_on", day).gte("ends_on", day).limit(5)
+        adminClient.from("holidays").select("name,starts_on,ends_on").lte("starts_on", day).gte("ends_on", day).limit(5),
+        // Teacher's tasks (migration 032; before it is applied this read just returns nothing).
+        adminClient.from("learner_notes").select("kind,body,due_on,done_at,withdrawn").eq("student_id", s.id).eq("kind", "task").is("done_at", null).eq("withdrawn", false).limit(20)
       ]);
       const groups = (members.data || []).map(m => m.group_id);
       const slots = groups.length
@@ -57,6 +59,7 @@ export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/K
         day,
         open: stillOpen((open.data || [])[0], now()),
         requests: (requests.data || []).filter(r => offered(r.subject, s)),
+        tasks: tasks.data || [],
         slots,
         holiday: holidayOn(holidays.data || [], day),
         units: unitsBySubject((pathways.data || []).filter(p => offered(p.subject, s)), lessons.data || []),

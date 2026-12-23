@@ -43,3 +43,8 @@ test("the end time of a lesson rolls over the hour", () => {
   assert.equal(h.until("09:50", 25), "10:15");
   assert.equal(h.until("23:30", 45), "00:15");
 });
+
+test("a teacher's task shows its own words, with the date for older children", () => {
+  assert.equal(h.lineFor({ kind: "task", body: "Count coins", due: "2027-01-05", late: true }, "older").text, "📝 Task from your teacher: Count coins (it was for 2027-01-05)");
+  assert.equal(h.lineFor({ kind: "task", body: "Count coins", due: "2027-01-05" }, "young").text, "📝 From your teacher: Count coins");
+});
