@@ -67,6 +67,7 @@
   }
 
   function open(name) {
+    if (!menu) return;   // not arranged yet
     if (!sections[name]) name = "home";
     for (const [key, node] of Object.entries(sections)) node.hidden = key !== name;
     for (const b of menu.querySelectorAll("button")) {

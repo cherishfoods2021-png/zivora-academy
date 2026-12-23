@@ -1424,7 +1424,8 @@ await dTM.type("#teacherPassword", "Test-pass-123");
 await dTM.click("#teacherSignIn");
 await dTM.waitForSelector('#familyMessages [data-messages-for="Anamta"]', { timeout: 20000 });
 check("The teacher page shows the family's messages", (await dTM.$eval("#familyMessages", d => d.innerText)).includes("Anamta"));
-await dTM.evaluate(() => window.ZivoraTeacherHome.open("support"));
+await dTM.waitForSelector('[data-menu="support"]', { visible: true, timeout: 20000 });   // the page has finished arranging its sections
+await dTM.click('[data-menu="support"]');
 await dTM.waitForSelector('#supportPlansCard [data-plan]', { visible: true, timeout: 20000 });
 check("The teacher page has Support plans with the open plan and its step", (await dTM.$eval("#supportPlansCard", d => d.innerText)).includes("3 tries at halves of odd numbers")
   && (await dTM.$$('#supportPlansCard [data-plan-step="practice"]')).length === 1 && Boolean(await dTM.$('[data-menu="journal"]')));
@@ -1432,9 +1433,9 @@ await dTM.$eval('#supportPlansCard [data-plan] input[aria-label="Outcome"]', i =
 await dTM.evaluate(() => document.querySelector("#supportPlansCard [data-close-plan]").click());
 await dTM.waitForFunction(() => document.querySelector("#supportPlansCard details"), { timeout: 15000 });
 check("The teacher closes the plan with its outcome on the page", (await pg("select status || '|' || outcome from public.support_plans where student_id='" + anamta + "'")) === "closed|Halves of odd numbers right on her own twice");
-await dTM.evaluate(() => window.ZivoraTeacherHome.open("journal"));
+await dTM.click('[data-menu="journal"]');
 await dTM.waitForSelector('#journalCard [data-journal="communication"]', { visible: true, timeout: 15000 });
-await dTM.evaluate(() => window.ZivoraTeacherHome.open("students"));
+await dTM.click('[data-menu="students"]');
 await dTM.waitForSelector('#myStudents [data-timeline="Anamta"]', { timeout: 20000 });
 const tlText = await dTM.$eval('#myStudents [data-timeline="Anamta"]', d => d.textContent);
 check("Anamta's learning timeline shows the support plan, the journal note, the mastery decisions and her check-ins", tlText.includes("Support plan closed") && tlText.includes("Journal (communication)") && tlText.includes("confirmed") && tlText.includes("check-in result approved"), tlText.slice(0, 300));
