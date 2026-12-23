@@ -89,6 +89,29 @@
   body[data-band="young"] #homeSubjects button small { display:none; }
   body[data-band="young"] [data-older-only] { display:none !important; }
   body[data-band="older"] { font-size:16px; }
+  /* My avatar (character world, phase 1) */
+  .hello-row { display:flex; align-items:center; gap:12px; }
+  .hello-row h1 { margin:6px 0 4px; }
+  button.avatar-hello { background:none; padding:0; border-radius:50%; line-height:0; box-shadow:0 2px 8px #20312d22; }
+  .avatar-maker { display:grid; grid-template-columns:minmax(220px,260px) 1fr; gap:18px; align-items:start; }
+  @media (max-width:640px) { .avatar-maker { grid-template-columns:1fr; } }
+  .avatar-stage { text-align:center; position:sticky; top:10px; }
+  .avatar-big { display:inline-block; line-height:0; border-radius:50%; box-shadow:0 4px 18px #20312d22; animation:zvbob 3s ease-in-out infinite; }
+  @keyframes zvbob { 50% { transform:translateY(-4px); } }
+  @media (prefers-reduced-motion: reduce) { .avatar-big { animation:none; } }
+  .avatar-stage3d { width:100%; max-width:300px; height:340px; margin:0 auto; border-radius:22px; overflow:hidden; background:radial-gradient(circle at 50% 35%, #fff4cf 0, #ffe08a 22%, #bcd8ff 55%, #8fbaf5 100%); cursor:grab; }
+  .avatar-stage3d:active { cursor:grabbing; }
+  .avatar-stage3d canvas { display:block; width:100%; height:100%; }
+  .avatar-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .avatar-tabs button { padding:8px 12px; font-size:15px; }
+  .avatar-options h3 { font-size:15px; margin:10px 0 6px; color:var(--deep); }
+  .avatar-row { display:flex; flex-wrap:wrap; gap:8px; }
+  .avatar-row button.choice { background:var(--soft); color:var(--ink); border:3px solid transparent; padding:4px 4px 6px; border-radius:14px; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:13px; font-weight:550; width:86px; }
+  .avatar-row button.choice svg, .avatar-row button.choice .zv-pic { border-radius:50%; }
+  .avatar-row button.swatch { width:40px; height:40px; padding:0; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px var(--line); }
+  .avatar-row button[aria-pressed="true"] { border-color:var(--green); box-shadow:0 0 0 2px var(--green); }
+  body[data-band="young"] .avatar-row button.swatch { width:48px; height:48px; }
+  body[data-band="young"] .avatar-row button.choice { width:96px; font-size:15px; }
 </style>
 </head>
 <body>
@@ -136,7 +159,7 @@
     <div class="brand">ZIVORA<span class="dot">.</span></div>
     <button id="learnerSignOut" class="light" type="button">Sign out</button>
   </header>
-  <h1 id="hello"></h1>
+  <div class="hello-row"><span id="helloAvatar"></span><h1 id="hello"></h1></div>
   <p id="welcome" style="margin:0 0 4px"></p>
   <p class="muted" style="margin-top:0" data-older-only>This is your own learning space. Only you, your grown-ups and your teacher can see it.</p>
   <nav class="menu" id="menu" aria-label="My learning space">
@@ -145,6 +168,7 @@
     <button type="button" data-go="checkins">✅ Check-ins</button>
     <button type="button" data-go="journal">📔 My journal</button>
     <button type="button" data-go="projects">🎨 My projects</button>
+    <button type="button" data-go="avatar">✨ My avatar</button>
   </nav>
   <section class="card" id="childNotice" hidden>
     <p id="childNoticeText" style="margin:0 0 12px"></p>
@@ -268,6 +292,7 @@
 
   </div>
   <div data-section="projects" id="projectsHost" hidden></div>
+  <div data-section="avatar" id="avatarHost" hidden></div>
 </main>
 
 <script src="/config.js"></script>
@@ -279,6 +304,8 @@
 <script src="projects-view.js"></script>
 <script src="notes-view.js"></script>
 <script src="resources-view.js"></script>
+<script src="avatar-core.js"></script>
+<script src="avatar-view.js"></script>
 <script src="learner.js"></script>
 </body>
 </html>

@@ -348,8 +348,8 @@ await sleep(1000);
 await d5.waitForFunction(() => document.body.dataset.band && document.querySelectorAll("#homeSubjects button").length > 0, { timeout: 15000 });
 const homeText = await d5.evaluate(() => document.querySelector('[data-section="home"]').innerText);
 check("The learner space opens on My home: menu, Today and her subjects, nothing else showing", await d5.evaluate(() =>
-  !document.querySelector('[data-section="home"]').hidden && ["learn", "checkins", "journal"].every(n => document.querySelector(`[data-section="${n}"]`).hidden)
-  && document.querySelectorAll("#menu [data-go]").length === 5 && document.querySelector('#menu [data-go="home"]').getAttribute("aria-current") === "page")
+  !document.querySelector('[data-section="home"]').hidden && ["learn", "checkins", "journal", "avatar"].every(n => document.querySelector(`[data-section="${n}"]`).hidden)
+  && document.querySelectorAll("#menu [data-go]").length === 6 && document.querySelector('#menu [data-go="home"]').getAttribute("aria-current") === "page")
   && homeText.includes("Today") && homeText.includes("Mathematics"));
 check("A 7-year-old gets the young look; the page never shows her age or birth date", (await d5.evaluate(() => document.body.dataset.band)) === "young" && !/2019|age 7|7 years/.test(homeText));
 check("My home shows no skills, levels or marks (the old skills card is gone)", !(await d5.$("#masteryList")) && !/level|score|mastered|secure|correct/i.test(homeText));
@@ -725,6 +725,35 @@ check("The subject button shows the learner where she'll carry on", true);
   check("She ticks the task: the database records when, and it leaves Today", (await pg("select (done_at is not null)::text from public.learner_notes where body='Count the coins in your money box'")) === "true");
   const { error: kNote } = await kid.from("learner_notes").insert({ student_id: await pg("select id from public.students where display_name='Anamta'"), body: "hi" });
   check("She can't write a note herself (it goes one way)", Boolean(kNote) && (await pg("select count(*) from public.learner_notes")) === "1");
+  // Character world phase 1 (041): she makes her own avatar in My avatar.
+  await d5.click('#menu [data-go="avatar"]');
+  await d5.waitForSelector("#avatarPreview canvas, #avatarPreview svg", { visible: true, timeout: 20000 });
+  check("My avatar opens with a default avatar to start from, and nothing saved yet", (await pg("select count(*) from public.learner_avatars")) === "0"
+    && await d5.evaluate(() => document.getElementById("avatarSave").disabled === false && document.querySelectorAll('[data-avatar-group="skin"] .swatch').length >= 8));
+  await d5.click('[data-avatar-tab="hair"]');
+  await d5.click('[data-avatar-choice="hair:curly"]');
+  await d5.click('[data-avatar-choice="hairColour:purple"]');
+  await d5.click('[data-avatar-tab="clothes"]');
+  await d5.click('[data-avatar-choice="top:kurta"]');
+  await d5.click('[data-avatar-tab="feelings"]');
+  await d5.click('[data-avatar-choice="expression:cheeky"]');
+  check("Each choice changes the picture straight away", (await d5.$eval("#avatarPreview", p => p.getAttribute("aria-label"))).includes("curly purple hair") && (await d5.$eval("#avatarPreview", p => p.getAttribute("aria-label"))).includes("kurta"));
+  await d5.click("#avatarSave");
+  await d5.waitForFunction(() => document.getElementById("avatarMsg").textContent.includes("Saved"), { timeout: 15000 });
+  check("She saves her avatar: the choices are kept, stamped as hers by the database", (await pg("select (look->>'hair') || '|' || (look->>'hairColour') || '|' || (look->>'top') || '|' || (look->>'expression') || '|' || (updated_by='" + kidId + "') from public.learner_avatars where student_id='" + anamta + "'")) === "curly|purple|kurta|cheeky|true");
+  await d5.waitForFunction(() => document.querySelector("#helloAvatar img, #helloAvatar svg"), { timeout: 15000 });
+  check("Her avatar shows beside Hello", true, await d5.evaluate(() => document.querySelector("#avatarPreview canvas") ? "drawn in 3D" : "2D fallback (no WebGL 2 here)"));
+  await d5.click('[data-avatar-tab="hats"]');
+  await d5.click('[data-avatar-choice="headwear:crown"]');
+  await d5.click("#avatarSave");
+  await d5.waitForFunction(() => document.getElementById("avatarMsg").textContent.includes("Saved") && document.getElementById("avatarSave").disabled, { timeout: 15000 });
+  check("She changes it whenever she likes (one avatar, updated)", (await pg("select count(*) || '|' || max(look->>'headwear') from public.learner_avatars")) === "1|crown");
+  const { error: kAv } = await kid.from("learner_avatars").insert({ student_id: hoorab, look: { v: 1 } });
+  const { error: kBad } = await kid.from("learner_avatars").update({ look: { hair: "<b>x</b>" } }).eq("student_id", anamta);
+  await userA.from("learner_avatars").update({ look: { v: 1 } }).eq("student_id", anamta);
+  const { data: avB } = await userB.from("learner_avatars").select("student_id");
+  check("She can't make one for her brother or save text that isn't a choice; her parent can't change it; another family sees none",
+    Boolean(kAv) && Boolean(kBad) && (avB || []).length === 0 && (await pg("select look->>'headwear' from public.learner_avatars where student_id='" + anamta + "'")) === "crown");
   await d5.click('#menu [data-go="learn"]');
 }
 await d5.click('#tutorSubjects button[data-subject="maths"]');
@@ -1010,6 +1039,12 @@ await d2.reload();
 await d2.waitForSelector("#myChildren [data-child-tab]", { timeout: 20000 });
 const childTabs = await d2.$$eval("#myChildren [data-child-tab]", bs => bs.map(b => b.dataset.childTab).sort().join(","));
 check("My children is the first card on the parent's home screen, with a tab for each of the family's children only", childTabs === "Anamta,Hoorab,Mayeda", childTabs);
+await d2.waitForSelector('#myChildren [data-child-tab="Anamta"] [data-zv-avatar] img, #myChildren [data-child-tab="Anamta"] [data-zv-avatar] svg', { timeout: 20000 });
+check("The parent sees Anamta's avatar on her tab, and none for children who haven't made one", await d2.evaluate(() => document.querySelector('#myChildren [data-child-tab="Anamta"]').innerText.trim() === "Anamta"
+  && !document.querySelector('#myChildren [data-child-tab="Hoorab"] [data-zv-avatar]')));
+await d6.click('[data-menu="students"]');
+await d6.waitForFunction(() => document.querySelector('#myStudents [data-student-tab="Anamta"] [data-zv-avatar] :is(img, svg)') && document.querySelector('#myStudents [data-student-profile="Anamta"] [data-zv-avatar] :is(img, svg)'), { timeout: 20000 });
+check("Her teacher sees her avatar on My students and on her profile", true);
 await d2.evaluate(() => document.querySelector('#myChildren [data-child-tab="Anamta"]').click());
 await d2.waitForFunction(() => document.querySelector('#myChildren [data-child-subjects="Anamta"]'), { timeout: 15000 });
 const childText = await d2.$eval("#myChildren", d => d.innerText);
