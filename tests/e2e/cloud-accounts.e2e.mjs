@@ -1693,6 +1693,18 @@ const tokPB = (await pB.auth.getSession()).data.session.access_token;
 const asB = await fetch(APP + "/api/teacher-assistant", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokPB }, body: JSON.stringify({ student_id: anamta, question: "Tell me about her" }) });
 const { data: aAsk, error: aAskErr } = await pB.from("teacher_assistant_requests").select("id");
 check("Another family cannot ask about Anamta or read the assistant's answers", asB.status === 403 && !aAskErr && (aAsk || []).length === 0, String(asB.status));
+
+// --- My development (036): activity from existing records, and the teacher's own goal.
+await dTM.click('[data-menu="development"]');
+await dTM.waitForSelector('#developmentCard [data-development-activity]', { visible: true, timeout: 15000 });
+const devText = await dTM.$eval("#developmentCard", d => d.innerText);
+check("My development counts the teacher's own work, with no ranking", devText.includes("1 resources shared") && devText.includes("1 parent meetings held") && devText.includes("never ranks teachers"), devText.slice(0, 300));
+await dTM.evaluate(() => { const f = document.querySelector("#developmentCard [data-new-development]"); f.closest("details").open = true;
+  f.querySelector('input[aria-label="Title"]').value = "Use more visual models for fractions"; f.querySelector("button[type=submit]").click(); });
+await dTM.waitForSelector('#developmentCard [data-development="goal"]', { timeout: 15000 });
+check("The teacher adds a development goal, stamped as theirs", (await pg("select kind || '|' || (author_id=teacher_profile_id)::text || '|' || status from public.teacher_development where title='Use more visual models for fractions'")) === "goal|true|open");
+const { data: bDev } = await pB.from("teacher_development").select("id");
+check("A parent reads no teacher's development entries", (bDev || []).length === 0);
 await dTM.browserContext().close();
 await dPM.reload();
 await dPM.waitForSelector("#myChildren [data-child-tab]", { timeout: 20000 });
