@@ -162,21 +162,27 @@
   let queued = false;
   function watch() {
     if (!core() || typeof MutationObserver === "undefined") return;
+    let tapped = false;
     const tick = () => {
       queued = false;
+      const fresh = tapped; tapped = false;
       if (!document.querySelector(TARGETS)) return;
       decorate();
       // Fresh looks when names appear that we haven't seen, or after a minute.
       const names = [...document.querySelectorAll(TARGETS)].map(n => n.dataset.childTab || n.dataset.studentTab || n.dataset.studentProfile);
-      const stale = !byName || names.some(x => !byName.has(x)) || Date.now() - lastLoad > 60000;
-      if (stale && Date.now() - lastTry > (byName ? 3000 : 15000)) refresh();
+      // After a tap (opening a section or a child's tab), read the looks again
+      // so a child's new avatar shows without reloading the page.
+      const stale = !byName || fresh || names.some(x => !byName.has(x)) || Date.now() - lastLoad > 60000;
+      if (!stale) return;
+      if (Date.now() - lastTry > (byName ? 3000 : 15000)) refresh();
+      else if (fresh) { tapped = true; setTimeout(soon, 3000); }   // read again once the last read is 3 seconds old
     };
     const soon = () => { if (!queued) { queued = true; setTimeout(tick, 150); } };
     new MutationObserver(soon).observe(document.documentElement, { childList: true, subtree: true });
     // Opening a section often only unhides it, which changes no elements, so
     // also look again after a tap, when the page comes back into view, and
     // every minute while it stays open.
-    document.addEventListener("click", soon, true);
+    document.addEventListener("click", () => { tapped = true; soon(); }, true);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) soon(); });
     setInterval(soon, 60000);
     tick();
