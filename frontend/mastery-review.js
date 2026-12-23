@@ -147,7 +147,7 @@
     return el("div", "sub", text, { "data-decision": d.kind, style: "font-weight:600;margin-top:4px" });
   }
   function decideBlock(learner, s, history) {
-    const d = el("details", null, null, { "data-decide": s.skill_key });
+    const d = el("details", null, null, { "data-decide": s.subject + "|" + s.skill_key });
     d.append(el("summary", null, "Decide"));
     const evidenceLevel = s.ai_status || s.status;
     const msg = el("p", "sub", null, { role: "status", style: "min-height:1.2em;margin:4px 0;color:#a33" });
