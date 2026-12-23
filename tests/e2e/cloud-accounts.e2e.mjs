@@ -1242,20 +1242,21 @@ check("A parent adds a second guardian, who joins the family as a guardian, and 
   /\/verify\?/.test(gLink) && (await pg("select fm.member_role || '|' || fm.relationship || '|' || p.role from public.family_members fm join public.profiles p on p.id=fm.profile_id join auth.users u on u.id=fm.profile_id where u.email='parent.a2@example.com' and fm.family_id='" + famA + "'")) === "guardian|mother|parent");
 let rG = await fetch(APP + "/api/family/guardians", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokB }, body: JSON.stringify({ family_id: famA, name: "Intruder", email: "intruder@example.com" }) });
 check("Another family cannot add a guardian to this family (403)", rG.status === 403 && (await pg("select count(*) from auth.users where email='intruder@example.com'")) === "0", String(rG.status));
-const kidTokG = (await kid.auth.getSession()).data.session.access_token;
-rG = await fetch(APP + "/api/family/guardians", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + kidTokG }, body: JSON.stringify({ family_id: famA, name: "Kid pick", email: "kidpick@example.com" }) });
-check("A child cannot add a guardian (403)", rG.status === 403, String(rG.status));
+const tMsgTok = (await tMsg.auth.getSession()).data.session.access_token;
+rG = await fetch(APP + "/api/family/guardians", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tMsgTok }, body: JSON.stringify({ family_id: famA, name: "Teacher pick", email: "teacherpick@example.com" }) });
+check("The child's teacher, who is not a guardian, cannot add one (403)", rG.status === 403 && (await pg("select count(*) from auth.users where email='teacherpick@example.com'")) === "0", String(rG.status));
 const dG = await openLink(gLink);
 await dG.waitForSelector("#zivoraNewPassword", { timeout: 20000 });
 await dG.type("#zivoraNewPassword", "Guardian-A2-pass");
 await dG.type("#zivoraNewPassword2", "Guardian-A2-pass");
 await dG.click("#zivoraSetPassword");
-await dG.waitForFunction(() => document.body.innerText.includes("privacy") || document.querySelector("#studentCards"), { timeout: 20000 });
+await dG.waitForSelector("#zivoraAgree", { timeout: 20000 });
+check("The new guardian is asked to agree to the privacy notice before the dashboard", true);
 const g2 = createClient(URL_SB, ANON, { auth: { persistSession: false } });
 const g2In = await g2.auth.signInWithPassword({ email: "parent.a2@example.com", password: "Guardian-A2-pass" });
 const { data: g2Kids } = await g2.from("students").select("display_name");
 check("The second guardian chooses their own password and sees the same children, and no other family's",
-  !g2In.error && (g2Kids || []).map(k => k.display_name).sort().join() === (await pg("select string_agg(display_name, ',' order by display_name) from public.students where family_id='" + famA + "'")), JSON.stringify(g2Kids));
+  !g2In.error && (g2Kids || []).length > 0 && (g2Kids || []).map(k => k.display_name).sort().join() === (await pg("select string_agg(display_name, ',' order by display_name) from public.students where family_id='" + famA + "'")), JSON.stringify(g2Kids));
 await dG.browserContext().close();
 const pwdText = await dPM.$eval("#familySettings", d => d.innerText);
 check("Family settings show the guardians, the privacy agreement and how to ask for a copy or deletion",
