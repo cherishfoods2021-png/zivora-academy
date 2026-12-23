@@ -10,7 +10,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import { ageFrom, localDay, offered } from "./assessment-core.js";
 import { TUTOR_SUBJECTS, TUTOR_LIMITS } from "./tutor-core.js";
-import { ageBand, holidayOn, todayList, unitsBySubject } from "./learner-home-core.js";
+import { ageBand, holidayOn, todayList, unitsBySubject, effortCounts, achievements } from "./learner-home-core.js";
 
 export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/Karachi", now = () => new Date() }) {
   const router = express.Router();
@@ -67,6 +67,25 @@ export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/K
     } catch (e) {
       console.error("Loading the learner home failed:", e?.message || e);
       res.status(500).json({ error: "Your plan for today couldn't load. Please try again." });
+    }
+  });
+
+  // Effort achievements (learner portal part two): counts of what the child
+  // did and the badges they earned. No marks, results, help levels or mastery.
+  router.get("/achievements", requireUser, ready, limit, learner, async (req, res) => {
+    try {
+      const id = req.student.id;
+      const [sessions, checkins, reflections] = await Promise.all([
+        adminClient.from("tutor_sessions").select("subject,status,learner_messages,started_at").eq("student_id", id).limit(2000),
+        adminClient.from("ai_assessments").select("started_at,finished_at").eq("student_id", id).not("finished_at", "is", null).limit(2000),
+        adminClient.from("learner_reflections").select("reflected_on,created_at").eq("student_id", id).limit(5000)
+      ]);
+      if (sessions.error || checkins.error || reflections.error) throw sessions.error || checkins.error || reflections.error;
+      const dayOf = t => localDay(t, timeZone);
+      res.json(achievements(effortCounts({ sessions: sessions.data, checkins: checkins.data, reflections: reflections.data, dayOf })));
+    } catch (e) {
+      console.error("Loading achievements failed:", e?.message || e);
+      res.status(500).json({ error: "Your achievements couldn't load. Please try again." });
     }
   });
 

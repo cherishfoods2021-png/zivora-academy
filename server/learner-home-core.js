@@ -69,3 +69,45 @@ export function todayList({ day, open = null, requests = [], slots = [], holiday
   }
   return { day, holiday: holiday ? clip(holiday.name, 60) : null, tutorLeft: Math.max(0, Number(left) || 0), items };
 }
+
+// Effort achievements (learner portal part two). Counted only from what the
+// child did (chats finished, subjects explored, check-ins finished,
+// reflections written, days of learning), never from marks, results, help
+// levels or mastery, and never compared with anyone. Each badge is earned
+// once and stays earned.
+export const BADGES = [
+  { key: "first-chat", icon: "💬", title: "First chat with Zivora", need: c => c.chats >= 1 },
+  { key: "five-chats", icon: "🌱", title: "5 learning chats", need: c => c.chats >= 5 },
+  { key: "twenty-chats", icon: "🌳", title: "20 learning chats", need: c => c.chats >= 20 },
+  { key: "explorer", icon: "🧭", title: "Explored 3 subjects", need: c => c.subjects >= 3 },
+  { key: "all-rounder", icon: "🌈", title: "Explored 7 subjects", need: c => c.subjects >= 7 },
+  { key: "brave", icon: "🦁", title: "First check-in finished", need: c => c.checkins >= 1 },
+  { key: "thinker", icon: "📔", title: "5 journal entries", need: c => c.reflections >= 5 },
+  { key: "deep-thinker", icon: "🔭", title: "20 journal entries", need: c => c.reflections >= 20 },
+  { key: "ten-days", icon: "📅", title: "Learned on 10 different days", need: c => c.days >= 10 }
+];
+
+export function effortCounts({ sessions = [], checkins = [], reflections = [], dayOf = t => String(t).slice(0, 10) }) {
+  const chats = (sessions || []).filter(s => s.status === "finished" && (Number(s.learner_messages) || 0) > 0);
+  const done = (checkins || []).filter(a => a.finished_at);
+  const days = new Set([
+    ...chats.map(s => dayOf(s.started_at)),
+    ...done.map(a => dayOf(a.started_at)),
+    ...(reflections || []).map(r => r.reflected_on || dayOf(r.created_at))
+  ].filter(Boolean));
+  return {
+    chats: chats.length,
+    subjects: new Set(chats.map(s => s.subject)).size,
+    checkins: done.length,
+    reflections: (reflections || []).length,
+    days: days.size
+  };
+}
+
+export function achievements(counts) {
+  return {
+    counts,
+    earned: BADGES.filter(b => b.need(counts)).map(({ key, icon, title }) => ({ key, icon, title })),
+    next: BADGES.filter(b => !b.need(counts)).slice(0, 2).map(({ key, icon, title }) => ({ key, icon, title }))
+  };
+}

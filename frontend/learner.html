@@ -65,6 +65,8 @@
   .today button, .today p.line { text-align:left; width:100%; background:var(--sun); color:var(--ink); font-weight:550; margin:0; }
   .today p.line { padding:12px 18px; border-radius:11px; }
   .note { margin:8px 0 0; }
+  .badges { display:flex; flex-wrap:wrap; gap:8px; }
+  .badge { background:var(--sun); border-radius:14px; padding:10px 14px; font-weight:600; }
   /* The same space at every age; younger children get bigger, simpler screens. */
   body[data-band="young"] { font-size:20px; }
   body[data-band="young"] h1 { font-size:34px; }
@@ -146,6 +148,12 @@
       <h2>My subjects</h2>
       <div class="subjects" id="homeSubjects"></div>
     </section>
+    <section class="card" id="achievementsCard">
+      <h2>My achievements</h2>
+      <p class="muted" style="margin-top:0" data-older-only>For trying, exploring and thinking about your learning. Every badge stays yours.</p>
+      <div class="badges" id="badgeList"></div>
+      <p class="muted note" id="badgeNext"></p>
+    </section>
   </div>
   <div data-section="learn" hidden>
   <section class="card voicebar" id="voiceBar" aria-label="Talking with Zivora">
@@ -185,12 +193,16 @@
   <div data-section="journal" hidden>
 
   <section class="card">
-    <h2>Today's reflection</h2>
+    <h2>My learning journal</h2>
     <form id="reflectionForm">
       <label for="refLearned">What did I learn today?</label>
       <textarea id="refLearned" maxlength="2000" required></textarea>
       <label for="refChallenge">What was tricky?</label>
       <textarea id="refChallenge" maxlength="2000"></textarea>
+      <label for="refProud">What am I proud of?</label>
+      <textarea id="refProud" maxlength="2000"></textarea>
+      <label for="refExplore">What do I want to explore next?</label>
+      <textarea id="refExplore" maxlength="2000"></textarea>
       <label id="feelingLabel">How did I feel?</label>
       <div class="feelings" id="feelings" role="group" aria-labelledby="feelingLabel"></div>
       <button id="saveReflection" type="submit">Save my reflection</button>
