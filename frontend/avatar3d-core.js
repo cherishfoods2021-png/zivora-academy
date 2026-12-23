@@ -15,6 +15,8 @@ function seeded(n) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
+const RAINBOW = ["#E4573D", "#F29A38", "#F4CB45", "#3FA36B", "#3A78D8", "#8A5BD0"];
+
 export function colourOf(core, key, id) {
   const g = core.GROUPS.find(x => x.key === key);
   const o = g && g.options.find(x => x[0] === id);
@@ -33,7 +35,8 @@ export function buildAvatar(T, core, look) {
   const flat = (c, o = {}) => { const m = new T.MeshBasicMaterial({ color: c, ...o }); mats.push(m); return m; };
   const mesh = (g, m, x = 0, y = 0, z = 0) => { const n = new T.Mesh(g, m); n.position.set(x, y, z); return n; };
 
-  const skinC = col("skin", L.skin), hairC = col("hairColour", L.hairColour), topC = col("topColour", L.topColour), hatC = col("hatColour", L.hatColour);
+  const rainbow = L.top === "rainbow";
+  const skinC = col("skin", L.skin), hairC = col("hairColour", L.hairColour), topC = rainbow ? new T.Color("#3A78D8") : col("topColour", L.topColour), hatC = col("hatColour", L.hatColour);
   const skin = mat(skinC), skinDark = mat(shade(skinC, SKIN_SHADE)), top = mat(topC), topDark = mat(shade(topC, 0.75));
   const hair = mat(hairC), hat = mat(hatC), hatDark = mat(shade(hatC, 0.75)), gold = mat(new T.Color("#F4CB45"));
   const ink = flat(new T.Color("#2B1F1A")), white = flat(new T.Color("#FFFFFF"));
@@ -76,6 +79,15 @@ export function buildAvatar(T, core, look) {
     }
     case "dress": {
       for (const s of [-1, 1]) { const c = mesh(new T.SphereGeometry(0.16, 14, 8), mat(new T.Color("#F4F1EA")), 0.13 * s, 2.05, 0.42); c.scale.set(1.2, 0.45, 0.6); root.add(c); }
+      break;
+    }
+    case "rainbow": {
+      // A reward: six stripes round the jumper.
+      [...RAINBOW].reverse().forEach((hex, i) => {
+        const y0 = 0.9 + i * (1.1 / 6), r0 = 0.7 - (0.12 * i) / 6, r1 = 0.7 - (0.12 * (i + 1)) / 6;
+        root.add(mesh(new T.CylinderGeometry(r1 + 0.012, r0 + 0.012, 1.1 / 6, 28), mat(new T.Color(hex)), 0, y0 + 1.1 / 12, 0));
+      });
+      const neck = mesh(new T.TorusGeometry(0.24, 0.045, 8, 24), mat(new T.Color("#F4F1EA")), 0, 2.08, 0.02); neck.rotation.x = Math.PI / 2; root.add(neck);
       break;
     }
     default: {
@@ -249,6 +261,34 @@ export function buildAvatar(T, core, look) {
       head.add(bow);
       break;
     }
+    case "leafcrown": {
+      const leaf = mat(new T.Color("#3FA36B"));
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2, l = mesh(new T.SphereGeometry(0.2, 10, 8), leaf, Math.cos(a) * 0.9, 0.6, Math.sin(a) * 0.9 - 0.04);
+        l.scale.set(0.7, 1.5, 0.3); l.rotation.y = -a + Math.PI / 2; l.rotation.z = 0.35; head.add(l);
+      }
+      head.add(mesh(new T.SphereGeometry(0.1, 10, 8), gold, 0, 0.66, 0.84));
+      break;
+    }
+    case "explorerhat": {
+      const khaki = mat(new T.Color("#CDAA6E"));
+      head.add(mesh(new T.CylinderGeometry(1.55, 1.55, 0.06, 36), mat(new T.Color("#B8935A")), 0, 0.62, -0.02));
+      head.add(mesh(new T.SphereGeometry(0.98, 32, 14, 0, Math.PI * 2, 0, 1.35), khaki, 0, 0.42, -0.02));
+      const band = mesh(new T.CylinderGeometry(0.97, 0.99, 0.16, 32, 1, true), hat, 0, 0.72, -0.02); head.add(band);
+      break;
+    }
+    case "lionhood": {
+      // A cosy hood with a mane round the face and two round ears.
+      const mane = mat(new T.Color("#D9822B")), fur = mat(new T.Color("#F2B35C"));
+      const open = 0.9; head.add(mesh(new T.SphereGeometry(1.08, 32, 20, Math.PI / 2 + open, Math.PI * 2 - open * 2, 0, Math.PI * 0.62), mat(new T.Color("#F2B35C"), { side: T.DoubleSide }), 0, 0.05, -0.1));
+      head.add(mesh(new T.SphereGeometry(1.09, 32, 12, 0, Math.PI * 2, 0, 0.75), fur, 0, 0.05, -0.1));
+      for (let i = 0; i < 18; i++) {
+        const a = (i / 18) * Math.PI * 2;
+        head.add(mesh(new T.SphereGeometry(0.27, 12, 10), mane, Math.cos(a) * 1.02, Math.sin(a) * 1.02 + 0.05, 0.25));
+      }
+      for (const s of [-1, 1]) { head.add(mesh(new T.SphereGeometry(0.24, 12, 10), fur, 0.62 * s, 1.0, 0)); head.add(mesh(new T.SphereGeometry(0.13, 10, 8), mane, 0.62 * s, 1.0, 0.14)); }
+      break;
+    }
     case "crown": {
       head.add(mesh(new T.CylinderGeometry(0.55, 0.55, 0.32, 24, 1, true), mat(new T.Color("#F4CB45"), { side: T.DoubleSide }), 0, 1.0, -0.05));
       for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; head.add(mesh(new T.ConeGeometry(0.1, 0.25, 8), gold, Math.cos(a) * 0.55, 1.28, Math.sin(a) * 0.55 - 0.05)); }
@@ -256,8 +296,15 @@ export function buildAvatar(T, core, look) {
       break;
     }
   }
-  // Glasses
-  if (L.glasses !== "none") {
+  // Glasses (the inventor goggles are a reward)
+  if (L.glasses === "goggles") {
+    const rim = mat(new T.Color("#B07A3C")), lens = mat(new T.Color("#9ED8E8"), { transparent: true, opacity: 0.85 });
+    for (const s of [-1, 1]) {
+      const r = mesh(new T.CylinderGeometry(0.24, 0.24, 0.16, 20), rim, 0.34 * s, 0.07, 0.92); r.rotation.x = Math.PI / 2; head.add(r);
+      head.add(mesh(new T.CircleGeometry(0.18, 20), lens, 0.34 * s, 0.07, 1.005));
+    }
+    const strap = mesh(new T.TorusGeometry(1.0, 0.06, 8, 36), mat(new T.Color("#5A4636")), 0, 0.07, -0.02); strap.rotation.x = Math.PI / 2; head.add(strap);
+  } else if (L.glasses !== "none") {
     const frame = flat(new T.Color(L.glasses === "star" ? "#E46AA4" : "#1F2A44"));
     for (const s of [-1, 1]) {
       let g;
@@ -301,6 +348,31 @@ export function buildAvatar(T, core, look) {
     case "earrings": {
       if (hijab) break;
       for (const s of [-1, 1]) head.add(mesh(new T.SphereGeometry(0.06, 8, 6), gold, 0.98 * s, -0.27, 0.02));
+      break;
+    }
+    // Rewards
+    case "backpack": {
+      const pack = mesh(new T.BoxGeometry(0.9, 0.95, 0.42), hat, 0, 1.5, -0.72); root.add(pack);
+      root.add(mesh(new T.BoxGeometry(0.75, 0.4, 0.14), hatDark, 0, 1.3, -0.98));
+      root.add(mesh(new T.SphereGeometry(0.06, 8, 6), gold, 0, 1.38, -1.06));
+      for (const s of [-1, 1]) { const st = mesh(new T.BoxGeometry(0.12, 0.85, 0.06), hatDark, 0.3 * s, 1.6, 0.6); st.rotation.x = -0.1; root.add(st); }
+      break;
+    }
+    case "cape": {
+      const cape = mesh(new T.CylinderGeometry(0.62, 1.05, 1.75, 30, 1, true, Math.PI / 2 + 0.55, Math.PI * 2 - 1.1), mat(shade(hatC, 0.9), { side: T.DoubleSide }), 0, 1.2, -0.05);
+      root.add(cape);
+      const clasp = mesh(starRing(T, 0.14, 0), gold, 0, 2.02, 0.6); root.add(clasp);
+      break;
+    }
+    case "wings": {
+      const wing = mat(new T.Color("#E9D8FF"), { transparent: true, opacity: 0.9 });
+      for (const s of [-1, 1]) {
+        const w = new T.Group(); w.position.set(0.32 * s, 1.75, -0.6); w.rotation.set(0, 0.5 * s, -0.5 * s);
+        const up = mesh(new T.SphereGeometry(0.5, 18, 12), wing, 0.45 * s, 0.28, 0); up.scale.set(1, 1.3, 0.12); w.add(up);
+        const low = mesh(new T.SphereGeometry(0.34, 16, 10), wing, 0.32 * s, -0.42, 0); low.scale.set(1, 1.2, 0.12); w.add(low);
+        for (const [x, y] of [[0.5, 0.5], [0.3, -0.4], [0.65, 0.05]]) w.add(mesh(new T.SphereGeometry(0.045, 8, 6), gold, x * s, y, 0.06));
+        root.add(w);
+      }
       break;
     }
   }

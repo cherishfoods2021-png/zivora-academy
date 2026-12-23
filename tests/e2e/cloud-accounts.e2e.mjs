@@ -759,6 +759,19 @@ check("The subject button shows the learner where she'll carry on", true);
   const buddyText = await d5.$eval("#buddyCard", c => c.innerText);
   check("My home shows her buddy with a friendly line, nothing about marks", buddyText.includes("Piko the Panda") && /“.+”/.test(buddyText) && !/level|score|mark|secure|correct/i.test(buddyText), buddyText);
   await d5.click('#menu [data-go="avatar"]');
+  // Character world rewards: her effort badges unlock new things for her avatar.
+  await d5.click('[data-avatar-tab="rewards"]');
+  await d5.waitForSelector('#rewardList [data-reward-wear="extra:backpack"]', { visible: true, timeout: 15000 });
+  check("Her first chat's badge unlocks the Explorer backpack; rewards not yet earned stay locked, with how to earn them (no marks)",
+    await d5.evaluate(() => document.querySelector('[data-reward="leafcrown"] [data-reward-locked]')?.textContent.includes("Finish 5 learning chats")
+      && document.querySelectorAll("#rewardList .reward").length === 9 && !/level|score|mark|secure|correct/i.test(document.getElementById("rewardList").innerText)));
+  await d5.click('#rewardList [data-reward-wear="extra:backpack"]');
+  await d5.click("#avatarSave");
+  await d5.waitForFunction(() => document.getElementById("avatarMsg").textContent.includes("Saved") && document.getElementById("avatarSave").disabled, { timeout: 15000 });
+  await d5.click('[data-avatar-tab="hats"]');
+  check("She wears her backpack (saved with her avatar), and a reward she hasn't earned can't be picked",
+    (await pg("select look->>'extra' from public.learner_avatars where student_id='" + anamta + "'")) === "backpack"
+    && await d5.$eval('[data-avatar-choice="headwear:leafcrown"]', b => b.disabled && b.getAttribute("aria-label").includes("locked")));
   const { error: kAv } = await kid.from("learner_avatars").insert({ student_id: hoorab, look: { v: 1 } });
   const { error: kBad } = await kid.from("learner_avatars").update({ look: { hair: "<b>x</b>" } }).eq("student_id", anamta);
   await userA.from("learner_avatars").update({ look: { v: 1 } }).eq("student_id", anamta);

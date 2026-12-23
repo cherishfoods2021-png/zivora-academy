@@ -82,3 +82,14 @@ test("the four companions build, blink and stay light; none means no companion",
   assert.equal(buildCompanion(T, "none"), null);
   assert.equal(buildCompanion(T, "<script>"), null);
 });
+
+test("every reward builds in 3D, and stays light", () => {
+  for (const r of core.REWARDS) {
+    const look = { ...core.DEFAULT, [r.key]: r.id };
+    const a = buildAvatar(T, core, look), b = buildAvatar(T, core, core.DEFAULT);
+    assert.ok(finite(a.root), r.id);
+    assert.ok(triangles(a.root) < 40000, r.id + ": " + triangles(a.root));
+    if (r.key !== "bg") assert.notEqual(triangles(a.root), triangles(b.root), r.id + " adds something");
+    a.dispose(); b.dispose();
+  }
+});

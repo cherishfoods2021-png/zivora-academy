@@ -14,9 +14,10 @@ copies of any other platform's characters, avatars or islands.
 1. **Avatar creator (built, in 3D):** every child makes their own avatar in their learning space and changes it whenever they like. It shows beside "Hello" in their space, on their tab in My children for their parents, and on My students for their teacher.
 2. **Companions (built):** Zippy the Fox (loves exploring), Ollie the Owl (loves knowing things), Piko the Panda (cheers you on) and Lumi the Dragon (loves imagining). Stars, gems and trophies for effort and learning milestones come later.
 3. **Zivora Island (built, in 3D):** one island with six learning zones that open learning in that subject (moved ahead of the room at the owner's ask, "Start the island", 24 Dec 2026).
-4. The child's own room to decorate, with their achievements and projects.
-5. Small learning games and quests in each zone, tied to real learning objectives.
-6. Richer exploration of the island, later.
+4. **Rewards (built):** each of the nine effort badges on My home unlocks something new for the avatar (owner's ask, "Start the rewards", 24 Dec 2026).
+5. The child's own room to decorate, with their achievements and projects.
+6. Small learning games and quests in each zone, tied to real learning objectives.
+7. Richer exploration of the island, later.
 
 Each phase is a separate piece of work and goes live only with the owner's yes.
 
@@ -46,4 +47,24 @@ Each phase is a separate piece of work and goes live only with the owner's yes.
 - Not a game: no scores, timers, rankings or rewards, and nothing is saved, so no database change.
 - Light for Chromebooks and tablets: three.js loads only when the island is first opened; about 25,000 triangles with the avatar and buddy; drawn no sharper than 1.5x; about 15 drawings a second when nothing moves; nothing drawn off screen or in a hidden tab; and no movement at all for children whose device asks for less motion (the child is simply placed at the zone). Devices without WebGL 2 get the six zones as a list with the same cards.
 - Code: `frontend/island-core.js` (zones, island model, routes along the paths, and the live `IslandWorld` class made per three.js copy so Node can run it), `frontend/island.js` (loads three.js), `frontend/island-view.js` (the section, labels, card and list), tests in `frontend/island-core.test.js` and the browser test.
+
+## Phase 4 in detail: rewards
+- Each effort badge (`BADGES` in `server/learner-home-core.js`, counted only from chats finished, subjects explored, check-ins finished, journal entries and days of learning) unlocks one new thing for the avatar:
+
+| Badge | Reward |
+|---|---|
+| First chat with Zivora | Explorer backpack |
+| 5 learning chats | Leaf crown |
+| 20 learning chats | Star cape |
+| Explored 3 subjects | Explorer hat |
+| Explored 7 subjects | Rainbow jumper |
+| First check-in finished | Lion hood |
+| 5 journal entries | Inventor goggles |
+| 20 journal entries | Starry space background |
+| Learned on 10 different days | Sparkle wings |
+
+- In My avatar the rewards show in their usual tabs with a 🔒 and how to earn them, and all together in a 🎁 Rewards tab ("Wear it"). A note says when something new has been unlocked, and My home has a "See what my badges unlocked" button by the badges.
+- Never for marks, results, levels or speed; never ranked or compared; once earned, kept. The choices everyone has from the start (skin tones, hair, hijab, topi, glasses, hearing aid) are never rewards, and "Surprise me" never hands out a locked one.
+- No database change: rewards are worked out from the badges, and the choice is kept in the avatar's look like any other. The lock is on the page; the database accepts any of Zivora's choices, so a child who got round the page could wear a reward early. Nothing is compared, so that harms no one; a database check can be added later if wanted.
+- Code: `REWARDS`, `locked()` and `unlockedOnly()` in `frontend/avatar-core.js` (and the 2D drawings), the 3D shapes in `frontend/avatar3d-core.js`, the Rewards tab in `frontend/avatar-view.js`. Tests in `frontend/avatar-core.test.js`, `frontend/avatar3d-core.test.js` and the browser test.
 
