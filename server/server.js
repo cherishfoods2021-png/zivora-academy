@@ -23,6 +23,7 @@ import { familyRoutes } from "./family.js";
 import { resourceRoutes } from "./resources.js";
 import { learnerHomeRoutes } from "./learner-home.js";
 import { projectPhotoRoutes } from "./project-photos.js";
+import { parentAssistantRoutes } from "./parent-assistant.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -156,6 +157,7 @@ export function createApp(env = process.env, deps = {}) {
   app.use("/api/mastery", masteryRoutes({ requireUser, adminClient }));
   app.use("/api/resources", resourceRoutes({ requireUser, adminClient }));
   app.use("/api/projects", projectPhotoRoutes({ requireUser, adminClient }));
+  app.use("/api/parent-assistant", parentAssistantRoutes({ requireUser, adminClient, ai: assessor, enabled: env.ZIVORA_PARENT_ASSISTANT === "on", timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", now: deps.now }));
   app.use("/api/learner", learnerHomeRoutes({ requireUser, adminClient, timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", now: deps.now }));
   app.use("/api/plans", planRoutes({ requireUser, adminClient, ai: assessor, timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi", now: deps.now }));
 

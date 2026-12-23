@@ -81,6 +81,13 @@
       el("p", { class: "sub", text: "Levels come from approved check-ins, tutor sessions and observations: just started, practising, nearly secure, mastered (right on their own over several days, and remembered later). No percentages, and no comparison with other children." }),
       go("See skills and evidence", "assessments")]));
 
+    // Ask Zivora (037): shown only when the academy has switched it on.
+    if (window.ZivoraParentAssistant && sbRef) {
+      const ah = el("div", { "data-assistant-host": child.display_name });
+      parts.push(ah);
+      window.ZivoraParentAssistant.mount(ah, sbRef, child).catch(() => {});
+    }
+
     const look = c.attention(d.skills, today());
     const wins = c.achievements(d.skills, daysAgo(14));
     parts.push(section("Worth a look", look.length ? look.map(a => line(`${a.subject}: ${a.skill}. ${a.why}.`, { "data-child-attention": "" })) : [empty("Nothing needs attention right now.")]));
