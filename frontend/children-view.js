@@ -116,6 +116,7 @@
       const box = el("div", { "data-child-project": "", style: "padding:6px 0;border-bottom:1px solid #eee" }, [el("div", {}, kids)]);
       if (p.body) box.append(el("p", { style: "margin:4px 0;white-space:pre-wrap", text: p.body.length > 400 ? p.body.slice(0, 400) + "…" : p.body }));
       if (p.link && /^https:\/\/[^\s<>"]+$/.test(p.link)) box.append(el("a", { href: p.link, target: "_blank", rel: "noopener noreferrer", text: "Open the link" }));
+      if (window.ZivoraProjects && sbRef) window.ZivoraProjects.photoStrip(sbRef, p.id).then(st => { if (st) box.append(st); }).catch(() => {});
       for (const c of d.projectComments.filter(c => c.project_id === p.id)) box.append(el("p", { class: "sub", style: "margin:4px 0", text: `💬 ${c.author_name || "Teacher"}: ${c.body}` }));
       return box;
     });
