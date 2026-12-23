@@ -25,7 +25,7 @@ test("context comes from records: first name, age, notes, latest next step", () 
   const ctx = tutorContext({
     student: { display_name: "Mayeda Khan", learning_notes: "Loves baking" }, age: 12, subject: "Mathematics",
     assessments: [{ assessed_on: "2026-12-20", assessment_type: "Baseline", teacher_notes: "Division shaky", extra: { resume_plan: "126 ÷ 6" } }],
-    mastery: [{ skill: "Fractions", status: "Practising", observed_on: "2026-12-19" }],
+    mastery: [{ skill: "Fractions", status: "Developing", observed_on: "2026-12-19" }],
     sessions: [{ started_at: "2026-12-20T10:00:00Z", goal: "Division", summary: { worked_on: "Short division" }, continuation_point: "Recheck 84 ÷ 4" }]
   });
   assert.equal(ctx.learner.first_name, "Mayeda");
@@ -33,7 +33,7 @@ test("context comes from records: first name, age, notes, latest next step", () 
   assert.equal(ctx.parent_and_teacher_notes, "Loves baking");
   assert.equal(ctx.continuation_point, "Recheck 84 ÷ 4");
   assert.equal(ctx.latest_assessments[0].carry_on_from, "126 ÷ 6");
-  assert.equal(ctx.skills[0].status, "Practising");
+  assert.equal(ctx.skills[0].status, "Developing");
   const text = tutorInstructions(ctx);
   assert.match(text, /one question at a time/i);
   assert.match(text, /NOT independent/);

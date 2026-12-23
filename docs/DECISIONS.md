@@ -55,9 +55,9 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 | 2026-12-23 | AI teaching assistant: answers a teacher from the chosen learner's learning records only (no chat words, reflections or wellbeing notes), names the records it used, never changes marks or levels, and is limited to 40 questions per teacher per day to keep the AI cost bounded. Questions and answers are kept and readable by owner and academic admins. | Owner asked for "an AI helper for teachers" ("do these all"). |
 | 2026-12-23 | Teacher development: activity summaries count the teacher's own work from existing records; Zivora never ranks teachers or judges them by children's results. Self-assessments and feedback are read only by the teacher and owner or academic admins. | Owner asked for "teacher development pages". |
 | 2026-12-23 | Academic coordinator = the academic admin level, renamed. It supervises teachers (Teachers card, feedback, leave) and every learner's academic work, with no fees, admin logins or platform settings. Teachers are listed in name order and never ranked. The curriculum view stays view only. | Owner asked for "a full Academic Coordinator role". |
+| 2026-12-23 | Seven mastery levels (Mastery Framework v1.2): Practising splits into Developing and Supported understanding; Nearly secure becomes Demonstrated independently; Mastered independently becomes Secure mastery; Retention confirmed is added (Secure mastery still right on their own on 3+ days over 3+ weeks). Saved labels are renamed by migration 037, never invented; the next recalculation from the evidence sets the exact level. | Owner: "Should I build the seven levels with this mapping on.... yes" |
 
 ## Open questions
-- Should the five mastery labels (Mastery Framework v1.0) become the seven ChatGPT suggested (adding Supported understanding and Retention confirmed)? Not changed so far.
 - Should one organisation-wide admin see every family?
 - Should parents be able to delete a learner? (Editing teacher-approved assessments: no, decided 23 Dec 2026.)
 - Should children be able to edit their own reflections after saving them?

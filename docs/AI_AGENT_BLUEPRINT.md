@@ -175,9 +175,13 @@ Use the following consistent status labels:
 |------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Not assessed           | There is not yet enough evidence.                                                                                                                            |
 | Introduced             | The learner has encountered the concept; understanding is not yet secure.                                                                                    |
-| Practising             | The learner can complete some tasks but needs support, repetition or correction.                                                                             |
-| Nearly secure          | The learner is usually successful but still shows inconsistency or needs occasional prompts.                                                                 |
-| Mastered independently | The learner can explain and apply the concept accurately and independently across more than one task, including a new example, with retention checked later. |
+| Developing             | The learner gets some right, but results are mixed or there was a recent miss.                                                                               |
+| Supported understanding | The learner succeeds with help (a prompt, hint or explanation), but not yet on their own.                                                                   |
+| Demonstrated independently | The learner is right on their own more than once, but has not yet shown it lasts over time.                                                              |
+| Secure mastery         | The learner can explain and apply the concept accurately and independently across more than one task and day, including a new example.                       |
+| Retention confirmed    | Secure mastery that is still shown on their own three weeks or more later.                                                                                   |
+
+(Seven labels since 23 December 2026, Razwan's decision; until then Practising, Nearly secure and Mastered independently. See the Mastery Framework, section 4.)
 
 A single correct answer is not sufficient for mastery. A correct answer after a hint or explanation is evidence of supported learning, not independent mastery. Mastery should be based on multiple observations over time.
 

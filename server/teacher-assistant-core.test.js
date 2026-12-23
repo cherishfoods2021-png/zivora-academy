@@ -10,7 +10,7 @@ test("a question needs some words", () => {
 test("the evidence holds learning records only, cut to size", () => {
   const ev = evidenceFor({
     learner: { name: "Anamta", age: 8, optional_subjects: ["Urdu"] },
-    skills: [{ subject: "Mathematics", skill: "Halves", status: "Practising", independent_count: 1, supported_count: 2, not_yet_count: 3, teacher_decision: "more_practice" }],
+    skills: [{ subject: "Mathematics", skill: "Halves", status: "Developing", independent_count: 1, supported_count: 2, not_yet_count: 3, teacher_decision: "more_practice" }],
     checkIns: [{ subject: "Mathematics", finished_at: "2026-12-20T10:00:00Z", result: { report: { current_level: "Level B", strengths: "Number facts", knowledge_gaps: "Place value" } } }],
     tutor: [{ subject: "Mathematics", started_at: "2026-12-21T09:00:00Z", summary: { worked_on: "Halves", misconceptions: "Halves of odd numbers", for_child: "Well done!" }, transcript: [{ text: "child words" }] }],
     journal: [{ observed_on: "2026-12-22", area: "communication", what_happened: "Explained halves" }]

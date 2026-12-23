@@ -2,9 +2,9 @@
 
 Mastery Framework (nine subjects)
 
-*Project reference document | Version 1.1 | 21 December 2026*
+*Project reference document | Version 1.2 | 23 December 2026*
 
-**Status: version 1.0 content agreed with Razwan on 21 December 2026 (all four open questions decided). Version 1.1 adds Stage 5 Secondary, as Razwan decided (section 10); he approved its wording as written on 21 December 2026.** This framework sits under the [AI Agent Blueprint v1.1](AI_AGENT_BLUEPRINT.md) and the [Assessment & Recording Guidelines](ASSESSMENT_GUIDELINES.md). Where they differ, those two documents win and this one is corrected. Decisions about it are also recorded in [DECISIONS.md](DECISIONS.md). The objective tables in the appendix are generated from `server/mastery-framework.js`, which is the copy the software uses; the two cannot drift apart (a test fails if they do).
+**Status: version 1.0 content agreed with Razwan on 21 December 2026 (all four open questions decided). Version 1.1 adds Stage 5 Secondary, as Razwan decided (section 10); he approved its wording as written on 21 December 2026. Version 1.2 moves from five mastery labels to seven, with the mapping Razwan agreed on 23 December 2026 (section 4).** This framework sits under the [AI Agent Blueprint v1.1](AI_AGENT_BLUEPRINT.md) and the [Assessment & Recording Guidelines](ASSESSMENT_GUIDELINES.md). Where they differ, those two documents win and this one is corrected. Decisions about it are also recorded in [DECISIONS.md](DECISIONS.md). The objective tables in the appendix are generated from `server/mastery-framework.js`, which is the copy the software uses; the two cannot drift apart (a test fails if they do).
 
 # 1. Purpose
 
@@ -55,15 +55,19 @@ Stage 5, Secondary (about 13-15), was added in version 1.1 (section 10, question
 
 # 4. Mastery of one objective
 
-Each objective has one of the five blueprint labels, worked out from recorded attempts by the rules already live in `server/mastery-core.js`:
+Each objective has one of seven labels (version 1.2), worked out from recorded attempts by the rules in `server/mastery-core.js`:
 
 | Label | Rule |
 |---|---|
 | Not assessed | No attempts yet. |
 | Introduced | Attempts, but none right yet. |
-| Practising | Some right answers, mostly with help. |
-| Nearly secure | Right on their own at least twice, with no recent miss, but not yet shown to last a week or more. |
-| Mastered independently | Right on their own at least 3 times, on at least 2 days a week or more apart, right on their own most recently and no miss in the latest attempts. |
+| Developing | Some right answers, but mixed, or missed recently. |
+| Supported understanding | Right with help at least twice, the latest attempt right, no recent miss, but not yet right on their own twice. |
+| Demonstrated independently | Right on their own at least twice, with no recent miss, but not yet shown to last a week or more. |
+| Secure mastery | Right on their own at least 3 times, on at least 2 days a week or more apart, right on their own most recently and no miss in the latest attempts. |
+| Retention confirmed | Secure mastery, and still right on their own on at least 3 days spread over 3 weeks or more. |
+
+Until 23 December 2026 there were five labels. Razwan agreed the move to seven that day: *Practising* split into *Developing* and *Supported understanding*, *Nearly secure* became *Demonstrated independently*, *Mastered independently* became *Secure mastery*, and *Retention confirmed* was added above it. Migration 037 renamed any saved labels (Practising to Developing, Nearly secure to Demonstrated independently, Mastered independently to Secure mastery); the next recalculation from the evidence then puts each skill at its exact level. No evidence changed.
 
 Every attempt carries a result (correct, partly correct, incorrect, not attempted) and a support level (independent, after a prompt, with a hint, after an explanation, not yet able), as in Guidelines 3 and 4. Only a correct, independent attempt counts toward independent mastery. A correct answer after a hint or explanation is supported learning (blueprint 4.3, Guidelines 5), and a recheck after an explanation in a check-in is always recorded as "after an explanation".
 
@@ -73,7 +77,7 @@ Spaced recall checks stay as they are: after each day of independent success the
 
 # 5. From objectives to strands and subjects
 
-- **A stage of a strand is secure** when every objective in that stage is at least *Nearly secure* and at least half are *Mastered independently*.
+- **A stage of a strand is secure** when every objective in that stage is at least *Demonstrated independently* and at least half are *Secure mastery* or *Retention confirmed*.
 - **The working stage of a strand** is the first stage that is not yet secure. That is where teaching starts.
 - **Evidence for a strand** is *none*, *partial* (some objectives at the working stage not yet assessed) or *full*. Reports show this next to the stage, and *none* or *partial* is stated plainly (blueprint 12, Guidelines 6).
 - **There is no single grade for a subject.** A subject is reported as its strands, each with its working stage and evidence. This keeps strengths and gaps visible and avoids turning learning into one number.
@@ -93,7 +97,7 @@ These rules are in `strandSummary()` in `server/mastery-framework.js`.
 
 Some strands cannot be assessed through typed answers: reading aloud and fluency, speaking and listening, creating digital projects, design and making, and self-management. They are marked in the appendix as *tutor, lessons and observation only*. The AI must not claim evidence for them from a typed check-in, and reports must say where their evidence came from.
 
-**Observations** (decided, section 10 question 2): a dated observation recorded by a parent or the learner's teacher, with its support level, counts like any other attempt. *Mastered independently* additionally needs at least one independent success from an AI check (an approved check-in or a tutor session), so mastery never rests on observation alone.
+**Observations** (decided, section 10 question 2): a dated observation recorded by a parent or the learner's teacher, with its support level, counts like any other attempt. *Secure mastery* (and above) additionally needs at least one independent success from an AI check (an approved check-in or a tutor session), so mastery never rests on observation alone.
 
 # 7. What the framework does not grade
 
@@ -130,15 +134,16 @@ Some strands cannot be assessed through typed answers: reading aloud and fluency
 # 10. Questions decided with Razwan
 
 1. **Beyond Stage 4.** *Decided (Razwan, 21 December 2026): add Stage 5, Secondary (about age 13-15, new check-in levels I-J), within the next few months, before Mayeda is secure at Stage 4 in any strand.* It will cover work such as algebra with equations, ratio and proportion, essay writing and planned scientific investigations. It is added by appending a fifth stage to every strand (existing ids do not change) and raising the framework to version 1.1. *Done in version 1.1 and live (21 December 2026); Razwan approved the Stage 5 wording as written.*
-2. **Observations.** *Decided (Razwan, 21 December 2026): what a parent or teacher saw can count toward Mastered independently, but only alongside at least one AI check.* See section 6.
+2. **Observations.** *Decided (Razwan, 21 December 2026): what a parent or teacher saw can count toward Mastered independently (now Secure mastery), but only alongside at least one AI check.* See section 6.
 3. **Further subjects.** *Decided (Razwan, 21 December 2026): include Urdu and Islamic studies.* Both are now in the framework; Islamic studies is optional per learner (section 7). Adding them to check-ins and the tutor is part of the planned wiring (section 8).
-4. **Stage secure rule.** *Decided (Razwan, 21 December 2026): keep it.* A stage is secure when every objective in it is at least Nearly secure and at least half are Mastered independently (section 5).
+4. **Stage secure rule.** *Decided (Razwan, 21 December 2026): keep it.* A stage is secure when every objective in it is at least Nearly secure and at least half are Mastered independently (section 5). Since version 1.2 that reads: at least Demonstrated independently, and at least half at Secure mastery or above.
+5. **Seven mastery labels.** *Decided (Razwan, 23 December 2026): move from five labels to seven, with the mapping in section 4.*
 
 # Appendix: objectives by subject and strand
 
 <!-- framework-tables:start (generated by scripts/framework-doc.mjs; edit server/mastery-framework.js instead) -->
 
-*Generated from framework data version 1.1.*
+*Generated from framework data version 1.2.*
 
 ## A1. Mathematics (`maths`)
 
