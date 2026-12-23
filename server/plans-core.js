@@ -291,3 +291,27 @@ export function reportInput({ learner, facts, tutorSessions, checkIns, skills, r
 }
 
 export const learnerFacts = (student, age) => ({ first_name: clip(student?.display_name, 40).split(" ")[0], age: age ?? "not known", notes: clip(student?.learning_notes, 1200) || null });
+
+// ---------- teacher edits (026) ----------
+
+// Fits what a teacher typed to one of the schemas above, so an edited plan,
+// pathway or report keeps exactly the shape the pages expect: the same keys,
+// text clipped, lists of text without empty lines, whole numbers in range.
+// Keys the schema doesn't have are dropped.
+export function cleanToSchema(schema, value) {
+  if (!schema) return null;
+  if (schema.type === "string") return clip(typeof value === "string" ? value : value == null ? "" : String(value), 4000).trim();
+  if (schema.type === "integer") {
+    const n = Math.round(Number(value));
+    return Number.isFinite(n) ? Math.min(1000, Math.max(0, n)) : 0;
+  }
+  if (schema.type === "array") {
+    const items = (Array.isArray(value) ? value : []).slice(0, 40).map(v => cleanToSchema(schema.items, v));
+    return schema.items?.type === "string" ? items.filter(Boolean) : items;
+  }
+  if (schema.type === "object") {
+    const src = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    return Object.fromEntries(Object.entries(schema.properties || {}).map(([k, s]) => [k, cleanToSchema(s, src[k])]));
+  }
+  return null;
+}

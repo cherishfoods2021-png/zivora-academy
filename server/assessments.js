@@ -159,11 +159,15 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
     const { data } = await adminClient.from("ai_assessments").select("subject,status,started_at")
       .eq("student_id", req.student.id).order("started_at", { ascending: false }).limit(50);
     const today = localDay(now(), timeZone);
+    // The teacher's open requests (026): the child sees only which subject, never the note.
+    const { data: reqs } = await adminClient.from("checkin_requests").select("subject").eq("student_id", req.student.id).eq("status", "open");
+    const asked = new Set((reqs || []).map(r => r.subject));
     res.json({
       subjects: Object.entries(SUBJECTS).filter(([, s]) => offered(s.name, req.student)).map(([key, s]) => {
         const todays = (data || []).filter(r => r.subject === s.name && localDay(r.started_at, timeZone) === today);
         const open = todays.find(r => r.status === "in_progress");
-        return { key, name: s.name, topic: s.topic, inProgress: Boolean(open), available: Boolean(open) || todays.length < LIMITS.perSubjectPerDay };
+        return { key, name: s.name, topic: s.topic, inProgress: Boolean(open), available: Boolean(open) || todays.length < LIMITS.perSubjectPerDay,
+          askedByTeacher: asked.has(s.name) };
       })
     });
   });
@@ -206,6 +210,9 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
         if (error.code === "23505") return res.status(409).json({ error: "This check-in has already started. Please try again." });
         throw error;
       }
+      // Starting it answers the teacher's open request in this subject (026).
+      await adminClient.from("checkin_requests").update({ status: "done", closed_at: now().toISOString(), ai_assessment_id: created.id })
+        .eq("student_id", req.student.id).eq("subject", subject.name).eq("status", "open");
       res.status(201).json(forChild(created));
     } catch (e) {
       console.error("Starting a check-in failed:", e?.message || e);
@@ -320,11 +327,15 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
     ]);
     const mine = new Set((taught || []).map(t => t.student_id));
     const canReview = id => isAdmin === true || mine.has(id);
+    const { data: requests } = await req.userDb.from("checkin_requests")
+      .select("id,student_id,subject,kind,note,status,created_at,closed_at,ai_assessment_id").order("created_at", { ascending: false }).limit(100);
     res.json({
       ready: Boolean(adminClient && ai), autoApprove, isParent: Boolean(fam && fam.length),
       learners: (students || []).map(s => ({ id: s.id, name: s.display_name, date_of_birth: s.date_of_birth, hasLogin: Boolean(s.profile_id), canReview: canReview(s.id), optional_subjects: s.optional_subjects || [] })),
       optionalSubjects: OPTIONAL_SUBJECTS,
-      checkIns: data.map(r => ({ ...r, canReview: canReview(r.student_id), items: r.items.filter(i => isMark(i.mark)) }))
+      checkIns: data.map(r => ({ ...r, canReview: canReview(r.student_id), items: r.items.filter(i => isMark(i.mark)) })),
+      requests: requests || [],
+      subjects: Object.values(SUBJECTS).map(x => x.name)
     });
   });
 
@@ -378,6 +389,44 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       await adminClient.from("ai_assessments").update({ status: "awaiting_review" }).eq("id", row.id);
       res.status(500).json({ error: "Could not save the result. Please try again." });
     }
+  });
+
+  // The learner's teacher (or an admin) asks the learner for a check-in, or a
+  // re-check after one they reviewed (026). One open request per subject; the
+  // child sees only the subject in their learner space.
+  router.post("/requests", requireUser, limit, async (req, res) => {
+    if (!adminClient) return res.status(503).json({ error: "Check-ins are not set up on this server yet." });
+    const studentId = req.body?.student_id;
+    if (!isUuid(studentId)) return res.status(400).json({ error: "Choose a learner." });
+    if (!(await teacherOf(req, res, studentId))) return;
+    const subject = Object.values(SUBJECTS).find(x => x.name === req.body?.subject);
+    const { data: st } = await adminClient.from("students").select("*").eq("id", studentId).maybeSingle();
+    if (!subject || !st || !offered(subject.name, st)) return res.status(400).json({ error: "Choose a subject this learner takes." });
+    const after = isUuid(req.body?.after_assessment_id) ? req.body.after_assessment_id : null;
+    if (after) {
+      const { data: a } = await adminClient.from("ai_assessments").select("student_id,subject").eq("id", after).maybeSingle();
+      if (!a || a.student_id !== studentId || a.subject !== subject.name) return res.status(400).json({ error: "That check-in is for another learner or subject." });
+    }
+    const { data, error } = await adminClient.from("checkin_requests").insert({
+      student_id: studentId, subject: subject.name, kind: after ? "re-check" : "check-in", after_assessment_id: after,
+      note: clip(req.body?.note, 500).trim() || null, requested_by: req.user.id
+    }).select("id,subject,kind,status").single();
+    if (error) {
+      if (error.code === "23505") return res.status(409).json({ error: "There is already an open request for this subject." });
+      return res.status(500).json({ error: "Could not save the request. Please try again." });
+    }
+    res.status(201).json(data);
+  });
+
+  router.post("/requests/:id/cancel", requireUser, limit, async (req, res) => {
+    if (!adminClient) return res.status(503).json({ error: "Check-ins are not set up on this server yet." });
+    if (!isUuid(req.params.id)) return res.status(404).json({ error: "Request not found." });
+    const { data: row } = await adminClient.from("checkin_requests").select("id,student_id,status").eq("id", req.params.id).maybeSingle();
+    if (!row) return res.status(404).json({ error: "Request not found." });
+    if (!(await teacherOf(req, res, row.student_id))) return;
+    if (row.status !== "open") return res.status(409).json({ error: "This request is already closed." });
+    await adminClient.from("checkin_requests").update({ status: "cancelled", closed_at: now().toISOString() }).eq("id", row.id).eq("status", "open");
+    res.json({ status: "cancelled" });
   });
 
   // Child details are set by the learner's teacher or an admin, not by

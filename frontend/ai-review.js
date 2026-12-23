@@ -145,6 +145,16 @@
       card.append(wrap);
     }
     if (c.review_note) card.append(el("p", "sub", "Teacher's note: " + c.review_note));
+    if (c.canReview && (c.status === "approved" || c.status === "discarded") && !openAsk(c.student_id, c.subject)) {
+      const again = el("button", "btn light", "Ask for a re-check", { type: "button", "data-recheck": c.id });
+      const msg = msgLine();
+      again.addEventListener("click", async () => {
+        again.disabled = true;
+        try { await api("POST", "/requests", { student_id: c.student_id, subject: c.subject, after_assessment_id: c.id }); load(); }
+        catch (e) { msg.textContent = e.message; again.disabled = false; }
+      });
+      card.append(el("p", "sub", "Not sure the result shows what they can do on their own? Ask for a fresh check-in in this subject."), again, msg);
+    }
     const nothingToCount = !s || !s.questions;
     if (editable) {
       const note = el("textarea", "field", null, { rows: "2", placeholder: "Optional note (added to the record)", "aria-label": "Review note" });
@@ -171,6 +181,47 @@
     return card;
   }
 
+  // Check-in requests (026): the teacher asks a learner for a check-in or a
+  // re-check; the child sees only the subject in their learner space.
+  let requests = [];
+  const openAsk = (sid, subject) => requests.some(r => r.student_id === sid && r.subject === subject && r.status === "open");
+  const REQ = { open: "waiting for the learner", done: "started", cancelled: "cancelled" };
+  function requestsBlock(data, names) {
+    const teaching = data.learners.filter(l => l.canReview);
+    const shown = requests.filter(r => r.status === "open" || (r.closed_at && Date.now() - Date.parse(r.closed_at) < 14 * 86400000));
+    if (!teaching.length && !shown.length) return null;
+    const wrap = el("div", "note", null, { id: "checkInRequests", style: "margin:8px 0 12px" });
+    wrap.append(el("strong", null, "Check-in requests"));
+    for (const r of shown) {
+      const row = el("p", null, `${names[r.student_id] || "Learner"} · ${r.subject} · ${r.kind === "re-check" ? "re-check" : "check-in"} · ${REQ[r.status] || r.status}` + (r.note ? ` · ${r.note}` : ""), { "data-request": r.status, style: "margin:4px 0" });
+      if (r.status === "open" && teaching.some(l => l.id === r.student_id)) {
+        const x = el("button", "btn ghost", "Cancel", { type: "button", style: "margin-left:8px;padding:3px 10px" });
+        x.addEventListener("click", async () => { x.disabled = true; try { await api("POST", "/requests/" + r.id + "/cancel"); load(); } catch { x.disabled = false; } });
+        row.append(x);
+      }
+      wrap.append(row);
+    }
+    if (!shown.length) wrap.append(el("p", "sub", "None open.", { style: "margin:4px 0" }));
+    if (teaching.length) {
+      const f = el("form", null, null, { "data-ask-checkin": "", style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px" });
+      const who = el("select", "field", null, { "aria-label": "Learner", style: "max-width:180px" });
+      for (const l of teaching) who.append(el("option", null, l.name, { value: l.id }));
+      const subject = el("select", "field", null, { "aria-label": "Subject", style: "max-width:200px" });
+      for (const x of data.subjects || []) subject.append(el("option", null, x, { value: x }));
+      const note = el("input", "field", null, { maxlength: "500", placeholder: "Note for you and the parents (the child doesn't see it)", "aria-label": "Note", style: "flex:1;min-width:200px" });
+      const go = el("button", "btn light", "Ask for a check-in", { type: "submit" });
+      const msg = msgLine();
+      f.append(who, subject, note, go);
+      f.addEventListener("submit", async e => {
+        e.preventDefault(); go.disabled = true; msg.textContent = "";
+        try { await api("POST", "/requests", { student_id: who.value, subject: subject.value, note: note.value }); load(); }
+        catch (err) { msg.textContent = err.message; go.disabled = false; }
+      });
+      wrap.append(f, msg, el("p", "sub", "The learner sees \u201cYour teacher asked for this one\u201d on that subject. The request closes when they start it.", { style: "margin:4px 0 0" }));
+    }
+    return wrap;
+  }
+
   async function load() {
     const target = container();
     if (!target) return;
@@ -181,6 +232,7 @@
     try {
       const data = await api("GET", "/review");
       const names = Object.fromEntries(data.learners.map(l => [l.id, l.name]));
+      requests = data.requests || [];
       const parts = [];
       if (!data.ready) parts.push(el("div", "note", "Check-ins are not switched on for this server yet (it needs the AI key and the server key)."));
       if (data.isParent) {
@@ -195,6 +247,8 @@
       const teaching = data.learners.filter(l => l.canReview);
       for (const l of teaching.filter(l => !l.date_of_birth)) parts.push(birthDateRow(l));
       if (teaching.length && (data.optionalSubjects || []).length) parts.push(optionalSubjectsBlock(teaching, data.optionalSubjects));
+      const asks = requestsBlock(data, names);
+      if (asks) parts.push(asks);
       const order = { awaiting_review: 0, in_progress: 1, approved: 2, discarded: 3 };
       const list = data.checkIns.slice().sort((a, b) => (order[a.status] - order[b.status]) || (b.started_at > a.started_at ? 1 : -1));
       if (!list.length) parts.push(el("p", "empty", "No check-ins yet."));

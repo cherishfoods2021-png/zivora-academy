@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PATHWAY_SCHEMA, LESSON_SCHEMA, REPORT_SCHEMA, cleanPathwayRequest, weekOf, monthOf, nextUnit, reportFacts, cleanDelivery, pathwayInstructions, reportInstructions } from "./plans-core.js";
+import { PATHWAY_SCHEMA, LESSON_SCHEMA, REPORT_SCHEMA, cleanPathwayRequest, weekOf, monthOf, nextUnit, reportFacts, cleanDelivery, pathwayInstructions, reportInstructions, cleanToSchema } from "./plans-core.js";
 
 function strictEverywhere(s) {
   if (s.type === "object") {
@@ -79,4 +79,36 @@ test("monthly instructions ask for the month's development and never speak as th
   assert.match(m, /never write as the teacher/);
   assert.match(w, /weekly progress report/);
   assert.doesNotMatch(w, /MONTHLY/);
+});
+
+test("a teacher's edit keeps the schema's shape: same keys, clipped text, no empty lines, numbers in range", () => {
+  const edited = cleanToSchema(LESSON_SCHEMA, {
+    objective: "  Add fractions with the same denominator  ", duration_minutes: "9999", breaks: 5,
+    teaching_steps: ["Show halves", "", "  ", "Add quarters"], independent_tasks: { support: "Pizza slices", core: "x".repeat(5000), extra: "dropped" },
+    resources: "not a list", hacker: "<script>"
+  });
+  assert.deepEqual(Object.keys(edited), Object.keys(LESSON_SCHEMA.properties));
+  assert.equal(edited.objective, "Add fractions with the same denominator");
+  assert.equal(edited.duration_minutes, 1000);
+  assert.equal(edited.breaks, "5");
+  assert.deepEqual(edited.teaching_steps, ["Show halves", "Add quarters"]);
+  assert.equal(edited.independent_tasks.core.length, 4000);
+  assert.ok(!("extra" in edited.independent_tasks));
+  assert.deepEqual(edited.resources, []);
+  assert.ok(!("hacker" in edited));
+  assert.equal(edited.exit_check, "");
+});
+
+test("an edited pathway keeps its units as objects of the unit's own fields", () => {
+  const p = cleanToSchema(PATHWAY_SCHEMA, { overview: "New overview", units: [{ title: "Fractions", weeks: 3, outcomes: ["Halves"], foo: 1 }, "junk"] });
+  assert.equal(p.units.length, 2);
+  assert.equal(p.units[0].title, "Fractions");
+  assert.deepEqual(Object.keys(p.units[1]), Object.keys(PATHWAY_SCHEMA.properties.units.items.properties));
+  assert.ok(!("foo" in p.units[0]));
+});
+
+test("an edited report keeps every report heading", () => {
+  const r = cleanToSchema(REPORT_SCHEMA, { summary: "Edited summary", strengths: ["Kind to others"] });
+  assert.deepEqual(Object.keys(r), Object.keys(REPORT_SCHEMA.properties));
+  assert.equal(r.summary, "Edited summary");
 });

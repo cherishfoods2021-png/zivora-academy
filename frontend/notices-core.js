@@ -42,8 +42,10 @@
       for (const x of r.slice(0, 3)) out.push({ kind: "new_results", view: "assessments", text: `${who(x.student_id)}'s ${x.subject} check-in result was approved by the teacher` });
     }
     if (on.reports) {
-      const r = (d.reports || []).filter(x => after(x.created_at, sinceIso) || after(x.teacher_comment_at, sinceIso));
-      for (const x of r.slice(0, 3)) out.push({ kind: "reports", view: "reports", text: after(x.created_at, sinceIso) ? `A new ${x.kind === "monthly" ? "monthly" : "weekly"} report for ${who(x.student_id)}` : `The teacher commented on ${who(x.student_id)}'s report` });
+      // A report reaches parents when the teacher approves it (026), so that is when it is new.
+      const shown = x => x.reviewed_at || x.created_at;
+      const r = (d.reports || []).filter(x => after(shown(x), sinceIso) || after(x.teacher_comment_at, sinceIso));
+      for (const x of r.slice(0, 3)) out.push({ kind: "reports", view: "reports", text: after(shown(x), sinceIso) ? `A new ${x.kind === "monthly" ? "monthly" : "weekly"} report for ${who(x.student_id)}` : `The teacher commented on ${who(x.student_id)}'s report` });
     }
     if (on.achievements) {
       const s = (d.skills || []).filter(x => (x.status === "Mastered independently" || x.status === "Nearly secure") && after(x.updated_at, sinceIso));

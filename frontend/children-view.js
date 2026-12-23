@@ -32,7 +32,7 @@
       q("skill_progress", "subject,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review,updated_at"),
       q("ai_assessments", "id,subject,status,current_level,started_at,finished_at").order("started_at", { ascending: false }).limit(3),
       q("tutor_sessions", "id,subject,status,started_at,summary").order("started_at", { ascending: false }).limit(3),
-      q("progress_reports", "id,kind,period_start,period_end,created_at,home:content->how_parents_can_help").order("created_at", { ascending: false }).limit(1),
+      q("progress_reports", "id,kind,period_start,period_end,created_at,home:content->how_parents_can_help").eq("status", "approved").order("created_at", { ascending: false }).limit(1),
       q("pathway_versions", "id,subject,version,status").in("status", ["approved", "draft"]).order("subject"),
       q("class_group_members", "group_id,student_id"),
       sb.from("timetable_slots").select("group_id,subject,weekday,starts_at,minutes"),

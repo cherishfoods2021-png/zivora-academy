@@ -76,12 +76,12 @@ test("a parent who is also the teacher doesn't get their own message back", () =
   assert.equal(items.length, 0);
 });
 
-test("pathway drafts, uncommented recent reports, unrecorded lessons and due recall checks are listed", () => {
+test("pathway drafts, draft reports, unrecorded lessons and due recall checks are listed", () => {
   const items = th.todayList(base({
     pathways: [{ student_id: "s-1", subject: "Science", status: "draft", version: 2, created_at: "2027-01-05T00:00:00Z" },
       { student_id: "s-1", subject: "Mathematics", status: "approved", version: 1 }],
-    reports: [{ student_id: "s-2", kind: "weekly", period_start: "2026-12-28", period_end: "2027-01-03", created_at: "2027-01-04T00:00:00Z" },
-      { student_id: "s-2", kind: "weekly", period_start: "2026-12-21", period_end: "2026-12-27", created_at: "2026-12-28T00:00:00Z", teacher_comment: "Good week" }],
+    reports: [{ student_id: "s-2", kind: "weekly", status: "draft", period_start: "2026-12-28", period_end: "2027-01-03", created_at: "2027-01-04T00:00:00Z" },
+      { student_id: "s-2", kind: "weekly", status: "approved", period_start: "2026-12-21", period_end: "2026-12-27", created_at: "2026-12-28T00:00:00Z" }],
     lessons: [{ student_id: "s-2", subject: "Mathematics", unit: "Fractions", status: "planned", created_at: "2027-01-04T00:00:00Z" },
       { student_id: "s-2", subject: "English", status: "planned", created_at: "2027-01-06T05:00:00Z" }],
     skills: [{ student_id: "s-1", status: "Practising", next_review: "2027-01-06" }, { student_id: "s-1", status: "Introduced", next_review: "2027-01-02" },
@@ -89,7 +89,7 @@ test("pathway drafts, uncommented recent reports, unrecorded lessons and due rec
   }));
   assert.deepEqual(items.map(i => i.text), [
     "Approve or reject Sara's Science pathway draft (version 2)",
-    "Add your comment to Omar's weekly report (2026-12-28 to 2027-01-03)",
+    "Approve or send back Omar's weekly report (2026-12-28 to 2027-01-03)",
     "Record what was taught in Omar's Mathematics lesson: Fractions",
     "2 of Sara's skills are due a short recall check"
   ]);

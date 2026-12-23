@@ -739,6 +739,72 @@ const { data: kPw } = await kid.from("pathway_versions").select("id");
 const { data: kRp } = await kid.from("progress_reports").select("id");
 check("The child reads no pathways or reports directly", kPw.length === 0 && kRp.length === 0);
 
+// --- Teacher portal part two (migration 026): AI work waits for the teacher, who can edit it first.
+const wkId = await pg("select id from public.progress_reports where student_id='" + anamta + "' and kind='weekly' order by created_at desc limit 1");
+check("A new report starts as a draft", (await pg("select status from public.progress_reports where id='" + wkId + "'")) === "draft");
+const mayDraft = await pg("select gen_random_uuid()");
+await pg("insert into public.progress_reports(id,student_id,kind,period_start,period_end,status) values ('" + mayDraft + "','" + mayeda + "','weekly','2026-12-14','2026-12-20','draft')");
+const revA2 = await (await plApi("/review", tokenA)).json();
+r = await plApi("/reports/" + mayDraft + "/review", tokenA, { action: "approve" });
+check("A parent who isn't the teacher reads no draft report, only that one is waiting, and can't approve it (403)",
+  !revA2.reports.some(x => x.id === mayDraft) && revA2.waitingReports.some(x => x.student_id === mayeda) && !revA2.waitingReports.some(x => x.student_id === anamta) && r.status === 403, String(r.status));
+await pg("delete from public.progress_reports where id='" + mayDraft + "'");
+await d1.evaluate(() => show("reports"));
+await sleep(2000);   // let the tab's own reload finish, so the editor isn't replaced while it opens
+await d1.evaluate(() => window.ZivoraPlans.load());
+await d1.waitForSelector('[data-report="' + wkId + '"] [data-edit="report"]', { timeout: 20000 });
+await d1.evaluate(id => document.querySelector('[data-report="' + id + '"] [data-edit="report"]').click(), wkId);
+await d1.waitForSelector('[data-report="' + wkId + '"] [data-plan-editor] textarea[data-edit-field="summary"]', { timeout: 10000 });
+await d1.$eval('[data-report="' + wkId + '"] [data-plan-editor] textarea[data-edit-field="summary"]', t => { t.value = "A calm week of halves, checked by the teacher."; });
+await d1.evaluate(id => document.querySelector('[data-report="' + id + '"] [data-plan-editor] [data-edit-save]').click(), wkId);
+await d1.waitForSelector('[data-report="' + wkId + '"] [data-edited]', { timeout: 15000 });
+const edRep = JSON.parse(await pg("select json_build_object('s',content->>'summary','ai',ai_content->>'summary','by',edited_by,'keys',(select count(*) from jsonb_object_keys(content)))::text from public.progress_reports where id='" + wkId + "'"));
+check("The teacher edits the draft report on the page; the AI's first version is kept beside it, with the same headings",
+  edRep.s === "A calm week of halves, checked by the teacher." && Boolean(edRep.ai) && edRep.ai !== edRep.s && edRep.by === aId && edRep.keys === 11, JSON.stringify(edRep));
+await d1.evaluate(id => document.querySelector('[data-report="' + id + '"] [data-report-approve]').click(), wkId);
+await d1.waitForFunction(id => document.querySelector('[data-report="' + id + '"]') && !document.querySelector('[data-report="' + id + '"] [data-report-approve]'), { timeout: 15000 }, wkId);
+check("The teacher approves the report for parents", (await pg("select status || '|' || (reviewed_by='" + aId + "') from public.progress_reports where id='" + wkId + "'")) === "approved|true");
+r = await plApi("/reports/" + wkId + "/edit", tTok2, { content: { summary: "late" } });
+check("An approved report can't be edited or reviewed again (409)", r.status === 409 && (await plApi("/reports/" + wkId + "/review", tTok2, { action: "reject" })).status === 409, String(r.status));
+r = await plApi("/pathways", tTok2, { student_id: anamta, subject: "Mathematics", change_reason: "Try a slower pace" });
+const pv3 = await r.json();
+r = await plApi("/pathways/" + pv3.id + "/edit", sB.access_token, { content: { overview: "x" } });
+const rPvEdit = await plApi("/pathways/" + pv3.id + "/edit", tTok2, { content: { overview: "Slower, with more practice", units: [] } });
+check("The teacher edits a pathway draft before approving, the AI's version kept; another family can't (403)", r.status === 403 && rPvEdit.status === 200
+  && (await pg("select (content->>'overview') || '|' || (ai_content is not null)::text || '|' || jsonb_array_length(content->'units') from public.pathway_versions where id='" + pv3.id + "'")) === "Slower, with more practice|true|0", r.status + "," + rPvEdit.status);
+await plApi("/pathways/" + pv3.id + "/review", tTok2, { action: "reject", note: "Keep version 2" });
+r = await plApi("/lessons", tTok2, { pathway_id: pv2.id });
+const ls2 = await r.json();
+r = await plApi("/lessons/" + ls2.id + "/edit", kidTok, { plan: { objective: "x" } });
+const rLsEdit = await plApi("/lessons/" + ls2.id + "/edit", tTok2, { plan: { objective: "Halves with real fruit", duration_minutes: 30, teaching_steps: ["Cut an apple", "", "Share it"] } });
+check("The teacher edits a planned lesson (empty lines dropped, the AI's plan kept); the child can't (403)", r.status === 403 && rLsEdit.status === 200
+  && (await pg("select (plan->>'objective') || '|' || jsonb_array_length(plan->'teaching_steps') || '|' || (ai_plan is not null)::text from public.lesson_plans where id='" + ls2.id + "'")) === "Halves with real fruit|2|true", r.status + "," + rLsEdit.status);
+await plApi("/lessons/" + ls2.id + "/delivery", tTok2, { status: "delivered", taught: "Halves with fruit" });
+// Check-in requests: the teacher asks; the child sees only the subject; starting it closes the request.
+r = await api("/requests", tTok2, { student_id: anamta, subject: "Life skills", note: "Money with coins" });
+const ask1 = await r.json();
+const rDup = await api("/requests", tTok2, { student_id: anamta, subject: "Life skills" });
+const rAskB = await api("/requests", sB.access_token, { student_id: anamta, subject: "Life skills" });
+const rAskKid = await api("/requests", kidTok, { student_id: anamta, subject: "Creativity" });
+check("The teacher asks Anamta for a Life skills check-in; one open request per subject; another family and the child can't (403)",
+  r.status === 201 && ask1.status === "open" && rDup.status === 409 && rAskB.status === 403 && rAskKid.status === 403, [r.status, rDup.status, rAskB.status, rAskKid.status].join());
+const mineAsk = await (await api("/mine", kidTok)).json();
+check("The child sees which subject the teacher asked for, and not the note", mineAsk.subjects.find(x => x.name === "Life skills")?.askedByTeacher === true
+  && mineAsk.subjects.filter(x => x.askedByTeacher).length === 1 && !JSON.stringify(mineAsk).includes("coins"));
+const { data: kReq } = await kid.from("checkin_requests").select("id");
+check("The child reads no request directly", (kReq || []).length === 0);
+const revReq = await (await api("/review", tokenA)).json();
+check("The parent sees the open request", revReq.requests.some(x => x.id === ask1.id && x.status === "open"));
+r = await api("/start", kidTok, { subject: "life" });
+const lifeCi = await r.json();
+check("Starting the check-in closes the request and links it", r.status === 201 && (await pg("select status || '|' || (ai_assessment_id='" + lifeCi.id + "') from public.checkin_requests where id='" + ask1.id + "'")) === "done|true", String(r.status));
+r = await api("/requests", tTok2, { student_id: anamta, subject: "Mathematics", after_assessment_id: checkInId });
+const ask2 = await r.json();
+const rWrong = await api("/requests", tTok2, { student_id: anamta, subject: "English", after_assessment_id: checkInId });
+r = await api("/requests/" + ask2.id + "/cancel", tTok2, {});
+check("A re-check after a reviewed check-in is recorded as one, must match its subject, and the teacher can cancel it",
+  ask2.kind === "re-check" && rWrong.status === 400 && r.status === 200 && (await pg("select status from public.checkin_requests where id='" + ask2.id + "'")) === "cancelled", rWrong.status + "," + r.status);
+
 // --- Monthly reports and the teacher's comment (parent portal part four, migration 025)
 r = await plApi("/reports", tokenA, { student_id: anamta, kind: "monthly", week_of: "2026-12-15" });
 const monthly = await r.json();

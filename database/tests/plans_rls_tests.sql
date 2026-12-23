@@ -5,7 +5,7 @@ insert into pathway_versions(id,student_id,subject,version,status) values
  ('9a000000-0000-0000-0000-0000000000a1','5a100000-0000-0000-0000-000000000001','Mathematics',1,'approved'),
  ('9a000000-0000-0000-0000-0000000000b1','5b100000-0000-0000-0000-000000000001','Mathematics',1,'draft');
 insert into lesson_plans(student_id,pathway_id,subject) values ('5a100000-0000-0000-0000-000000000001','9a000000-0000-0000-0000-0000000000a1','Mathematics');
-insert into progress_reports(student_id,period_start,period_end) values ('5a100000-0000-0000-0000-000000000001','2026-12-14','2026-12-20');
+insert into progress_reports(student_id,period_start,period_end,status) values ('5a100000-0000-0000-0000-000000000001','2026-12-14','2026-12-20','approved');  -- approved by the teacher (026)
 reset role;
 select zt_blocked('Only one active pathway per learner and subject',
   $q$insert into pathway_versions(student_id,subject,version,status) values ('5a100000-0000-0000-0000-000000000001','Mathematics',2,'approved')$q$);
