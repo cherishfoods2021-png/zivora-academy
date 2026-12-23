@@ -750,6 +750,8 @@ check("A parent who isn't the teacher reads no draft report, only that one is wa
   !revA2.reports.some(x => x.id === mayDraft) && revA2.waitingReports.some(x => x.student_id === mayeda) && !revA2.waitingReports.some(x => x.student_id === anamta) && r.status === 403, String(r.status));
 await pg("delete from public.progress_reports where id='" + mayDraft + "'");
 await d1.evaluate(() => show("reports"));
+await sleep(2000);   // let the tab's own reload finish, so the editor isn't replaced while it opens
+await d1.evaluate(() => window.ZivoraPlans.load());
 await d1.waitForSelector('[data-report="' + wkId + '"] [data-edit="report"]', { timeout: 20000 });
 await d1.evaluate(id => document.querySelector('[data-report="' + id + '"] [data-edit="report"]').click(), wkId);
 await d1.waitForSelector('[data-report="' + wkId + '"] [data-plan-editor] textarea[data-edit-field="summary"]', { timeout: 10000 });
