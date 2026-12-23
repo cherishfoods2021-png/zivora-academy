@@ -62,6 +62,9 @@ select zt_blocked('Someone signed out reads none', $q$select 1/0 from learner_pr
 rollback;
 select zt('The family export includes projects and comments', (select jsonb_array_length(zivora_export_family('f0310000-0000-0000-0000-00000000000a')->'learner_projects')=1 and jsonb_array_length(zivora_export_family('f0310000-0000-0000-0000-00000000000a')->'project_comments')=1));
 
+update students set profile_id=null where id='50310000-0000-0000-0000-000000000001';
+delete from profiles where id='a0310000-0000-0000-0000-000000000004';
+select zt('Removing the child''s login keeps her project, with no creator', (select count(*) from learner_projects where student_id='50310000-0000-0000-0000-000000000001' and created_by is null)=1);
 delete from learner_projects where student_id::text like '50310000-%';
 delete from teacher_assignments where student_id::text like '50310000-%';
 delete from students where id::text like '50310000-%';
