@@ -37,20 +37,20 @@
     return node;
   }
 
-  const overlayStyle = "position:fixed;inset:0;z-index:9999;background:#f7f7f1;display:grid;justify-items:center;align-items:start;overflow:auto;padding:20px;font:15px/1.5 Inter,system-ui,Segoe UI,sans-serif;color:#20312d";
-  const cardStyle = "background:#fff;border:1px solid #e5e9e2;border-radius:16px;padding:28px;width:min(420px,100%);box-shadow:0 3px 14px #20312d14;margin:auto 0;box-sizing:border-box";
-  const inputStyle = "display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid #e5e9e2;border-radius:8px;font:inherit;margin:6px 0 12px";
-  const buttonStyle = "border:0;background:#245b4b;color:#fff;border-radius:9px;padding:10px 16px;font:inherit;cursor:pointer";
-  const lightButtonStyle = "border:0;background:#e8f1eb;color:#245b4b;border-radius:9px;padding:10px 16px;font:inherit;cursor:pointer";
+  const overlayStyle = "position:fixed;inset:0;z-index:9999;background:#f5f9ff;display:grid;justify-items:center;align-items:start;overflow:auto;padding:20px;font:15px/1.5 Inter,system-ui,Segoe UI,sans-serif;color:#1f2a44";
+  const cardStyle = "background:#fff;border:1px solid #dbe4f1;border-radius:16px;padding:28px;width:min(420px,100%);box-shadow:0 3px 14px #1f2a4414;margin:auto 0;box-sizing:border-box";
+  const inputStyle = "display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid #dbe4f1;border-radius:8px;font:inherit;margin:6px 0 12px";
+  const buttonStyle = "border:0;background:#2b63c6;color:#fff;border-radius:9px;padding:10px 16px;font:inherit;cursor:pointer";
+  const lightButtonStyle = "border:0;background:#e7f0fd;color:#2b63c6;border-radius:9px;padding:10px 16px;font:inherit;cursor:pointer";
 
   let overlay = null;
   function showOverlay(title, intro, body) {
     hideOverlay();
     overlay = el("div", { id: "zivoraCloudOverlay", style: overlayStyle }, [
       el("div", { style: cardStyle }, [
-        el("div", { style: "font-size:22px;font-weight:750;color:#183d34", text: "ZIVORA" }),
+        el("div", { style: "font-size:22px;font-weight:750;color:#1b3a6b", text: "ZIVORA" }),
         el("h2", { style: "font-size:19px;margin:14px 0 6px", text: title }),
-        el("p", { style: "color:#73817b;margin:0 0 16px", text: intro }),
+        el("p", { style: "color:#56647c;margin:0 0 16px", text: intro }),
         ...body
       ])
     ]);
@@ -61,17 +61,17 @@
 
   function setBadge(text, tone) {
     if (!badge) {
-      badge = el("div", { id: "zivoraCloudBadge", style: "position:fixed;right:14px;bottom:14px;z-index:9000;background:#fff;border:1px solid #e5e9e2;border-radius:30px;padding:7px 12px;font:12px system-ui,sans-serif;color:#245b4b;box-shadow:0 3px 14px #20312d14;display:flex;gap:10px;align-items:center" });
+      badge = el("div", { id: "zivoraCloudBadge", style: "position:fixed;right:14px;bottom:14px;z-index:9000;background:#fff;border:1px solid #dbe4f1;border-radius:30px;padding:7px 12px;font:12px system-ui,sans-serif;color:#2b63c6;box-shadow:0 3px 14px #1f2a4414;display:flex;gap:10px;align-items:center" });
       document.body.append(badge);
     }
     badge.replaceChildren(el("span", { text }));
-    badge.style.color = tone === "warn" ? "#8a5a00" : "#245b4b";
+    badge.style.color = tone === "warn" ? "#8a5a00" : "#2b63c6";
     if (sb && familyId) {
-      const out = el("button", { style: "border:0;background:none;color:#245b4b;text-decoration:underline;cursor:pointer;font:inherit;padding:0", text: "Sign out" });
+      const out = el("button", { style: "border:0;background:none;color:#2b63c6;text-decoration:underline;cursor:pointer;font:inherit;padding:0", text: "Sign out" });
       out.addEventListener("click", signOut);
-      const logins = el("button", { id: "zivoraLearnerLogins", style: "border:0;background:none;color:#245b4b;text-decoration:underline;cursor:pointer;font:inherit;padding:0", text: "Learner logins" });
+      const logins = el("button", { id: "zivoraLearnerLogins", style: "border:0;background:none;color:#2b63c6;text-decoration:underline;cursor:pointer;font:inherit;padding:0", text: "Learner logins" });
       logins.addEventListener("click", showLearnerLogins);
-      if (isTeacher) badge.append(el("a", { id: "zivoraTeacherLink", href: "/teacher.html", style: "color:#245b4b", text: "Teacher review" }));
+      if (isTeacher) badge.append(el("a", { id: "zivoraTeacherLink", href: "/teacher.html", style: "color:#2b63c6", text: "Teacher review" }));
       badge.append(logins, out);
     }
   }
@@ -97,10 +97,10 @@
       if (error) { msg.textContent = "Sign-in failed: " + error.message; return; }
       start();
     });
-    const learnerLink = el("p", { style: "color:#73817b;font-size:14px;margin:14px 0 0" }, [
-      "Teacher? ", el("a", { href: "/teacher.html", id: "zivoraTeacherSignInLink", style: "color:#245b4b", text: "Teacher sign-in" }),
-      " · Learner? ", el("a", { href: "/learner.html", id: "zivoraLearnerLink", style: "color:#245b4b", text: "Go to your learning space" }),
-      " · Academy admin? ", el("a", { href: "/admin.html", id: "zivoraAdminLink", style: "color:#245b4b", text: "Admin sign-in" })
+    const learnerLink = el("p", { style: "color:#56647c;font-size:14px;margin:14px 0 0" }, [
+      "Teacher? ", el("a", { href: "/teacher.html", id: "zivoraTeacherSignInLink", style: "color:#2b63c6", text: "Teacher sign-in" }),
+      " · Learner? ", el("a", { href: "/learner.html", id: "zivoraLearnerLink", style: "color:#2b63c6", text: "Go to your learning space" }),
+      " · Academy admin? ", el("a", { href: "/admin.html", id: "zivoraAdminLink", style: "color:#2b63c6", text: "Admin sign-in" })
     ]);
     showOverlay("Sign in", "Parents open their family's learning records here. Teacher and academy admin logins work here too, and go to their own page.", [form, learnerLink]);
   }
@@ -205,7 +205,7 @@
   async function showLearnerLogins(note) {
     const list = el("div", { id: "zivoraLoginList" });
     const msg = messageLine();
-    if (typeof note === "string") { msg.style.color = "#245b4b"; msg.textContent = note; }
+    if (typeof note === "string") { msg.style.color = "#2b63c6"; msg.textContent = note; }
     const close = el("button", { type: "button", id: "zivoraLoginsClose", style: lightButtonStyle + ";margin-top:8px", text: "Close" });
     close.addEventListener("click", hideOverlay);
     showOverlay("Learner logins",
@@ -218,10 +218,10 @@
   }
 
   function loginRow(learner, msg, ready) {
-    const row = el("div", { style: "border-top:1px solid #e5e9e2;padding:10px 0", "data-learner": learner.name });
+    const row = el("div", { style: "border-top:1px solid #dbe4f1;padding:10px 0", "data-learner": learner.name });
     const head = el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:8px" }, [
       el("strong", { text: learner.name }),
-      el("span", { style: "color:#73817b;font-size:14px", text: learner.username ? "Username: " + learner.username : "No login yet" })
+      el("span", { style: "color:#56647c;font-size:14px", text: learner.username ? "Username: " + learner.username : "No login yet" })
     ]);
     const actions = el("div", { style: "margin-top:6px;display:flex;gap:6px;flex-wrap:wrap" });
     const form = el("form", { style: "display:none;margin-top:8px" });

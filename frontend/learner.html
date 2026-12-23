@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Zivora Academy | My learning space</title>
 <style>
-  :root { --ink:#20312d; --deep:#183d34; --green:#245b4b; --soft:#e8f1eb; --muted:#73817b; --line:#e5e9e2; --bg:#f7f7f1; --sun:#fff4d6; }
+  :root { --ink:#1f2a44; --deep:#1b3a6b; --green:#2b63c6; --soft:#e7f0fd; --muted:#56647c; --line:#dbe4f1; --bg:#f5f9ff; --sun:#fff1c2;
+    --c1:#2b63c6; --c2:#f2795b; --c3:#f4b740; --c4:#2fa588; --c5:#8a6ee0; --c6:#e46fa5; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.55 Inter, system-ui, "Segoe UI", sans-serif; }
   main { max-width:860px; margin:0 auto; padding:22px 18px 60px; }
@@ -13,7 +14,7 @@
   .brand { font-size:22px; font-weight:800; color:var(--deep); letter-spacing:.5px; }
   h1 { font-size:30px; margin:6px 0 4px; color:var(--deep); }
   h2 { font-size:20px; margin:0 0 12px; color:var(--deep); }
-  .card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:22px; margin:16px 0; box-shadow:0 3px 14px #20312d10; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:22px; margin:16px 0; box-shadow:0 3px 14px #1f2a4410; }
   .center { min-height:90vh; display:grid; place-items:center; }
   .center .card { width:min(420px,100%); }
   label { display:block; font-weight:650; margin:12px 0 4px; }
@@ -24,12 +25,12 @@
   button:disabled { opacity:.6; cursor:default; }
   .feelings { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:6px 0 14px; }
   .feelings button { background:var(--soft); color:var(--ink); font-weight:550; border:2px solid transparent; }
-  .feelings button[aria-pressed="true"] { border-color:var(--green); background:#d9ebe0; }
+  .feelings button[aria-pressed="true"] { border-color:var(--green); background:#d6e5fb; }
   .msg { min-height:1.5em; margin:10px 0 0; color:#a33; }
   .ok { color:var(--green); }
   .muted { color:var(--muted); }
   .list { display:grid; gap:10px; }
-  .item { border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:#fcfcf9; }
+  .item { border:1px solid var(--line); border-radius:12px; padding:12px 14px; background:#fbfcff; }
   .item .when { font-size:13px; color:var(--muted); }
   .tag { display:inline-block; font-size:13px; padding:2px 10px; border-radius:20px; background:var(--sun); margin-left:6px; }
   .subjects { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
@@ -44,7 +45,7 @@
   .voicebar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 16px; }
   .voicebar .langs { display:flex; gap:6px; }
   .voicebar .langs button { background:var(--soft); color:var(--ink); border:2px solid transparent; padding:8px 14px; }
-  .voicebar .langs button[aria-pressed="true"] { border-color:var(--green); background:#d9ebe0; }
+  .voicebar .langs button[aria-pressed="true"] { border-color:var(--green); background:#d6e5fb; }
   .voicebar label { display:flex; align-items:center; gap:8px; margin:0; font-weight:550; }
   .voicebar input[type=checkbox] { width:auto; display:inline; }
   button.mic { background:#c2562f; font-size:19px; padding:14px 22px; }
@@ -60,7 +61,7 @@
   /* Learner home (part one): menu and Today */
   nav.menu { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 6px; }
   nav.menu button { background:var(--soft); color:var(--ink); border:2px solid transparent; padding:10px 16px; }
-  nav.menu button[aria-current="page"] { border-color:var(--green); background:#d9ebe0; }
+  nav.menu button[aria-current="page"] { border-color:var(--green); background:#d6e5fb; }
   .today { display:grid; gap:8px; }
   .today button, .today p.line { text-align:left; width:100%; background:var(--sun); color:var(--ink); font-weight:550; margin:0; }
   .today p.line { padding:12px 18px; border-radius:11px; }
@@ -68,6 +69,18 @@
   .badges { display:flex; flex-wrap:wrap; gap:8px; }
   .comments { display:grid; gap:6px; margin:8px 0; }
   .badge { background:var(--sun); border-radius:14px; padding:10px 14px; font-weight:600; }
+  /* Sky and sunshine: a colour for each subject, Today lines and charts. */
+  .card { border-radius:20px; }
+  .brand .dot { color:var(--c2); }
+  .subjects button { border:0; border-left:8px solid var(--tile, var(--green)); background:var(--soft); background:color-mix(in srgb, var(--tile, var(--green)) 12%, #fff); }
+  .today button { border-left:6px solid var(--c3); }
+  .today button:nth-child(4n+1) { border-left-color:var(--c2); }
+  .today button:nth-child(4n+2) { border-left-color:var(--c4); }
+  .today button:nth-child(4n+3) { border-left-color:var(--c5); }
+  .badge { background:var(--sun); background:color-mix(in srgb, var(--c3) 24%, #fff); }
+  .zprogress { height:14px; border-radius:10px; background:#e2f3ee; background:color-mix(in srgb, var(--c4) 18%, #fff); overflow:hidden; margin:10px 0 4px; }
+  .zprogress span { display:block; height:100%; border-radius:10px; }
+  #weekChart { margin:6px 0 0; }
   /* The same space at every age; younger children get bigger, simpler screens. */
   body[data-band="young"] { font-size:20px; }
   body[data-band="young"] h1 { font-size:34px; }
@@ -140,7 +153,7 @@
 <!-- The learner's own space -->
 <main id="spaceView" hidden>
   <header>
-    <div class="brand">ZIVORA</div>
+    <div class="brand">ZIVORA<span class="dot">.</span></div>
     <button id="learnerSignOut" class="light" type="button">Sign out</button>
   </header>
   <div class="hello-row"><span id="helloAvatar"></span><h1 id="hello"></h1></div>
@@ -167,6 +180,12 @@
       <p class="muted note" id="todayLeft" hidden></p>
       <p class="msg" id="todayMsg" role="status"></p>
     </section>
+    <section class="card" id="weekCard" hidden>
+      <h2>📅 My learning week</h2>
+      <p class="muted" id="weekLine" style="margin:0 0 6px"></p>
+      <div id="weekChart"></div>
+      <p class="muted note" style="font-size:14px" data-older-only>Counts your learning chats, check-ins and journal entries. No marks.</p>
+    </section>
     <div id="notesHost"></div>
     <section class="card">
       <h2>My subjects</h2>
@@ -176,6 +195,7 @@
       <h2>My achievements</h2>
       <p class="muted" style="margin-top:0" data-older-only>For trying, exploring and thinking about your learning. Every badge stays yours.</p>
       <div class="badges" id="badgeList"></div>
+      <div id="badgeProgress"></div>
       <p class="muted note" id="badgeNext"></p>
     </section>
     <section class="card" id="sharedResourcesCard">
@@ -276,6 +296,7 @@
 <script src="/vendor/supabase.js"></script>
 <script src="privacy-notice.js"></script>
 <script src="voice.js"></script>
+<script src="charts.js"></script>
 <script src="learner-home-core.js"></script>
 <script src="projects-view.js"></script>
 <script src="notes-view.js"></script>

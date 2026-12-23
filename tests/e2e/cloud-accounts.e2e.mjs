@@ -509,6 +509,10 @@ check("The teacher page opens on Home, with a menu of sections", await d6.evalua
   && !document.querySelector('[data-teacher-section="home"]').hidden && document.querySelector('[data-teacher-section="checkins"]').hidden));
 check("The teacher sees the wellbeing alert first, at the top of her page", await d6.evaluate(() => document.querySelector('[data-teacher-section="home"]').firstElementChild?.id === "wellbeingAlerts" && document.getElementById("wellbeingAlerts").innerText.includes("Said they felt upset.")));
 const todayText = await d6.$eval("#teacherToday", d => d.innerText);
+await d6.waitForSelector('#teacherLearners:not([hidden]) [data-learner-row]', { timeout: 15000 });
+check("Home shows counts at a glance and a learners table with only her own learner", await d6.evaluate(() => document.querySelectorAll("#teacherGlance [data-glance]").length === 4
+  && Number(document.querySelector('#teacherGlance [data-glance="checkins"] strong').textContent) >= 1
+  && [...document.querySelectorAll("#teacherLearners [data-learner-row]")].map(r => r.dataset.learnerRow).join() === "Anamta"));
 check("Today lists the check-in waiting and the wellbeing note, for her learner only", todayText.includes("Review Anamta's Mathematics check-in") && todayText.includes("Read the wellbeing note on Anamta's") && !todayText.includes("Mayeda") && !todayText.includes("Hoorab"), todayText);
 check("Today lists wellbeing before check-ins", await d6.evaluate(() => [...document.querySelectorAll("#todayItems [data-today]")].map(b => b.dataset.today).indexOf("wellbeing") < [...document.querySelectorAll("#todayItems [data-today]")].map(b => b.dataset.today).indexOf("checkin")));
 await d6.click('#todayItems [data-today="checkin"]');
@@ -654,6 +658,12 @@ check("The subject button shows the learner where she'll carry on", true);
   await d5.click('#menu [data-go="home"]');
   await d5.waitForSelector('#badgeList [data-badge="first-chat"]', { timeout: 15000 });
   check("My home shows her badges and what's coming up", (await d5.evaluate(() => document.getElementById("achievementsCard").innerText)).includes("Coming up"));
+  check("My learning week counts her effort on each of the last seven days, today included, with no marks", Array.isArray(aj.week) && aj.week.length === 7 && aj.week[6].count >= 1
+    && aj.next.every(b => b.need > 0 && b.have <= b.need), JSON.stringify({ week: aj.week, next: aj.next }));
+  await d5.waitForSelector("#weekCard:not([hidden]) #weekChart svg", { timeout: 15000 });
+  check("My home shows My learning week as a bar chart and a bar towards her next badge", await d5.evaluate(() => !document.getElementById("weekCard").hidden
+    && document.querySelectorAll("#weekChart svg rect").length >= 7 && /You learned on \d+ day/.test(document.getElementById("weekLine").textContent)
+    && Boolean(document.querySelector("#badgeProgress [role=progressbar]"))));
   // Learner portal part three: My projects and portfolio.
   await d5.click('#menu [data-go="projects"]');
   await d5.waitForSelector("#projectTitle", { visible: true, timeout: 15000 });
@@ -1038,6 +1048,7 @@ await d2.evaluate(() => document.querySelector('#myChildren [data-child-tab="Ana
 await d2.waitForFunction(() => document.querySelector('#myChildren [data-child-subjects="Anamta"]'), { timeout: 15000 });
 const childText = await d2.$eval("#myChildren", d => d.innerText);
 const mathsLine = await d2.$eval('#myChildren [data-child-subject="Mathematics"]', d => d.innerText);
+check("My children draws a bar for each subject with evidence, with a colour key", await d2.evaluate(() => Boolean(document.querySelector('#myChildren [data-child-subject="Mathematics"] .subjectbar svg')) && Boolean(document.querySelector('#myChildren [data-child-subjects] .zlegend'))));
 check("Anamta's page shows each subject's levels from her evidence, the active pathway, the weekly report and the tutor's next step, with no percentages and no conversation",
   !mathsLine.includes("Not assessed yet") && /right on their own/.test(mathsLine) && childText.includes("Mathematics: version 2, active programme")
   && childText.includes("Latest:") && childText.includes("with the tutor") && childText.includes("Science") && !/%/.test(childText) && !childText.includes("Zivora:"), mathsLine);
@@ -1681,6 +1692,7 @@ await dTM.reload();
 await dTM.waitForSelector('[data-menu="workload"]', { visible: true, timeout: 20000 });
 await dTM.click('[data-menu="workload"]');
 await dTM.waitForSelector('#workloadCard [data-workload-hours]', { visible: true, timeout: 20000 });
+check("My workload draws the week's hours as a bar chart", await dTM.evaluate(() => document.querySelectorAll("#workloadCard [data-workload-chart] svg rect").length >= 1));
 const wText = await dTM.$eval("#workloadCard", d => d.innerText);
 check("My workload shows this week's class session and its teaching hours", wText.includes("07:00 · 50 min · Science (Workload class)") && wText.includes("50 min of class sessions this week"), wText.slice(0, 300));
 const tomorrow = await pg("select ((now() at time zone 'Asia/Karachi')::date + 1)::text");

@@ -64,6 +64,15 @@
       h.off ? el("p", { style: "margin:3px 0" }, [el("strong", { text: c.asHours(h.off) }), document.createTextNode(" off for a holiday or leave")]) : null,
       el("p", { class: "sub", style: "margin:3px 0", text: `This month: ${c.asHours(monthMin)} of class sessions and ${c.asHours(monthMeet)} of meetings.` })]);
 
+    // A bar chart of the week: class sessions and parent meetings per day, in hours.
+    const hoursChart = window.ZivoraCharts ? el("div", { "data-workload-chart": "", style: "margin:8px 0 4px" }, [
+      window.ZivoraCharts.pairedBars(days.map(d => ({
+        label: String(d.weekday).slice(0, 3),
+        a: d.items.filter(i => i.kind === "session" && !i.off).reduce((n, i) => n + i.minutes, 0) / 60,
+        b: d.items.filter(i => i.kind === "meeting").reduce((n, i) => n + i.minutes, 0) / 60
+      })), { width: 560, height: 160, colours: ["#2b63c6", "#f4b740"], label: "Hours this week, class sessions and parent meetings: " + days.map(d => `${d.weekday} ${c.asHours(d.items.filter(i => !i.off).reduce((n, i) => n + i.minutes, 0))}`).join(", ") }),
+      window.ZivoraCharts.legend([{ colour: "#2b63c6", label: "Class sessions" }, { colour: "#f4b740", label: "Parent meetings" }])
+    ]) : null;
     const dayRows = days.map(d => {
       const row = el("div", { "data-workload-day": d.day, style: "padding:6px 0;border-bottom:1px solid #eee" }, [
         el("strong", { text: `${d.weekday} ${day(d.day).replace(/^\w+,? /, "")}` + (d.off ? ` · ${d.off.kind === "holiday" ? "Holiday: " + d.off.name : "On leave"}` : "") })]);
@@ -81,6 +90,7 @@
     box.replaceChildren(
       el("p", { style: "margin:0 0 6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center" }, [el("strong", { "data-week-of": monday, text: "Week of " + day(monday) }), prev, now, next]),
       hoursBox,
+      hoursChart,
       block("The week", dayRows),
       block("Check-ins you asked for, not yet taken", asked.length ? asked : [empty("None waiting.")]),
       block("Lessons planned, not yet taught", toTeach.length ? toTeach : [empty("None waiting.")]),

@@ -138,7 +138,7 @@
 
   function lessonCard(l, canReview) {
     const p = l.plan || {};
-    const d = el("details", null, null, { "data-lesson": l.id, style: "margin:6px 0;border:1px solid #e5e9e2;border-radius:10px;padding:8px 10px" });
+    const d = el("details", null, null, { "data-lesson": l.id, style: "margin:6px 0;border:1px solid #dbe4f1;border-radius:10px;padding:8px 10px" });
     d.append(el("summary", null, `${day(l.created_at)} · ${l.unit || "Lesson"} · ${LESSON_STATUS[l.status] || l.status}`));
     add(d, para("Objective", p.objective), para("Length", p.duration_minutes ? `${p.duration_minutes} minutes. ${p.breaks || ""}` : p.breaks),
       para("Starter", p.starter_question), para("Retrieval practice", p.retrieval_practice), para("Links to earlier learning", p.links_to_prior_learning),
@@ -255,7 +255,7 @@
       list("Examples of work", x.examples_of_work), list("Needs attention", x.flags_for_attention));
     if (x.unknowns_and_missing_evidence) c.append(el("div", "note", "Unknown or missing: " + x.unknowns_and_missing_evidence));
     add(c, para("For the child", x.for_child));
-    const tc = el("div", null, null, { "data-teacher-comment": "", style: "margin-top:10px;padding:10px;border-left:3px solid #6b8;background:#f6fbf7" });
+    const tc = el("div", null, null, { "data-teacher-comment": "", style: "margin-top:10px;padding:10px;border-left:3px solid #5b8fe0;background:#f3f8ff" });
     tc.append(el("strong", null, "Teacher's comment"));
     tc.append(el("p", r.teacher_comment ? null : "sub", r.teacher_comment || "No comment from the teacher yet.", { style: "margin:4px 0;white-space:pre-wrap" }));
     if (canReview) {
