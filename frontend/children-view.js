@@ -41,7 +41,7 @@
       q("mastery_decisions", "subject,skill_key,decision,teacher_status,created_at"),   // the teacher's decisions (027)
       q("support_plans", "subject,skill,gap,plan,status,follow_up_on,created_at").eq("status", "open").order("created_at", { ascending: false }).limit(5),   // 028
       q("journal_entries", "area,observed_on,what_happened,author_name").order("observed_on", { ascending: false }).limit(3),
-      q("teacher_meetings", "starts_at,minutes,title,notes,status,outcome,teacher_name").neq("status", "cancelled").order("starts_at", { ascending: false }).limit(5)   // 030
+      q("teacher_meetings", "starts_at,minutes,title,notes,status,outcome,teacher_name").neq("status", "cancelled").order("starts_at", { ascending: false }).limit(5)   // 034
     ]);
     return {
       skills: core().applyDecisions(sk.data || [], dec.data || []), checkIns: ci.data || [], sessions: ts.data || [], report: (rp.data || [])[0] || null,
