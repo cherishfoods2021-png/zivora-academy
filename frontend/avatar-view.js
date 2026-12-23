@@ -48,7 +48,8 @@
   }
 
   // ---------- the learner's own space ----------
-  async function mountLearner({ sb, student, host, hello, buddy }) {
+  let avatarSeen = null;   // kept so the observer lives as long as the page
+  async function mountLearner({ sb, student, host, hello, buddy, refreshAchievements }) {
     const C = core();
     if (!C || !sb || !student || !host) return null;
     let saved = null, look = C.normalize(null), tab = "face", busy = false, stage = null, shown = "";
@@ -58,17 +59,13 @@
     // Rewards (phase 4): the effort badges this child has earned unlock new
     // things for the avatar. Worked out on the server from what the child did
     // (never marks or levels), the same as the badges on My home.
+    // The learner page loads the badges (My home) and shares them with an
+    // event, so rewards never cost an extra request. Elsewhere (or if the
+    // page passes nothing) the avatar asks for them itself.
     let earned = [], rewardsOk = false, fresh = [], lastEarned = 0;
     const seenKey = "zv-rewards-seen-" + student.id;
-    async function loadEarned() {
-      lastEarned = Date.now();
-      try {
-        const { data: { session } } = await sb.auth.getSession();
-        const r = await fetch("/api/learner/achievements", { headers: { Authorization: "Bearer " + (session ? session.access_token : "") } });
-        const a = await r.json().catch(() => ({}));
-        if (!r.ok) return;
-        earned = (a.earned || []).map(b => b.key); rewardsOk = true;
-      } catch (_) { return; /* rewards stay as they were until they load */ }
+    function takeBadges(a) {
+      earned = ((a && a.earned) || []).map(b => b.key); rewardsOk = true;
       // Rewards earned since this device last looked get a happy note.
       try {
         const seen = JSON.parse(localStorage.getItem(seenKey) || "null");
@@ -76,7 +73,20 @@
         localStorage.setItem(seenKey, JSON.stringify(earned));
       } catch (_) { /* no storage: no "new" note */ }
     }
-    await loadEarned();
+    async function loadEarned() {
+      lastEarned = Date.now();
+      if (refreshAchievements) { try { await refreshAchievements(); } catch (_) { /* keep what we have */ } return; }
+      try {
+        const { data: { session } } = await sb.auth.getSession();
+        const r = await fetch("/api/learner/achievements", { headers: { Authorization: "Bearer " + (session ? session.access_token : "") } });
+        const a = await r.json().catch(() => ({}));
+        if (r.ok) takeBadges(a);
+      } catch (_) { /* rewards stay as they were until they load */ }
+    }
+    let painted = false;
+    window.addEventListener("zivora:achievements", e => { takeBadges(e.detail); if (painted) { cheer(); paint(); } });
+    if (window.ZivoraLastAchievements) takeBadges(window.ZivoraLastAchievements);
+    else if (!refreshAchievements) await loadEarned();
     const label = (key, id) => (C.GROUPS.find(g => g.key === key).options.find(o => o[0] === id) || [, id])[1];
 
     const preview = el("div", { class: m3 ? "avatar-stage3d" : "avatar-big", id: "avatarPreview", role: "img" });
@@ -197,12 +207,14 @@
     }
     // Badges earned while the page is open (a chat finished, a journal entry
     // written) unlock their rewards when the child next opens My avatar.
-    new IntersectionObserver(es => {
-      if (!es.some(e => e.isIntersecting) || Date.now() - lastEarned < 5000) return;
+    avatarSeen = new IntersectionObserver(es => {
+      if (!es.some(e => e.isIntersecting) || Date.now() - lastEarned < 20000) return;
       loadEarned().then(() => { cheer(); paint(); });
-    }).observe(host);
+    });
+    avatarSeen.observe(host);
+    lastEarned = Date.now();
     cheer();
-    paint(); paintHello(); paintBuddy();
+    paint(); paintHello(); paintBuddy(); painted = true;
     return { get look() { return look; }, get saved() { return saved; }, get earned() { return earned; },
       openRewards() { tab = "rewards"; paint(); } };
   }

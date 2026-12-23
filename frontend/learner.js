@@ -267,6 +267,9 @@
       const r = await fetch("/api/learner/achievements", { headers: { Authorization: "Bearer " + (session ? session.access_token : "") } });
       const a = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error();
+      // Shared with My avatar, where each badge unlocks a reward.
+      window.ZivoraLastAchievements = a;
+      window.dispatchEvent(new CustomEvent("zivora:achievements", { detail: a }));
       list.replaceChildren(...(a.earned || []).map(b => { const n = el("span", "badge", b.icon + " " + b.title); n.dataset.badge = b.key; return n; }));
       if (!(a.earned || []).length) list.replaceChildren(el("p", "muted", "Your first badge is one chat with Zivora away!"));
       next.textContent = (a.next || []).length ? "Coming up: " + a.next.map(b => b.icon + " " + b.title).join(", ") : "You've earned every badge. Amazing! 🎉";
@@ -556,7 +559,7 @@
   let avatar = null;
   async function loadAvatar() {
     if (!window.ZivoraAvatar) return;
-    try { avatar = await window.ZivoraAvatar.mountLearner({ sb, student, host: $("avatarHost"), hello: $("helloAvatar"), buddy: $("buddyHost") }); }
+    try { avatar = await window.ZivoraAvatar.mountLearner({ sb, student, host: $("avatarHost"), hello: $("helloAvatar"), buddy: $("buddyHost"), refreshAchievements: loadAchievements }); }
     catch (_) { $("avatarHost").replaceChildren(); }
   }
 
