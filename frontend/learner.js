@@ -173,7 +173,7 @@
 
   // ---------- My home and the menu (learner portal part one) ----------
   const H = window.ZivoraLearnerHomeCore;
-  const SECTIONS = H ? H.SECTIONS : ["home", "learn", "checkins", "journal", "projects", "avatar"];
+  const SECTIONS = H ? H.SECTIONS : ["home", "learn", "checkins", "journal", "projects", "avatar", "island"];
   function sectionFromHash() {
     const h = location.hash.replace("#", "");
     return SECTIONS.includes(h) ? h : "home";
@@ -542,13 +542,26 @@
     showChildNotice(uid);
     showSection(sectionFromHash());
     await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns(), loadAchievements(), loadProjects(), loadNotes(), loadShared(), loadAvatar()]);
+    loadIsland();
   }
 
   // My avatar (041): the child's own character, beside Hello and in My avatar.
+  let avatar = null;
   async function loadAvatar() {
     if (!window.ZivoraAvatar) return;
-    try { await window.ZivoraAvatar.mountLearner({ sb, student, host: $("avatarHost"), hello: $("helloAvatar"), buddy: $("buddyHost") }); }
+    try { avatar = await window.ZivoraAvatar.mountLearner({ sb, student, host: $("avatarHost"), hello: $("helloAvatar"), buddy: $("buddyHost") }); }
     catch (_) { $("avatarHost").replaceChildren(); }
+  }
+
+  // Zivora Island (character world, phase 3): the child's avatar and buddy
+  // walk to a learning zone, which opens that subject in Learn with Zivora.
+  function loadIsland() {
+    if (!window.ZivoraIsland) return;
+    window.ZivoraIsland.mount({
+      host: $("islandHost"),
+      getLook: () => (avatar && avatar.saved) || null,
+      onZone: subject => go({ section: "learn", subject })
+    });
   }
 
   // A one-line, child-friendly privacy note the first time on this device.

@@ -348,8 +348,8 @@ await sleep(1000);
 await d5.waitForFunction(() => document.body.dataset.band && document.querySelectorAll("#homeSubjects button").length > 0, { timeout: 15000 });
 const homeText = await d5.evaluate(() => document.querySelector('[data-section="home"]').innerText);
 check("The learner space opens on My home: menu, Today and her subjects, nothing else showing", await d5.evaluate(() =>
-  !document.querySelector('[data-section="home"]').hidden && ["learn", "checkins", "journal", "avatar"].every(n => document.querySelector(`[data-section="${n}"]`).hidden)
-  && document.querySelectorAll("#menu [data-go]").length === 6 && document.querySelector('#menu [data-go="home"]').getAttribute("aria-current") === "page")
+  !document.querySelector('[data-section="home"]').hidden && ["learn", "checkins", "journal", "avatar", "island"].every(n => document.querySelector(`[data-section="${n}"]`).hidden)
+  && document.querySelectorAll("#menu [data-go]").length === 7 && document.querySelector('#menu [data-go="home"]').getAttribute("aria-current") === "page")
   && homeText.includes("Today") && homeText.includes("Mathematics"));
 check("A 7-year-old gets the young look; the page never shows her age or birth date", (await d5.evaluate(() => document.body.dataset.band)) === "young" && !/2019|age 7|7 years/.test(homeText));
 check("My home shows no skills, levels or marks (the old skills card is gone)", !(await d5.$("#masteryList")) && !/level|score|mastered|secure|correct/i.test(homeText));
@@ -765,9 +765,25 @@ check("The subject button shows the learner where she'll carry on", true);
   const { data: avB } = await userB.from("learner_avatars").select("student_id");
   check("She can't make one for her brother or save text that isn't a choice; her parent can't change it; another family sees none",
     Boolean(kAv) && Boolean(kBad) && (avB || []).length === 0 && (await pg("select look->>'headwear' from public.learner_avatars where student_id='" + anamta + "'")) === "crown");
-  await d5.click('#menu [data-go="learn"]');
+  // Character world phase 3: Zivora Island, learning zones that open the tutor.
+  const tutorRows = await pg("select count(*) from public.tutor_sessions");
+  await d5.click('#menu [data-go="island"]');
+  await d5.waitForSelector('[data-island-zone="maths"]', { visible: true, timeout: 20000 });
+  check("Zivora Island shows six learning zones", (await d5.$$eval("[data-island-zone]", b => b.map(x => x.dataset.islandZone).join(","))) === "maths,story,science,code,creative,life",
+    await d5.evaluate(() => document.querySelector("#islandStage canvas") && !document.getElementById("islandStage").hidden ? "drawn in 3D" : "list (no WebGL 2 here)"));
+  await d5.click('[data-island-zone="code"]');
+  await d5.waitForFunction(() => !document.getElementById("islandCard").hidden && document.getElementById("islandCardName").textContent.includes("Code City"), { timeout: 15000 });
+  const isleCard = await d5.$eval("#islandCard", c => c.innerText);
+  check("Tapping Code City offers coding with Zivora, with nothing scored or timed", isleCard.includes("Learn Coding & technology with Zivora") && !/level|score|mark|secure|correct|timer/i.test(isleCard)
+    && (await pg("select count(*) from public.tutor_sessions")) === tutorRows, isleCard);
+  await d5.click('[data-island-zone="maths"]');
+  await d5.waitForFunction(() => document.getElementById("islandCardName").textContent.includes("Math Mountain"), { timeout: 15000 });
+  await d5.click("#islandGo");
+  await d5.waitForFunction(() => !document.querySelector('[data-section="learn"]').hidden, { timeout: 15000 });
+  check("Learn on Math Mountain opens maths in Learn with Zivora", await d5.evaluate(() => document.querySelector('#menu [data-go="learn"]').getAttribute("aria-current") === "page"));
 }
-await d5.click('#tutorSubjects button[data-subject="maths"]');
+await d5.waitForFunction(() => !document.getElementById("tutorChat").hidden || document.querySelector('#tutorSubjects button[data-subject="maths"]:not([disabled])'), { timeout: 15000 });
+if (await d5.evaluate(() => document.getElementById("tutorChat").hidden)) await d5.click('#tutorSubjects button[data-subject="maths"]');
 await d5.waitForFunction(() => !document.getElementById("tutorChat").hidden && document.querySelectorAll("#tutorMessages .bubble").length === 1, { timeout: 15000 });
 check("The next maths session starts from the recorded next step", (await pg("select goal from public.tutor_sessions where student_id='" + anamta + "' and status='open'")) === "Carry on: Ask half of 12 fresh"
   && /Ask half of 12 fresh/.test(aiSeen.filter(x => x.name === "zivora_tutor_open").at(-1).instructions));

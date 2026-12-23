@@ -13,10 +13,10 @@ copies of any other platform's characters, avatars or islands.
 ## Phases
 1. **Avatar creator (built, in 3D):** every child makes their own avatar in their learning space and changes it whenever they like. It shows beside "Hello" in their space, on their tab in My children for their parents, and on My students for their teacher.
 2. **Companions (built):** Zippy the Fox (loves exploring), Ollie the Owl (loves knowing things), Piko the Panda (cheers you on) and Lumi the Dragon (loves imagining). Stars, gems and trophies for effort and learning milestones come later.
-3. The child's own room to decorate, with their achievements and projects.
-4. An interactive 2D Zivora Island.
+3. **Zivora Island (built, in 3D):** one island with six learning zones that open learning in that subject (moved ahead of the room at the owner's ask, "Start the island", 24 Dec 2026).
+4. The child's own room to decorate, with their achievements and projects.
 5. Small learning games and quests in each zone, tied to real learning objectives.
-6. Richer 3D exploration of the island, later.
+6. Richer exploration of the island, later.
 
 Each phase is a separate piece of work and goes live only with the owner's yes.
 
@@ -39,3 +39,11 @@ Each phase is a separate piece of work and goes live only with the owner's yes.
 - The lines are fixed in `frontend/avatar-core.js` (three per companion, picked by the date). They are about curiosity, effort and imagination, never about marks, results or levels, and never compare children. The AI tutor's teaching stays separate from the companions.
 - The choice is kept in the avatar's look (`companion`: none, zippy, ollie, piko or lumi) in `learner_avatars`, so there is no new table. Children who haven't picked one see "Pick a buddy" on My home.
 - Built in 3D by `buildCompanion()` in `frontend/avatar3d-core.js` (Zivora's own designs from simple shapes), with a 2D face for devices without WebGL 2.
+
+## Phase 3 in detail: Zivora Island
+- "🏝️ Zivora Island" in the child's menu. A small low-poly island with a plaza and fountain in the middle and sandy paths out to six zones, each with its own landmark: Math Mountain (Mathematics), Story Forest (English), Science Valley (Science), Code City (Coding & technology), Creative Cove (Creativity) and Life Skills Village (Life skills). Logical reasoning, Urdu and Islamic studies stay in Learn with Zivora for now.
+- The child taps a zone or its name. Their own avatar walks there along the paths with their buddy following, and a card offers "Learn <subject> with Zivora", which opens the tutor in that subject. Dragging turns the island. A new look or buddy saved in My avatar comes along on the next visit.
+- Not a game: no scores, timers, rankings or rewards, and nothing is saved, so no database change.
+- Light for Chromebooks and tablets: three.js loads only when the island is first opened; about 25,000 triangles with the avatar and buddy; drawn no sharper than 1.5x; about 15 drawings a second when nothing moves; nothing drawn off screen or in a hidden tab; and no movement at all for children whose device asks for less motion (the child is simply placed at the zone). Devices without WebGL 2 get the six zones as a list with the same cards.
+- Code: `frontend/island-core.js` (zones, island model, routes along the paths, and the live `IslandWorld` class made per three.js copy so Node can run it), `frontend/island.js` (loads three.js), `frontend/island-view.js` (the section, labels, card and list), tests in `frontend/island-core.test.js` and the browser test.
+
