@@ -5,18 +5,18 @@ Character World"). Zivora's characters and world are its own designs, not
 copies of any other platform's characters, avatars or islands.
 
 ## Owner's choices (23 Dec 2026)
-- **Style:** 2D cartoon. Light and quick on a Chromebook, tablet or phone.
+- **Style:** 3D cartoon (the owner first picked 2D, then chose 3D after trying a 3D sample on 23 Dec 2026). Devices that can't draw 3D (no WebGL 2) show the same choices as a 2D drawing.
 - **World:** one island with learning zones (for example Math Mountain, Story Forest, Science Valley, Code City, Creative Cove, Life Skills Village).
 - **Characters:** human avatars for the children, plus four animal companions of Zivora's own (proposed: a curious fox, a wise owl, a patient panda and a creative dragon; names and looks to be agreed before they are built).
 - **Where:** the web browser first, which also works on tablets and phones.
 
 ## Phases
-1. **Avatar creator (built):** every child makes their own avatar in their learning space and changes it whenever they like. It shows beside "Hello" in their space, on their tab in My children for their parents, and on My students for their teacher.
+1. **Avatar creator (built, in 3D):** every child makes their own avatar in their learning space and changes it whenever they like. It shows beside "Hello" in their space, on their tab in My children for their parents, and on My students for their teacher.
 2. Companion characters, and stars, gems and trophies for effort and learning milestones.
 3. The child's own room to decorate, with their achievements and projects.
 4. An interactive 2D Zivora Island.
 5. Small learning games and quests in each zone, tied to real learning objectives.
-6. Possibly richer 3D exploration, much later.
+6. Richer 3D exploration of the island, later.
 
 Each phase is a separate piece of work and goes live only with the owner's yes.
 
@@ -30,5 +30,6 @@ Each phase is a separate piece of work and goes live only with the owner's yes.
 
 ## Phase 1 in detail
 - Choices: skin tone (8), cheeks, hairstyle (9) and hair colour (9), clothes (T-shirt, hoodie, kurta, jumper, jacket, dress) and their colour, on the head (cap, woolly hat, hijab, topi, headband, bow, crown) with a colour for hats and extras, glasses, something extra (headphones, hearing aid, scarf, bow tie, star badge, earrings), how they look (happy, big smile, calm, surprised, cheeky wink, thinking) and a background. "Surprise me" picks at random; "Undo changes" goes back to the saved avatar.
+- Drawn in 3D by `frontend/avatar3d-core.js` (the character, made from simple shapes with flat cartoon shading) and `frontend/avatar3d.js` (the turnable stage in My avatar, which blinks and can wave and spin, and still pictures for buttons, tabs and "Hello"). three.js 0.170.0 is served from Zivora's own address (`/vendor/three.module.min.js`, about 690 KB) and only downloaded on pages that show an avatar. The stage draws only while it is on screen and draws less sharp on a slow device.
 - Stored in `learner_avatars` (migration 041): one row per learner, written only by the child's own login, read by the child, their guardians, their assigned teacher and admins. In the change log and the family export.
-- Drawn by `frontend/avatar-core.js` from its own shapes and colours; `frontend/avatar-view.js` puts it on the pages.
+- `frontend/avatar-core.js` holds the choices (and the 2D drawing used when 3D isn't available); `frontend/avatar-view.js` puts the avatar on the pages.

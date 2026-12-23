@@ -9,8 +9,9 @@
 //    their tab (My children, My students) and on the teacher's learner
 //    profile. Read only. Row Level Security returns only children the reader
 //    may already see, so another family's children never appear.
-// The drawings come from avatar-core.js and are built only from its fixed
-// shapes and colours (never from typed text).
+// The avatars are 3D (avatar3d.js, three.js, loaded only when needed), with
+// the 2D drawing from avatar-core.js on devices that can't draw 3D. Both are
+// built only from fixed shapes and colours (never from typed text).
 (function () {
   const core = () => window.ZivoraAvatarCore;
   function el(tag, attrs = {}, kids = []) {
@@ -26,15 +27,37 @@
     return t.content.firstElementChild;
   }
 
+  // 3D (the owner's choice): three.js is fetched only when an avatar is shown.
+  // Devices that can't draw 3D get the 2D drawing of the same choices.
+  let p3d = null;
+  const load3d = () => p3d || (p3d = import("/avatar3d.js").then(m => (m.supported() ? m : null)).catch(() => null));
+  const bgHex = look => (core().GROUPS.find(g => g.key === "bg").options.find(o => o[0] === core().normalize(look).bg) || [])[2] || "#CFEFDC";
+  // A round picture of the avatar: a 3D still where possible, else the 2D drawing.
+  function picture(look, size, kind = "bust") {
+    const box = el("span", { class: "zv-pic", style: `display:inline-block;width:${size}px;height:${size}px;border-radius:50%;overflow:hidden;line-height:0;vertical-align:middle;background:${bgHex(look)}` });
+    load3d().then(m => {
+      if (m) {
+        try { box.replaceChildren(el("img", { src: m.snapshot(look, size, kind), width: String(size), height: String(size), alt: "", style: "display:block;width:100%;height:100%" })); return; }
+        catch { /* fall through to 2D */ }
+      }
+      box.replaceChildren(drawing(look, size));
+    });
+    return box;
+  }
+
   // ---------- the learner's own space ----------
   async function mountLearner({ sb, student, host, hello }) {
     const C = core();
     if (!C || !sb || !student || !host) return null;
-    let saved = null, look = C.normalize(null), tab = "face", busy = false;
+    let saved = null, look = C.normalize(null), tab = "face", busy = false, stage = null, shown = "";
+    const m3 = await load3d();
     const { data, error } = await sb.from("learner_avatars").select("look").eq("student_id", student.id).maybeSingle();
     if (!error && data) { saved = C.normalize(data.look); look = { ...saved }; }
 
-    const preview = el("div", { class: "avatar-big", id: "avatarPreview", role: "img" });
+    const preview = el("div", { class: m3 ? "avatar-stage3d" : "avatar-big", id: "avatarPreview", role: "img" });
+    const wave = el("button", { type: "button", class: "light", id: "avatarWave", text: "👋 Wave" });
+    const spin = el("button", { type: "button", class: "light", id: "avatarSpin", "aria-pressed": "false", text: "🔄 Spin" });
+    wave.hidden = spin.hidden = !m3;
     const tabs = el("div", { class: "avatar-tabs", role: "tablist", "aria-label": "Parts of my avatar" });
     const options = el("div", { class: "avatar-options", id: "avatarOptions" });
     const save = el("button", { type: "button", id: "avatarSave", text: "Save my avatar" });
@@ -45,7 +68,9 @@
       el("h2", { text: "My avatar" }),
       el("p", { class: "muted", style: "margin-top:0", text: "Make a character that feels like you. You can change it any time." }),
       el("div", { class: "avatar-maker" }, [
-        el("div", { class: "avatar-stage" }, [preview, el("p", { class: "actions", style: "justify-content:center" }, [save, surprise, undo]), msg]),
+        el("div", { class: "avatar-stage" }, [preview,
+          el("p", { class: "actions", style: "justify-content:center;margin-top:6px" }, [wave, spin]),
+          el("p", { class: "actions", style: "justify-content:center" }, [save, surprise, undo]), msg]),
         el("div", {}, [tabs, options])
       ]),
       el("p", { class: "muted note", "data-older-only": "", text: "Your grown-ups and your teacher see your avatar too." })
@@ -53,12 +78,17 @@
 
     function paintHello() {
       if (!hello) return;
-      const btn = el("button", { type: "button", class: "avatar-hello", id: "helloAvatar", "aria-label": saved ? "My avatar" : "Make my avatar" }, [drawing(saved || look, 64)]);
+      const btn = el("button", { type: "button", class: "avatar-hello", id: "helloAvatar", "aria-label": saved ? "My avatar" : "Make my avatar" }, [picture(saved || look, 64)]);
       btn.addEventListener("click", () => { const go = document.querySelector('#menu [data-go="avatar"]'); if (go) go.click(); });
       hello.replaceChildren(btn);
     }
     function paint() {
-      preview.replaceChildren(drawing(look, 220));
+      const key = JSON.stringify(look);
+      if (key !== shown) {
+        shown = key;
+        if (m3) { if (stage) stage.set(look); else { try { stage = new m3.Stage(preview, look); } catch { stage = null; preview.className = "avatar-big"; preview.replaceChildren(drawing(look, 220)); } } }
+        else preview.replaceChildren(drawing(look, 220));
+      }
       preview.setAttribute("aria-label", "My avatar: " + C.describe(look));
       const changed = !saved || !C.same(look, saved);
       save.disabled = busy || !changed;
@@ -76,13 +106,15 @@
           const b = el("button", { type: "button", "data-avatar-choice": g.key + ":" + id, "aria-pressed": String(on), "aria-label": label, title: label,
             class: g.kind === "colour" ? "swatch" : "choice" });
           if (g.kind === "colour") b.style.background = hex;
-          else b.append(drawing({ ...look, [g.key]: id }, 64), el("span", { text: label }));
+          else b.append(picture({ ...look, [g.key]: id }, 64), el("span", { text: label }));
           b.addEventListener("click", () => { look = C.normalize({ ...look, [g.key]: id }); msg.textContent = ""; paint(); });
           row.append(b);
         }
         return el("div", {}, [el("h3", { text: g.label }), row]);
       }));
     }
+    wave.addEventListener("click", () => { if (stage) stage.wave(); });
+    spin.addEventListener("click", () => { if (stage) spin.setAttribute("aria-pressed", String(stage.toggleSpin())); });
     surprise.addEventListener("click", () => { look = C.random(); msg.textContent = ""; paint(); });
     undo.addEventListener("click", () => { if (saved) look = { ...saved }; msg.textContent = ""; paint(); });
     save.addEventListener("click", async () => {
@@ -145,7 +177,7 @@
       if (have && have.dataset.zvAvatar === sig) continue;
       const big = n.hasAttribute("data-student-profile");
       const badge = el("span", { "data-zv-avatar": sig, class: "zv-avatar", style: big
-        ? "display:block;margin:0 0 8px" : "display:inline-block;vertical-align:middle;margin:-4px 8px -4px -4px;line-height:0" }, [drawing(look, big ? 72 : 30)]);
+        ? "display:block;margin:0 0 8px" : "display:inline-block;vertical-align:middle;margin:-4px 8px -4px -4px;line-height:0" }, [picture(look, big ? 72 : 30)]);
       if (have) have.replaceWith(badge); else n.prepend(badge);
     }
   }
@@ -188,7 +220,7 @@
     tick();
   }
 
-  window.ZivoraAvatar = { mountLearner, refresh, drawing };
+  window.ZivoraAvatar = { mountLearner, refresh, drawing, picture };
   if (!document.querySelector("main#spaceView")) {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch); else watch();
   }

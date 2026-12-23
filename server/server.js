@@ -89,6 +89,12 @@ export function createApp(env = process.env, deps = {}) {
   app.get("/vendor/supabase.js", (_req, res) => {
     res.sendFile(require.resolve("@supabase/supabase-js/dist/umd/supabase.js"));
   });
+  // three.js for the 3D avatars (frontend/avatar3d.js), served from our own
+  // address so the page's rules (script-src 'self') still hold.
+  app.get("/vendor/three.module.min.js", (_req, res) => {
+    res.set("Cache-Control", "public, max-age=86400");
+    res.sendFile(path.join(path.dirname(require.resolve("three")), "three.module.min.js"));
+  });
 
   async function requireUser(req, res, next) {
     if (!authClient) return res.status(503).json({ error: "Cloud accounts are not configured on this server." });

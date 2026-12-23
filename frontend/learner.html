@@ -99,12 +99,15 @@
   .avatar-big { display:inline-block; line-height:0; border-radius:50%; box-shadow:0 4px 18px #20312d22; animation:zvbob 3s ease-in-out infinite; }
   @keyframes zvbob { 50% { transform:translateY(-4px); } }
   @media (prefers-reduced-motion: reduce) { .avatar-big { animation:none; } }
+  .avatar-stage3d { width:100%; max-width:300px; height:340px; margin:0 auto; border-radius:22px; overflow:hidden; background:radial-gradient(circle at 50% 35%, #fff4cf 0, #ffe08a 22%, #bcd8ff 55%, #8fbaf5 100%); cursor:grab; }
+  .avatar-stage3d:active { cursor:grabbing; }
+  .avatar-stage3d canvas { display:block; width:100%; height:100%; }
   .avatar-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
   .avatar-tabs button { padding:8px 12px; font-size:15px; }
   .avatar-options h3 { font-size:15px; margin:10px 0 6px; color:var(--deep); }
   .avatar-row { display:flex; flex-wrap:wrap; gap:8px; }
   .avatar-row button.choice { background:var(--soft); color:var(--ink); border:3px solid transparent; padding:4px 4px 6px; border-radius:14px; display:flex; flex-direction:column; align-items:center; gap:2px; font-size:13px; font-weight:550; width:86px; }
-  .avatar-row button.choice svg { border-radius:50%; }
+  .avatar-row button.choice svg, .avatar-row button.choice .zv-pic { border-radius:50%; }
   .avatar-row button.swatch { width:40px; height:40px; padding:0; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px var(--line); }
   .avatar-row button[aria-pressed="true"] { border-color:var(--green); box-shadow:0 0 0 2px var(--green); }
   body[data-band="young"] .avatar-row button.swatch { width:48px; height:48px; }
