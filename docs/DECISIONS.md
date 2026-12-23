@@ -44,6 +44,7 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 | 2026-12-21 | Families in Pakistan only for now; UK families after a legal check. | |
 | 2026-12-21 | Dashboard tabs per role: parents see the parent tabs only; children use the learner space; teachers use the teacher page; the owner/admin sees every tab, including the old prototypes and owner tools. | Owner chose "build it as proposed". |
 | 2026-12-23 | Teacher portal: build ChatGPT's teacher portal suggestions in four parts, in this order: teacher home (menu, Today, My students, My account), teacher approves AI work, mastery decisions, then interventions, observation journal and timeline. Each part goes live only with the owner's yes. Today is worked out by fixed rules from records, not by the AI. | Owner chose "All in order". |
+| 2026-12-23 | AI-written progress reports reach parents only after the learner's teacher approves them (reports already written stay visible). Teachers can edit AI drafts before use, and the AI's first version is always kept. Teachers can ask a learner for a check-in or a re-check; the child sees only the subject. | Teacher portal part two, from the owner's "All in order". |
 
 ## Open questions
 - Should one organisation-wide admin see every family?

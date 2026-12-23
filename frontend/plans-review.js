@@ -50,6 +50,22 @@
     finally { button.disabled = false; button.textContent = old; }
   }
 
+  // Teacher edits (026): open the editor in place of `button`; saving reloads.
+  function editButton(label, schemaKey, content, path, field, holder) {
+    const b = el("button", "btn light", label, { type: "button", "data-edit": schemaKey });
+    b.addEventListener("click", () => {
+      if (!window.ZivoraPlanEditor || !data.schemas) return;
+      const f = window.ZivoraPlanEditor.form(data.schemas[schemaKey], content, {
+        title: label,
+        save: async value => { await api("POST", path, { [field]: value }); await load(); },
+        cancel: () => f.replaceWith(b)
+      });
+      b.replaceWith(f);
+    });
+    return b;
+  }
+  const editedNote = (r, what) => (r.edited_at ? el("p", "sub", `Edited by the teacher on ${day(r.edited_at)}. The AI's first version is kept.`, { "data-edited": what }) : null);
+
   // ---------- containers ----------
   function card(id, title, tagline, intro) {
     const c = el("section", "card", null, { id, style: "margin-bottom:14px" });
@@ -120,7 +136,7 @@
     return body;
   }
 
-  function lessonCard(l) {
+  function lessonCard(l, canReview) {
     const p = l.plan || {};
     const d = el("details", null, null, { "data-lesson": l.id, style: "margin:6px 0;border:1px solid #e5e9e2;border-radius:10px;padding:8px 10px" });
     d.append(el("summary", null, `${day(l.created_at)} · ${l.unit || "Lesson"} · ${LESSON_STATUS[l.status] || l.status}`));
@@ -129,6 +145,8 @@
       list("Teaching steps", p.teaching_steps), para("Guided practice", p.guided_practice));
     if (p.independent_tasks) add(d, para("Support task", p.independent_tasks.support), para("Core task", p.independent_tasks.core), para("Extension", p.independent_tasks.extension));
     add(d, para("Exit check", p.exit_check), para("Real-life link", p.real_life_link), list("Resources", p.resources), para("Notes", p.notes_for_adult));
+    add(d, editedNote(l, "lesson"));
+    if (l.status === "planned" && canReview) d.append(editButton("Edit this lesson plan", "lesson", l.plan, "/lessons/" + l.id + "/edit", "plan"));
     if (l.status !== "planned") {
       add(d, para("What was taught", l.delivery?.taught), para("Not finished", l.delivery?.unfinished), para("Notes", l.delivery?.notes));
     } else {
@@ -153,6 +171,7 @@
     c.append(head);
     if (p.change_reason) c.append(el("p", "sub", "Reason: " + p.change_reason));
     if (p.review_note) c.append(el("p", "sub", "Review note: " + p.review_note));
+    add(c, editedNote(p, "pathway"));
     c.append(pathwayBody(p));
     if (p.status === "draft" && !canReview) {
       c.append(el("p", "sub", "Waiting for the teacher's review. If something doesn't fit your child, draft a new version above with a note on what to change.", { "data-waiting-teacher": "" }));
@@ -165,8 +184,8 @@
       ok.addEventListener("click", () => busy(ok, msg, () => api("POST", "/pathways/" + p.id + "/review", { action: "approve", note: note.value })));
       no.addEventListener("click", () => busy(no, msg, () => api("POST", "/pathways/" + p.id + "/review", { action: "reject", note: note.value })));
       const actions = el("div", "formactions");
-      actions.append(ok, no);
-      c.append(el("p", "sub", "Check the plan fits the learner. Approving makes it the active programme; the current one is kept as an earlier version."), note, actions, msg);
+      actions.append(ok, no, editButton("Edit before approving", "pathway", p.content, "/pathways/" + p.id + "/edit", "content"));
+      c.append(el("p", "sub", "Check the plan fits the learner. Edit anything that doesn't fit, then approve to make it the active programme; the current one is kept as an earlier version."), note, actions, msg);
     }
     if (p.status === "approved") {
       const lh = el("div", null, null, { style: "margin-top:10px" });
@@ -177,7 +196,7 @@
       plan.addEventListener("click", () => busy(plan, msg, () => api("POST", "/lessons", { pathway_id: p.id })));
       lh.append(plan, msg);
       if (!lessons.length) lh.append(el("p", "empty", "No lessons planned yet."));
-      for (const l of lessons) lh.append(lessonCard(l));
+      for (const l of lessons) lh.append(lessonCard(l, canReview));
       c.append(lh);
     }
     if (history.length) {
@@ -221,10 +240,12 @@
     const c = el("div", "card", null, { "data-report": r.id, "data-report-kind": r.kind || "weekly", style: "margin:10px 0;padding:14px" });
     const head = el("div", "sectionhead");
     const title = monthly ? `${name} · ${new Date(r.period_start + "T12:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" })} (monthly)` : `${name} · week of ${day(r.period_start)}`;
+    const RSTATUS = { draft: "Draft: parents see it once the teacher approves it", approved: "Approved by the teacher", rejected: "Sent back by the teacher" };
     head.append(el("h3", null, title, { style: "margin:0;font-size:16px" }), el("span", "tagline", `${day(r.period_start)} to ${day(r.period_end)}`));
     c.append(head);
+    if (r.status && r.status !== "approved") c.append(el("p", "sub", RSTATUS[r.status] + (r.review_note ? ". Note: " + r.review_note : ""), { "data-report-status": r.status, style: "font-weight:600" }));
     const f = r.facts || {}, t = f.tutor || {}, ci = f.check_ins || {};
-    c.append(el("p", "sub", "Written by the AI from Zivora's records. Only results the teacher approved count as assessed. The teacher's own comment, when there is one, is shown separately below.", { "data-ai-written": "" }));
+    c.append(el("p", "sub", (r.edited_at ? "Written by the AI from Zivora's records and edited by the teacher." : "Written by the AI from Zivora's records.") + " Only results the teacher approved count as assessed. The teacher's own comment, when there is one, is shown separately below.", { "data-ai-written": "" }));
     c.append(el("p", "sub", `Evidence this ${monthly ? "month" : "week"}: ${t.sessions || 0} tutor session(s), ${t.attempts || 0} attempt(s) (${t.right_on_own || 0} right on their own, ${t.right_with_help || 0} with help), ${ci.finished || 0} check-in(s), ${f.reflections || 0} reflection(s), ${(f.lessons || {}).delivered || 0} lesson(s) taught.`));
     if (f.evidence_is_thin) c.append(el("div", "note", `There is little evidence this ${monthly ? "month" : "week"}, so this report is provisional.`));
     const x = r.content || {};
@@ -245,6 +266,21 @@
       tc.append(box, save, msg);
     }
     c.append(tc);
+    if (canReview && r.status === "draft") {
+      const note = el("textarea", "field", null, { rows: "2", maxlength: "2000", "aria-label": "Note on this report", placeholder: "Optional note (shown with the report if you send it back)" });
+      const ok = el("button", "btn", "Approve for parents", { type: "button", "data-report-approve": "" });
+      const back = el("button", "btn ghost", "Send back", { type: "button" });
+      const msg = msgLine();
+      ok.addEventListener("click", () => busy(ok, msg, () => api("POST", "/reports/" + r.id + "/review", { action: "approve", note: note.value })));
+      back.addEventListener("click", () => busy(back, msg, () => api("POST", "/reports/" + r.id + "/review", { action: "reject", note: note.value })));
+      const actions = el("div", "formactions");
+      actions.append(ok, back, editButton("Edit before approving", "report", r.content, "/reports/" + r.id + "/edit", "content"));
+      const box = el("div", null, null, { "data-report-review": "", style: "margin-top:10px" });
+      box.append(el("strong", null, "Your review"),
+        el("p", "sub", "Parents see this report only after you approve it. Edit anything the evidence doesn't support, or send it back and write a new one."),
+        note, actions, msg);
+      c.append(box);
+    }
     return c;
   }
   function renderReports() {
@@ -262,7 +298,10 @@
     form.append(who, kind, week, go, msg);
     form.addEventListener("submit", e => { e.preventDefault(); busy(go, msg, () => api("POST", "/reports", { student_id: who.value, kind: kind.value, week_of: week.value })); });
     const parts = [form];
-    if (!data.reports.length) parts.push(el("p", "empty", "No reports yet."));
+    for (const w of data.waitingReports || []) {
+      parts.push(el("p", "note", `A ${w.kind === "monthly" ? "monthly" : "weekly"} report for ${names[w.student_id] || "your child"} (${day(w.period_start)} to ${day(w.period_end)}) is waiting for the teacher's review. You'll see it here once it is approved.`, { "data-report-waiting": "" }));
+    }
+    if (!data.reports.length && !(data.waitingReports || []).length) parts.push(el("p", "empty", "No reports yet."));
     const reviews = Object.fromEntries(data.learners.map(l => [l.id, l.canReview]));
     for (const r of data.reports) parts.push(reportCard(r, names[r.student_id] || "Learner", reviews[r.student_id]));
     reportBox.replaceChildren(...parts);

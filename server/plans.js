@@ -9,7 +9,7 @@ import rateLimit from "express-rate-limit";
 import {
   PLAN_SUBJECTS, PATHWAY_SCHEMA, cleanPathwayRequest, pathwayInstructions, pathwayInput,
   LESSON_SCHEMA, lessonInstructions, lessonInput, nextUnit, cleanDelivery,
-  REPORT_SCHEMA, weekOf, monthOf, reportFacts, reportInstructions, reportInput, learnerFacts
+  REPORT_SCHEMA, weekOf, monthOf, reportFacts, reportInstructions, reportInput, learnerFacts, cleanToSchema
 } from "./plans-core.js";
 import { ageFrom, localDay, startLevel, offered } from "./assessment-core.js";
 import { skillsForAi } from "./mastery-core.js";
@@ -61,9 +61,9 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
 
   router.get("/review", requireUser, async (req, res) => {
     const [p, l, r, s] = await Promise.all([
-      req.userDb.from("pathway_versions").select("id,student_id,subject,version,status,content,request,change_reason,evidence_used,reviewed_at,review_note,created_at").order("created_at", { ascending: false }).limit(200),
-      req.userDb.from("lesson_plans").select("id,student_id,pathway_id,subject,unit,status,plan,delivery,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
-      req.userDb.from("progress_reports").select("id,student_id,kind,period_start,period_end,facts,content,teacher_comment,teacher_comment_at,created_at").order("created_at", { ascending: false }).limit(60),
+      req.userDb.from("pathway_versions").select("id,student_id,subject,version,status,content,request,change_reason,evidence_used,reviewed_at,review_note,edited_at,created_at").order("created_at", { ascending: false }).limit(200),
+      req.userDb.from("lesson_plans").select("id,student_id,pathway_id,subject,unit,status,plan,delivery,edited_at,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
+      req.userDb.from("progress_reports").select("id,student_id,kind,period_start,period_end,facts,content,teacher_comment,teacher_comment_at,status,review_note,reviewed_at,edited_at,created_at").order("created_at", { ascending: false }).limit(60),
       req.userDb.from("students").select("id,display_name").order("created_at")
     ]);
     if (p.error || l.error || r.error) return res.status(400).json({ error: "Could not load plans." });
@@ -74,10 +74,19 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
       ...ids.map(id => req.userDb.rpc("zivora_is_teacher_of", { target_student: id }))
     ]);
     const canReview = ids.filter((_, i) => admin.data === true || teaches[i].data === true);
+    // Reports still waiting for the teacher, for a parent who can't read drafts (026): when, never what.
+    let waitingReports = [];
+    const others = ids.filter(id => !canReview.includes(id));
+    if (adminClient && others.length) {
+      const { data: w } = await adminClient.from("progress_reports").select("student_id,kind,period_start,period_end,created_at")
+        .in("student_id", others).eq("status", "draft").order("created_at", { ascending: false }).limit(20);
+      waitingReports = w || [];
+    }
     res.json({
       ready: Boolean(adminClient && ai), subjects: PLAN_SUBJECTS, thisWeek: weekOf(today()),
       learners: (s.data || []).map(x => ({ id: x.id, name: x.display_name, canReview: canReview.includes(x.id) })),
-      pathways: p.data, lessons: l.data, reports: r.data
+      pathways: p.data, lessons: l.data, reports: r.data, waitingReports,
+      schemas: { pathway: PATHWAY_SCHEMA, lesson: LESSON_SCHEMA, report: REPORT_SCHEMA }
     });
   });
 
@@ -232,10 +241,11 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
         input: reportInput({ learner: learnerFacts(s, ageFrom(s?.date_of_birth, now())), facts, ...data, strands }),
         schemaName: "zivora_progress_report", schema: REPORT_SCHEMA, maxOutputTokens: 4000, usage
       });
+      // A new report is a draft: parents read it once the learner's teacher approves it (026).
       const { data: saved, error } = await adminClient.from("progress_reports").insert({
-        student_id: studentId, kind, period_start: start, period_end: end, facts, content,
+        student_id: studentId, kind, period_start: start, period_end: end, facts, content, status: "draft",
         requested_by: req.user.id, ai_model: clip(ai.model || ai.name, 100), usage
-      }).select("id,period_start,period_end").single();
+      }).select("id,period_start,period_end,status").single();
       if (error) throw error;
       res.status(201).json(saved);
     } catch (e) {
@@ -258,6 +268,48 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
     if (error) return res.status(500).json({ error: "Could not save the comment. Please try again." });
     res.json({ saved: Boolean(comment) });
   });
+
+  // The learner's teacher (or an admin) approves a draft report, so parents can
+  // read it, or sends it back with a note (026).
+  router.post("/reports/:id/review", requireUser, needServer, limit, async (req, res) => {
+    if (!isUuid(req.params.id)) return res.status(404).json({ error: "Report not found." });
+    const { data: row } = await adminClient.from("progress_reports").select("id,student_id,status").eq("id", req.params.id).maybeSingle();
+    if (!row) return res.status(404).json({ error: "Report not found." });
+    if (!(await teacherFor(req, res, row.student_id, "Only this learner's teacher can approve a report."))) return;
+    const action = req.body?.action;
+    if (action !== "approve" && action !== "reject") return res.status(400).json({ error: "Choose approve or send back." });
+    if (row.status !== "draft") return res.status(409).json({ error: "This report has already been reviewed." });
+    const { data, error } = await adminClient.from("progress_reports").update({
+      status: action === "approve" ? "approved" : "rejected", reviewed_by: req.user.id, reviewed_at: now().toISOString(),
+      review_note: clip(req.body?.note, 2000).trim() || null
+    }).eq("id", row.id).eq("status", "draft").select("id");
+    if (error || !data?.length) return res.status(409).json({ error: "This report has already been reviewed." });
+    res.json({ status: action === "approve" ? "approved" : "rejected" });
+  });
+
+  // The learner's teacher (or an admin) edits AI work before it is used (026):
+  // a draft report, a draft pathway or a planned lesson. The AI's first version
+  // is kept beside the edited one.
+  function editRoute(path, table, column, aiColumn, schema, editable, what) {
+    router.post(path, requireUser, needServer, limit, async (req, res) => {
+      if (!isUuid(req.params.id)) return res.status(404).json({ error: what + " not found." });
+      const { data: row } = await adminClient.from(table).select(`id,student_id,status,${column},${aiColumn}`).eq("id", req.params.id).maybeSingle();
+      if (!row) return res.status(404).json({ error: what + " not found." });
+      if (!(await teacherFor(req, res, row.student_id, `Only this learner's teacher can edit this ${what.toLowerCase()}.`))) return;
+      if (row.status !== editable) return res.status(409).json({ error: `Only a ${editable === "planned" ? "planned lesson" : "draft"} can be edited.` });
+      const body = req.body?.[column];
+      if (!body || typeof body !== "object" || Array.isArray(body)) return res.status(400).json({ error: "Nothing to save." });
+      const cleaned = cleanToSchema(schema, body);
+      const { data, error } = await adminClient.from(table).update({
+        [column]: cleaned, [aiColumn]: row[aiColumn] ?? row[column], edited_by: req.user.id, edited_at: now().toISOString()
+      }).eq("id", row.id).eq("status", editable).select("id");
+      if (error || !data?.length) return res.status(409).json({ error: "This was reviewed meanwhile. Please reload." });
+      res.json({ saved: true });
+    });
+  }
+  editRoute("/reports/:id/edit", "progress_reports", "content", "ai_content", REPORT_SCHEMA, "draft", "Report");
+  editRoute("/pathways/:id/edit", "pathway_versions", "content", "ai_content", PATHWAY_SCHEMA, "draft", "Pathway");
+  editRoute("/lessons/:id/edit", "lesson_plans", "plan", "ai_plan", LESSON_SCHEMA, "planned", "Lesson");
 
   return router;
 }

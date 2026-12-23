@@ -201,6 +201,7 @@
         b.type = "button";
         b.dataset.subject = s.key;
         b.append(el("small", null, s.inProgress ? "Carry on where you stopped" : s.available ? s.topic : "Done for today. Come back tomorrow!"));
+        if (s.askedByTeacher && s.available) { b.dataset.asked = ""; b.append(el("small", null, "Your teacher asked for this one")); }
         b.disabled = !s.available;
         b.addEventListener("click", () => startCheckIn(s.key, b));
         return b;

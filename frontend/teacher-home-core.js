@@ -83,9 +83,10 @@
     for (const p of d.pathways || []) {
       if (who(p.student_id) && p.status === "draft") add("pathway", "plans", p.student_id, `Approve or reject ${who(p.student_id)}'s ${p.subject} pathway draft (version ${p.version})`, p.created_at);
     }
+    // A draft report reaches parents only once the teacher approves it (026).
     for (const r of d.reports || []) {
-      if (who(r.student_id) && !r.teacher_comment && dayOf(r.created_at) >= since) {
-        add("report", "reports", r.student_id, `Add your comment to ${who(r.student_id)}'s ${r.kind === "monthly" ? "monthly" : "weekly"} report (${r.period_start} to ${r.period_end})`, r.created_at);
+      if (who(r.student_id) && r.status === "draft") {
+        add("report", "reports", r.student_id, `Approve or send back ${who(r.student_id)}'s ${r.kind === "monthly" ? "monthly" : "weekly"} report (${r.period_start} to ${r.period_end})`, r.created_at);
       }
     }
     for (const l of d.lessons || []) {
