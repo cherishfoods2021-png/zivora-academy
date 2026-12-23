@@ -547,7 +547,7 @@
   // My avatar (041): the child's own character, beside Hello and in My avatar.
   async function loadAvatar() {
     if (!window.ZivoraAvatar) return;
-    try { await window.ZivoraAvatar.mountLearner({ sb, student, host: $("avatarHost"), hello: $("helloAvatar") }); }
+    try { await window.ZivoraAvatar.mountLearner({ sb, student, host: $("avatarHost"), hello: $("helloAvatar"), buddy: $("buddyHost") }); }
     catch (_) { $("avatarHost").replaceChildren(); }
   }
 

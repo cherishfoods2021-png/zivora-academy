@@ -40,13 +40,15 @@
         try { box.replaceChildren(el("img", { src: m.snapshot(look, size, kind), width: String(size), height: String(size), alt: "", style: "display:block;width:100%;height:100%" })); return; }
         catch { /* fall through to 2D */ }
       }
-      box.replaceChildren(drawing(look, size));
+      if (kind === "buddy") { const t = document.createElement("template"); t.innerHTML = core().buddySvg(core().normalize(look).companion, size); box.replaceChildren(t.content.firstElementChild); }
+      else box.replaceChildren(drawing(look, size));
     });
+    if (kind === "buddy") box.style.background = "#CFE6F7";
     return box;
   }
 
   // ---------- the learner's own space ----------
-  async function mountLearner({ sb, student, host, hello }) {
+  async function mountLearner({ sb, student, host, hello, buddy }) {
     const C = core();
     if (!C || !sb || !student || !host) return null;
     let saved = null, look = C.normalize(null), tab = "face", busy = false, stage = null, shown = "";
@@ -76,6 +78,21 @@
       el("p", { class: "muted note", "data-older-only": "", text: "Your grown-ups and your teacher see your avatar too." })
     ]));
 
+    // My buddy on My home: the chosen companion and today's friendly line
+    // (fixed lines, never about marks), or an invitation to pick one.
+    function paintBuddy() {
+      if (!buddy) return;
+      const id = (saved || {}).companion;
+      const info = C.COMPANIONS[id];
+      const go = el("button", { type: "button", class: "light", id: "buddyChoose", text: info ? "Change my buddy" : "Pick my buddy" });
+      go.addEventListener("click", () => { tab = "buddy"; paint(); const m = document.querySelector('#menu [data-go="avatar"]'); if (m) m.click(); });
+      buddy.replaceChildren(el("section", { class: "card buddy-card", id: "buddyCard", "data-buddy": id || "none" }, info
+        ? [el("div", { class: "buddy-pic" }, [picture(saved, 96, "buddy")]),
+           el("div", {}, [el("h2", { text: info.name }), el("p", { class: "buddy-line", text: "“" + C.buddyLine(id) + "”" }),
+             el("p", { class: "muted note", text: info.name.split(" ")[0] + " " + info.role + "." }), go])]
+        : [el("div", { class: "buddy-pic" }, [picture({ companion: "none" }, 96, "buddy")]),
+           el("div", {}, [el("h2", { text: "Pick a buddy" }), el("p", { text: "Zippy, Ollie, Piko or Lumi can learn alongside you." }), go])]));
+    }
     function paintHello() {
       if (!hello) return;
       const btn = el("button", { type: "button", class: "avatar-hello", id: "helloAvatar", "aria-label": saved ? "My avatar" : "Make my avatar" }, [picture(saved || look, 64)]);
@@ -106,7 +123,7 @@
           const b = el("button", { type: "button", "data-avatar-choice": g.key + ":" + id, "aria-pressed": String(on), "aria-label": label, title: label,
             class: g.kind === "colour" ? "swatch" : "choice" });
           if (g.kind === "colour") b.style.background = hex;
-          else b.append(picture({ ...look, [g.key]: id }, 64), el("span", { text: label }));
+          else b.append(picture({ ...look, [g.key]: id }, 64, g.key === "companion" ? "buddy" : "bust"), el("span", { text: label }));
           b.addEventListener("click", () => { look = C.normalize({ ...look, [g.key]: id }); msg.textContent = ""; paint(); });
           row.append(b);
         }
@@ -115,7 +132,8 @@
     }
     wave.addEventListener("click", () => { if (stage) stage.wave(); });
     spin.addEventListener("click", () => { if (stage) spin.setAttribute("aria-pressed", String(stage.toggleSpin())); });
-    surprise.addEventListener("click", () => { look = C.random(); msg.textContent = ""; paint(); });
+    // Surprise me changes the look but keeps the child's buddy.
+    surprise.addEventListener("click", () => { look = { ...C.random(), companion: look.companion }; msg.textContent = ""; paint(); });
     undo.addEventListener("click", () => { if (saved) look = { ...saved }; msg.textContent = ""; paint(); });
     save.addEventListener("click", async () => {
       busy = true; paint();
@@ -125,10 +143,10 @@
       if (!res.error && !(res.data || []).length) res = await sb.from("learner_avatars").insert({ student_id: student.id, look: row });
       busy = false;
       if (res.error) msg.textContent = "Your avatar didn't save. Please try again.";
-      else { saved = row; look = { ...row }; msg.className = "msg ok"; msg.textContent = "Saved! Looking great. ✨"; paintHello(); }
+      else { saved = row; look = { ...row }; msg.className = "msg ok"; msg.textContent = "Saved! Looking great. ✨"; paintHello(); paintBuddy(); }
       paint();
     });
-    paint(); paintHello();
+    paint(); paintHello(); paintBuddy();
     return { get look() { return look; }, get saved() { return saved; } };
   }
 

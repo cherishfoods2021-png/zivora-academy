@@ -316,10 +316,13 @@ function starRing(T, r, hole) {
 }
 
 // Where to put the camera: "bust" for head and shoulders (tabs, buttons),
-// "full" for the whole child (the stage in My avatar).
+// "full" for the whole child (the stage in My avatar), "buddy" for a
+// companion alone, "pair" for the child with their companion beside them.
 export function frame(T, camera, kind) {
   camera.fov = kind === "bust" ? 30 : 32;
   if (kind === "bust") { camera.position.set(0, 3.05, 7.4); camera.lookAt(0, 2.8, 0); }
+  else if (kind === "buddy") { camera.position.set(0, 1.15, 5.6); camera.lookAt(0, 0.95, 0); }
+  else if (kind === "pair") { camera.position.set(0.3, 2.3, 12.5); camera.lookAt(0.3, 1.75, 0); }
   else { camera.position.set(0, 2.2, 10.5); camera.lookAt(0, 1.95, 0); }
   camera.updateProjectionMatrix();
 }
@@ -348,3 +351,104 @@ export function triangles(root) {
   root.traverse(o => { if (o.geometry) { const g = o.geometry; n += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
   return Math.round(n);
 }
+
+// ---------- companions (character world, phase 2) ----------
+// Zivora's own four buddies, each about 1.7 units tall, standing on y = 0:
+// Zippy the Fox (curious explorer), Ollie the Owl (wise thinker),
+// Piko the Panda (friendly and patient), Lumi the Dragon (creative dreamer).
+// Returns { root, eyes, bob } or null for "none".
+export function buildCompanion(T, id) {
+  const grad = toonGradient(T);
+  const mats = [];
+  const mat = (hex, o = {}) => { const m = new T.MeshToonMaterial({ color: new T.Color(hex), gradientMap: grad, ...o }); mats.push(m); return m; };
+  const flat = (hex, o = {}) => { const m = new T.MeshBasicMaterial({ color: new T.Color(hex), ...o }); mats.push(m); return m; };
+  const mesh = (g, m, x = 0, y = 0, z = 0) => { const n = new T.Mesh(g, m); n.position.set(x, y, z); return n; };
+  const ball = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const n = mesh(new T.SphereGeometry(r, 22, 16), m, x, y, z); n.scale.set(sx, sy, sz); return n; };
+  const ink = flat("#2B1F1A"), white = flat("#FFFFFF");
+  const root = new T.Group(), eyes = [];
+  const eye = (x, y, z, r = 0.09, parent = root) => {
+    const e = new T.Group(); e.position.set(x, y, z);
+    e.add(mesh(new T.SphereGeometry(r, 14, 10), ink), mesh(new T.SphereGeometry(r * 0.35, 8, 6), white, r * 0.35, r * 0.35, r * 0.8));
+    e.scale.z = 0.6; parent.add(e); eyes.push(e); return e;
+  };
+  const smile = (y, z, w = 0.1, parent = root) => { const m = mesh(new T.TorusGeometry(w, 0.025, 6, 18, Math.PI), ink, 0, y, z); m.rotation.z = Math.PI; parent.add(m); };
+  switch (id) {
+    case "zippy": {   // fox: orange, white muzzle and chest, big tail, green explorer scarf
+      const fur = mat("#F28A2E"), cream = mat("#FFF3E2"), dark = mat("#3B2416");
+      root.add(ball(0.5, fur, 0, 0.55, 0, 1, 1.1, 0.95), ball(0.32, cream, 0, 0.5, 0.3, 1, 1.2, 0.6));
+      for (const s of [-1, 1]) { root.add(ball(0.14, dark, 0.22 * s, 0.08, 0.12, 1, 0.6, 1.3)); }
+      root.add(ball(0.5, fur, 0, 1.25, 0.05));
+      const snout = ball(0.2, cream, 0, 1.12, 0.45, 1.1, 0.8, 1.2); root.add(snout);
+      root.add(ball(0.06, dark, 0, 1.18, 0.66));
+      for (const s of [-1, 1]) {
+        const ear = mesh(new T.ConeGeometry(0.17, 0.4, 14), fur, 0.28 * s, 1.72, 0); ear.rotation.z = -0.25 * s; root.add(ear);
+        const tip = mesh(new T.ConeGeometry(0.07, 0.14, 10), dark, 0.33 * s, 1.88, 0.02); tip.rotation.z = -0.25 * s; root.add(tip);
+        eye(0.19 * s, 1.33, 0.44);
+      }
+      smile(1.03, 0.6, 0.07);
+      const tail = new T.Group(); tail.position.set(-0.35, 0.5, -0.4); tail.rotation.z = 0.7;
+      tail.add(ball(0.22, fur, 0, 0.3, 0, 1, 1.8, 1), ball(0.13, cream, 0, 0.72, 0, 1, 1.3, 1)); root.add(tail);
+      const scarf = mesh(new T.TorusGeometry(0.3, 0.07, 8, 22), mat("#3FA36B"), 0, 0.92, 0.05); scarf.rotation.x = Math.PI / 2; root.add(scarf);
+      root.add(mesh(new T.BoxGeometry(0.12, 0.28, 0.05), mat("#2F8A58"), 0.15, 0.75, 0.33));
+      return { root, eyes, tail, dispose: () => dispose(root, mats) };
+    }
+    case "ollie": {   // owl: brown, big round eyes with gold glasses, ear tufts, folded wings
+      const fur = mat("#8B5A3C"), belly = mat("#E9D2B0"), beak = mat("#F29A38");
+      root.add(ball(0.62, fur, 0, 0.8, 0, 1, 1.25, 0.95), ball(0.42, belly, 0, 0.7, 0.26, 1, 1.3, 0.7));
+      for (const s of [-1, 1]) {
+        root.add(ball(0.24, belly, 0.24 * s, 1.25, 0.43, 1, 1, 0.45));
+        eye(0.24 * s, 1.25, 0.55, 0.11);
+        const ring = mesh(new T.TorusGeometry(0.2, 0.03, 8, 22), flat("#D9A520"), 0.24 * s, 1.25, 0.58); root.add(ring);
+        const tuft = mesh(new T.ConeGeometry(0.1, 0.3, 10), fur, 0.38 * s, 1.75, 0); tuft.rotation.z = -0.4 * s; root.add(tuft);
+        const wing = ball(0.22, mat("#6E4429"), 0.58 * s, 0.75, -0.02, 0.5, 1.4, 0.9); wing.rotation.z = 0.2 * s; root.add(wing);
+        root.add(ball(0.1, beak, 0.17 * s, 0.07, 0.25, 1, 0.5, 1.4));
+      }
+      const b = mesh(new T.ConeGeometry(0.08, 0.2, 10), beak, 0, 1.08, 0.62); b.rotation.x = Math.PI / 2 + 0.6; root.add(b);
+      root.add(mesh(new T.BoxGeometry(0.05, 0.03, 0.03), flat("#D9A520"), 0, 1.27, 0.6));
+      // A little book under one wing (knowledge).
+      const book = mesh(new T.BoxGeometry(0.26, 0.32, 0.08), mat("#3A78D8"), -0.55, 0.45, 0.22); book.rotation.z = 0.3; root.add(book);
+      return { root, eyes, dispose: () => dispose(root, mats) };
+    }
+    case "piko": {   // panda: round and soft, black patches, a pink heart on the tummy
+      const white_ = mat("#FBFAF6"), black = mat("#2A2A30"), pink = mat("#F07C8A");
+      root.add(ball(0.55, white_, 0, 0.6, 0, 1.05, 1.05, 0.95));
+      for (const s of [-1, 1]) {
+        root.add(ball(0.17, black, 0.27 * s, 0.12, 0.15, 1, 0.75, 1.2));
+        const arm = ball(0.15, black, 0.5 * s, 0.75, 0.15, 1, 1.5, 1); arm.rotation.z = 0.5 * s; root.add(arm);
+        root.add(ball(0.15, black, 0.32 * s, 1.68, -0.02));
+        const patch = ball(0.13, black, 0.17 * s, 1.27, 0.38, 0.8, 1.1, 0.5); patch.rotation.z = 0.4 * s; root.add(patch);
+        eye(0.17 * s, 1.28, 0.44, 0.06);
+      }
+      root.add(ball(0.45, white_, 0, 1.28, 0.02, 1.08, 1, 1));
+      root.add(ball(0.06, black, 0, 1.14, 0.47, 1.3, 0.8, 1));
+      smile(1.04, 0.44, 0.07);
+      for (const s of [-1, 1]) root.add(ball(0.07, flat("#F07C8A", { transparent: true, opacity: 0.5 }), 0.3 * s, 1.12, 0.37, 1, 0.7, 0.4));
+      const heart = new T.Group(); heart.position.set(0, 0.7, 0.52);
+      for (const s of [-1, 1]) heart.add(ball(0.07, pink, 0.055 * s, 0.03, 0));
+      const tip = mesh(new T.ConeGeometry(0.09, 0.13, 12), pink, 0, -0.06, 0); tip.rotation.z = Math.PI; heart.add(tip);
+      root.add(heart);
+      return { root, eyes, dispose: () => dispose(root, mats) };
+    }
+    case "lumi": {   // dragon: purple with a teal belly, golden horns, little wings, a sparkle
+      const scale_ = mat("#8A5BD0"), belly = mat("#7FD6C8"), gold = mat("#F4CB45"), wingM = mat("#C9A8F2", { side: T.DoubleSide });
+      root.add(ball(0.52, scale_, 0, 0.6, 0, 1, 1.15, 0.95), ball(0.34, belly, 0, 0.55, 0.28, 1, 1.3, 0.6));
+      for (const s of [-1, 1]) {
+        root.add(ball(0.15, scale_, 0.25 * s, 0.1, 0.12, 1, 0.65, 1.3));
+        const horn = mesh(new T.ConeGeometry(0.07, 0.3, 10), gold, 0.2 * s, 1.72, -0.05); horn.rotation.z = -0.3 * s; root.add(horn);
+        const wing = mesh(new T.CircleGeometry(0.42, 3), wingM, 0.48 * s, 0.95, -0.3); wing.rotation.set(0, 0.6 * s, (s > 0 ? 0.2 : Math.PI - 0.2)); root.add(wing);
+        eye(0.18 * s, 1.33, 0.4, 0.1);
+      }
+      root.add(ball(0.47, scale_, 0, 1.3, 0.02));
+      root.add(ball(0.22, scale_, 0, 1.15, 0.36, 1.1, 0.8, 1));
+      for (const s of [-1, 1]) root.add(ball(0.03, flat("#4A2D7A"), 0.07 * s, 1.2, 0.56));
+      smile(1.07, 0.55, 0.08);
+      for (let i = 0; i < 4; i++) { const sp = mesh(new T.ConeGeometry(0.06, 0.16, 8), gold, 0, 1.45 - i * 0.28, -0.45 + i * 0.03); sp.rotation.x = -0.5; root.add(sp); }
+      const tail = mesh(new T.ConeGeometry(0.16, 0.7, 12), scale_, 0.3, 0.3, -0.45); tail.rotation.set(-1.0, 0, -0.6); root.add(tail);
+      // A floating sparkle (imagination).
+      const star = mesh(starRing(T, 0.12, 0), gold, 0.55, 1.75, 0.2); root.add(star);
+      return { root, eyes, star, dispose: () => dispose(root, mats) };
+    }
+    default: return null;
+  }
+}
+function dispose(root, mats) { root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const m of mats) m.dispose(); }
