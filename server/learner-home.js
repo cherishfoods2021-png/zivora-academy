@@ -80,7 +80,7 @@ export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/K
       const id = req.student.id;
       const [sessions, checkins, reflections] = await Promise.all([
         adminClient.from("tutor_sessions").select("subject,status,learner_messages,started_at").eq("student_id", id).limit(2000),
-        adminClient.from("ai_assessments").select("started_at,finished_at").eq("student_id", id).not("finished_at", "is", null).limit(2000),
+        adminClient.from("ai_assessments").select("subject,started_at,finished_at").eq("student_id", id).not("finished_at", "is", null).limit(2000),
         adminClient.from("learner_reflections").select("reflected_on,created_at").eq("student_id", id).limit(5000)
       ]);
       if (sessions.error || checkins.error || reflections.error) throw sessions.error || checkins.error || reflections.error;

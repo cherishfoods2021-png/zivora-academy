@@ -570,7 +570,9 @@
     window.ZivoraIsland.mount({
       host: $("islandHost"),
       getLook: () => (avatar && avatar.saved) || null,
-      onZone: subject => go({ section: "learn", subject })
+      onZone: subject => go({ section: "learn", subject }),
+      refreshAchievements: loadAchievements,
+      who: student.id
     });
   }
 
