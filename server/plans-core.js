@@ -198,6 +198,14 @@ export function weekOf(day) {
   return { start: isoDay(start), end: isoDay(new Date(start.getTime() + 6 * DAY)) };
 }
 
+// Calendar month that contains `day` ("YYYY-MM-DD").
+export function monthOf(day) {
+  const [y, m] = day.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const mm = String(m).padStart(2, "0");
+  return { start: `${y}-${mm}-01`, end: `${y}-${mm}-${String(last).padStart(2, "0")}` };
+}
+
 // Counts the server works out itself, so the report rests on real numbers.
 // dayOf turns a timestamp into the family's local "YYYY-MM-DD" (plain dates pass through).
 export function reportFacts({ start, end, tutorSessions = [], checkIns = [], skills = [], reflections = [], lessons = [], dayOf = t => String(t).slice(0, 10) }) {
@@ -232,9 +240,10 @@ export function reportFacts({ start, end, tutorSessions = [], checkIns = [], ski
   };
 }
 
-export function reportInstructions() {
+export function reportInstructions(kind = "weekly") {
+  const monthly = kind === "monthly";
   return `
-You write a weekly progress report on ONE learner for their parent and teacher,
+You write a ${monthly ? "monthly" : "weekly"} progress report on ONE learner for their parent and teacher,
 from Zivora's recorded evidence only. Rules (Zivora AI agent blueprint 3.5, 12):
 - Use only the facts and records given. Never invent answers, marks, topics,
   attendance or progress. If evidence is missing or thin, say so prominently in
@@ -257,7 +266,15 @@ from Zivora's recorded evidence only. Rules (Zivora AI agent blueprint 3.5, 12):
   with its working stage (Stage 1 Foundation, 2 Building, 3 Extending, 4
   Advanced) and how much evidence there is ("none" or "partial" stated plainly).
   Never give one grade for a subject, and never present a stage as a school
-  grade or an age level.
+  grade or an age level.${monthly ? `
+- This is a MONTHLY report: in summary and interpretations, cover overall
+  development over the month, progress subject by subject, how skills moved
+  toward mastery, retention (recall checks due or passed), and learning habits
+  and engagement (how often and how long they learned). Strengths and areas
+  needing attention both appear. Recommendations for the teacher go in
+  next_steps.` : ""}
+- Everything you write is the AI's reading of the records. The learner's
+  teacher may add their own comment separately; never write as the teacher.
 `.trim();
 }
 

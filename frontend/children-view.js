@@ -32,7 +32,7 @@
       q("skill_progress", "subject,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review,updated_at"),
       q("ai_assessments", "id,subject,status,current_level,started_at,finished_at").order("started_at", { ascending: false }).limit(3),
       q("tutor_sessions", "id,subject,status,started_at,summary").order("started_at", { ascending: false }).limit(3),
-      q("progress_reports", "id,kind,period_start,period_end,created_at").order("created_at", { ascending: false }).limit(1),
+      q("progress_reports", "id,kind,period_start,period_end,created_at,home:content->how_parents_can_help").order("created_at", { ascending: false }).limit(1),
       q("pathway_versions", "id,subject,version,status").in("status", ["approved", "draft"]).order("subject"),
       q("class_group_members", "group_id,student_id"),
       sb.from("timetable_slots").select("group_id,subject,weekday,starts_at,minutes"),
@@ -77,8 +77,10 @@
     const pw = d.pathways.map(p => line(`${p.subject}: version ${p.version}, ${p.status === "approved" ? "active programme" : "draft waiting for the teacher"}`));
     parts.push(section("Learning pathway", pw.length ? [...pw, go("Open pathways", "pathway")] : [empty("No pathway yet."), go("Open pathways", "pathway")]));
 
-    parts.push(section("Weekly report", d.report
-      ? [line(`Latest: ${day(d.report.period_start)} to ${day(d.report.period_end)}`), go("Read reports", "reports")]
+    parts.push(section("Ideas for home", homeBlock(child, d, look)));
+
+    parts.push(section("Latest report", d.report
+      ? [line(`Latest: ${d.report.kind === "monthly" ? "monthly" : "weekly"}, ${day(d.report.period_start)} to ${day(d.report.period_end)}`), go("Read reports", "reports")]
       : [empty("No report yet. You can ask for one on the Reports tab."), go("Open reports", "reports")]));
 
     const wk = d.week.map(s => line(`${s.day} ${s.time} · ${s.subject}` + (s.group ? ` (${s.group})` : ""), { "data-child-slot": "" }));
@@ -88,7 +90,42 @@
     box.replaceChildren(...parts);
   }
 
+  // Ideas for learning at home. "We did this" sends a short note to the
+  // child's teacher in Messages (migration 024), so it is kept with the family's
+  // conversation; it never changes a skill or a mark by itself.
+  let sbRef = null;
+  function homeBlock(child, d, look) {
+    const c = core();
+    const ideas = c.homeIdeas(d.report, look, child.display_name);
+    const kids = [];
+    if (!ideas.length) kids.push(empty("Ideas appear here once there is a report or a skill worth a look."));
+    for (const idea of ideas) {
+      const row = el("div", { "data-home-idea": "", style: "padding:6px 0;border-bottom:1px solid #eee" }, [line(idea.text), el("p", { class: "sub", style: "margin:0", text: idea.source })]);
+      const done = el("button", { class: "btn light", type: "button", text: "We did this", style: "margin-top:4px" });
+      done.addEventListener("click", () => {
+        const note = el("textarea", { class: "field", rows: "2", maxlength: "1500", "aria-label": "What you noticed", placeholder: "What did you notice? Did they do it on their own or with help? (optional)" });
+        const send = el("button", { class: "btn", type: "button", text: "Tell the teacher" });
+        const msg = el("p", { class: "sub", style: "min-height:1.2em;margin:4px 0" });
+        send.addEventListener("click", async () => {
+          send.disabled = true;
+          const body = "Home activity done: " + idea.text + (note.value.trim() ? "\n" + note.value.trim() : "");
+          const { error } = await sbRef.from("family_messages").insert({ student_id: child.id, body: body.slice(0, 4000) });
+          send.disabled = false;
+          msg.textContent = error ? "Could not send. Please try again." : "Sent to the teacher. You'll find it in Messages on the Parent Dashboard tab.";
+          if (!error) { note.remove(); send.remove(); }
+        });
+        done.replaceWith(note, send, msg);
+      });
+      row.append(done);
+      kids.push(row);
+    }
+    kids.push(el("p", { class: "sub", style: "margin:8px 0 2px", text: "Helping at home:" }));
+    for (const t of c.TIPS) kids.push(el("p", { class: "sub", style: "margin:0", text: "· " + t }));
+    return kids;
+  }
+
   async function mount(host, sb, familyId) {
+    sbRef = sb;
     if (!host || !sb || !core()) return;
     let q = sb.from("students").select("id,display_name,enrolment_status,optional_subjects,family_id").order("created_at");
     if (familyId) q = q.eq("family_id", familyId);

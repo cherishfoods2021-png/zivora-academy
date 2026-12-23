@@ -99,14 +99,41 @@
     });
     card.append(block("Your password", [pForm]));
 
+    // What's new: which kinds of news show at the top of the dashboard (migration 025).
+    const nc = window.ZivoraNoticesCore;
+    if (nc) {
+      const { data: mine } = await sb.from("notice_settings").select("*").eq("profile_id", session.user.id).maybeSingle();
+      const on = nc.choices(mine);
+      const boxes = {};
+      const rows = nc.KINDS.map(([k, label]) => {
+        const box = el("input", { type: "checkbox", "data-notice-kind": k });
+        box.checked = on[k];
+        boxes[k] = box;
+        return el("label", { style: "display:block;margin:2px 0" }, [box, document.createTextNode(" " + label)]);
+      });
+      const saveN = el("button", { class: "btn light", type: "button", text: "Save choices", "data-save-notices": "" });
+      const nMsg = el("p", { class: "sub", style: "min-height:1.2em;margin:4px 0" });
+      saveN.addEventListener("click", async () => {
+        saveN.disabled = true;
+        const row = { profile_id: session.user.id };
+        for (const [k] of nc.KINDS) row[k] = boxes[k].checked;
+        const { error } = await sb.from("notice_settings").upsert(row, { onConflict: "profile_id" });
+        saveN.disabled = false;
+        nMsg.textContent = error ? "Could not save. Please try again." : "Saved.";
+      });
+      card.append(block("What's new on your dashboard", [
+        el("p", { class: "sub", style: "margin:0 0 4px", text: "Choose what shows in What's new at the top of your home screen. These are shown in the app only; Zivora doesn't email them." }),
+        ...rows, saveN, nMsg
+      ]));
+    }
+
     // Privacy
     const { data: consents } = await sb.from("consents").select("profile_id,wording_version,agreed_at").eq("family_id", familyId).eq("profile_id", session.user.id).order("agreed_at", { ascending: false }).limit(1);
     const cfg = window.ZIVORA_CONFIG || {};
     const contact = window.ZivoraPrivacy ? window.ZivoraPrivacy.contactLine(cfg) : "the academy";
     card.append(block("Privacy", [
       el("p", { "data-consent": "", style: "margin:3px 0", text: consents && consents.length ? `You agreed to the privacy notice (version ${consents[0].wording_version}) on ${day(consents[0].agreed_at)}.` : "You haven't agreed to the privacy notice yet." }),
-      el("p", { class: "sub", style: "margin:3px 0", text: `To get a copy of everything Zivora holds about your family, to correct a child's details, or to have your family's records deleted, contact ${contact}. It is done within 30 days.` }),
-      el("p", { class: "sub", style: "margin:3px 0", text: "Announcements, messages and reports show here in the app. Nothing about them is emailed." })
+      el("p", { class: "sub", style: "margin:3px 0", text: `To get a copy of everything Zivora holds about your family, to correct a child's details, or to have your family's records deleted, contact ${contact}. It is done within 30 days.` })
     ]));
 
     host.prepend(card);

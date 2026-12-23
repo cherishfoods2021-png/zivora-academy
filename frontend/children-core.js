@@ -56,6 +56,26 @@
       .map(k => ({ subject: k.subject, skill: k.skill, level: k.status }));
   }
 
+  // Ideas for learning at home: the latest report's own suggestions (written by
+  // the AI from the records), else one light idea per skill worth a look.
+  // Never a test at home: short, everyday, the child tries first.
+  function homeIdeas(report, look, childName, max = 3) {
+    const fromReport = (report && Array.isArray(report.home) ? report.home : []).filter(x => typeof x === "string" && x.trim());
+    if (fromReport.length) {
+      const what = report.kind === "monthly" ? "monthly" : "weekly";
+      return fromReport.slice(0, max).map(text => ({ text: text.trim(), source: `From the ${what} report (${report.period_start} to ${report.period_end}), written by the AI from the records` }));
+    }
+    return (look || []).slice(0, max).map(a => ({
+      text: `${a.subject}, ${a.skill}: ask ${childName} to show you this with an everyday example and to explain how they did it. Let them try before you help, and keep it to ten minutes.`,
+      source: "From the skills worth a look"
+    }));
+  }
+  const TIPS = [
+    "Short and often beats long and rare: ten to twenty minutes, then stop while it's still fun.",
+    "Ask how they worked it out before saying whether it's right.",
+    "Praise effort and good thinking, not marks, and never compare brothers and sisters."
+  ];
+
   const hhmm = t => String(t || "").slice(0, 5);
   function until(start, minutes) {
     const [h, m] = hhmm(start).split(":").map(Number);
@@ -78,7 +98,7 @@
     return (holidays || []).filter(h => h.ends_on >= today).sort((a, b) => a.starts_on.localeCompare(b.starts_on))[0] || null;
   }
 
-  const api = { SUBJECTS, OPTIONAL, LEVELS, subjectRows, attention, achievements, weekSlots, nextHoliday, until };
+  const api = { SUBJECTS, OPTIONAL, LEVELS, TIPS, subjectRows, attention, achievements, homeIdeas, weekSlots, nextHoliday, until };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZivoraChildrenCore = api;
 })(typeof window !== "undefined" ? window : globalThis);
