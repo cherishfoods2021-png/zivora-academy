@@ -9,7 +9,7 @@ import rateLimit from "express-rate-limit";
 import {
   PLAN_SUBJECTS, PATHWAY_SCHEMA, cleanPathwayRequest, pathwayInstructions, pathwayInput,
   LESSON_SCHEMA, lessonInstructions, lessonInput, nextUnit, cleanDelivery,
-  REPORT_SCHEMA, weekOf, reportFacts, reportInstructions, reportInput, learnerFacts
+  REPORT_SCHEMA, weekOf, monthOf, reportFacts, reportInstructions, reportInput, learnerFacts
 } from "./plans-core.js";
 import { ageFrom, localDay, startLevel, offered } from "./assessment-core.js";
 import { skillsForAi } from "./mastery-core.js";
@@ -42,13 +42,13 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
     return false;
   }
   // The learner's teacher, or an admin: the people who approve a pathway.
-  async function teacherFor(req, res, studentId) {
+  async function teacherFor(req, res, studentId, message = "Only this learner's teacher can approve or reject a pathway.") {
     const [t, a] = await Promise.all([
       req.userDb.rpc("zivora_is_teacher_of", { target_student: studentId }),
       req.userDb.rpc("zivora_is_admin")
     ]);
     if (t.data === true || a.data === true) return true;
-    res.status(403).json({ error: "Only this learner's teacher can approve or reject a pathway." });
+    res.status(403).json({ error: message });
     return false;
   }
   async function student(id) {
@@ -63,7 +63,7 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
     const [p, l, r, s] = await Promise.all([
       req.userDb.from("pathway_versions").select("id,student_id,subject,version,status,content,request,change_reason,evidence_used,reviewed_at,review_note,created_at").order("created_at", { ascending: false }).limit(200),
       req.userDb.from("lesson_plans").select("id,student_id,pathway_id,subject,unit,status,plan,delivery,created_at,updated_at").order("created_at", { ascending: false }).limit(100),
-      req.userDb.from("progress_reports").select("id,student_id,kind,period_start,period_end,facts,content,created_at").order("created_at", { ascending: false }).limit(60),
+      req.userDb.from("progress_reports").select("id,student_id,kind,period_start,period_end,facts,content,teacher_comment,teacher_comment_at,created_at").order("created_at", { ascending: false }).limit(60),
       req.userDb.from("students").select("id,display_name").order("created_at")
     ]);
     if (p.error || l.error || r.error) return res.status(400).json({ error: "Could not load plans." });
@@ -208,14 +208,15 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
   router.post("/reports", requireUser, ready, aiLimit, async (req, res) => {
     const studentId = req.body?.student_id;
     if (!(await adultFor(req, res, studentId))) return;
+    const kind = req.body?.kind === "monthly" ? "monthly" : "weekly";
     const day = /^\d{4}-\d{2}-\d{2}$/.test(req.body?.week_of || "") ? req.body.week_of : today();
-    const { start, end } = weekOf(day);
+    const { start, end } = kind === "monthly" ? monthOf(day) : weekOf(day);
     try {
       const s = await student(studentId);
       // A day either side, then filtered by the family's local day.
       const from = new Date(Date.parse(start + "T00:00:00Z") - 86_400_000).toISOString(), to = new Date(Date.parse(end + "T23:59:59Z") + 86_400_000).toISOString();
       const [ts, ci, sp, rf, lp] = await Promise.all([
-        adminClient.from("tutor_sessions").select("subject,status,goal,summary,evidence,wellbeing_flag,started_at,finished_at,last_activity_at").eq("student_id", studentId).gte("started_at", from).lte("started_at", to).order("started_at").limit(100),
+        adminClient.from("tutor_sessions").select("subject,status,goal,summary,evidence,wellbeing_flag,started_at,finished_at,last_activity_at").eq("student_id", studentId).gte("started_at", from).lte("started_at", to).order("started_at").limit(kind === "monthly" ? 300 : 100),
         adminClient.from("ai_assessments").select("subject,status,result,wellbeing_flag,started_at,finished_at").eq("student_id", studentId).gte("started_at", from).lte("started_at", to).limit(50),
         adminClient.from("skill_progress").select("subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review").eq("student_id", studentId).limit(200),
         adminClient.from("learner_reflections").select("reflected_on,learned,challenge,feeling,created_at").eq("student_id", studentId).gte("reflected_on", start).lte("reflected_on", end).limit(30),
@@ -227,12 +228,12 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
       const facts = reportFacts({ start, end, ...data, dayOf: t => localDay(t, timeZone) });
       const usage = {};
       const content = await ai.generateJson({
-        instructions: reportInstructions(),
+        instructions: reportInstructions(kind),
         input: reportInput({ learner: learnerFacts(s, ageFrom(s?.date_of_birth, now())), facts, ...data, strands }),
         schemaName: "zivora_progress_report", schema: REPORT_SCHEMA, maxOutputTokens: 4000, usage
       });
       const { data: saved, error } = await adminClient.from("progress_reports").insert({
-        student_id: studentId, kind: "weekly", period_start: start, period_end: end, facts, content,
+        student_id: studentId, kind, period_start: start, period_end: end, facts, content,
         requested_by: req.user.id, ai_model: clip(ai.model || ai.name, 100), usage
       }).select("id,period_start,period_end").single();
       if (error) throw error;
@@ -241,6 +242,21 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
       console.error("Writing a report failed:", e?.message || e);
       res.status(500).json({ error: "Zivora couldn't write the report. Please try again." });
     }
+  });
+
+  // The learner's teacher (or an admin) adds or changes their own comment on a
+  // report. It is shown apart from the AI's write-up.
+  router.post("/reports/:id/comment", requireUser, needServer, limit, async (req, res) => {
+    if (!isUuid(req.params.id)) return res.status(404).json({ error: "Report not found." });
+    const { data: row } = await adminClient.from("progress_reports").select("id,student_id").eq("id", req.params.id).maybeSingle();
+    if (!row) return res.status(404).json({ error: "Report not found." });
+    if (!(await teacherFor(req, res, row.student_id, "Only this learner's teacher can comment on a report."))) return;
+    const comment = clip(req.body?.comment, 4000).trim();
+    const { error } = await adminClient.from("progress_reports").update({
+      teacher_comment: comment || null, teacher_comment_by: comment ? req.user.id : null, teacher_comment_at: comment ? now().toISOString() : null
+    }).eq("id", row.id);
+    if (error) return res.status(500).json({ error: "Could not save the comment. Please try again." });
+    res.json({ saved: Boolean(comment) });
   });
 
   return router;

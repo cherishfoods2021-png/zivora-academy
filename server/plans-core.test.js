@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PATHWAY_SCHEMA, LESSON_SCHEMA, REPORT_SCHEMA, cleanPathwayRequest, weekOf, nextUnit, reportFacts, cleanDelivery, pathwayInstructions, reportInstructions } from "./plans-core.js";
+import { PATHWAY_SCHEMA, LESSON_SCHEMA, REPORT_SCHEMA, cleanPathwayRequest, weekOf, monthOf, nextUnit, reportFacts, cleanDelivery, pathwayInstructions, reportInstructions } from "./plans-core.js";
 
 function strictEverywhere(s) {
   if (s.type === "object") {
@@ -64,4 +64,19 @@ test("instructions carry the blueprint rules", () => {
   assert.match(pathwayInstructions(), /changes_from_previous/);
   assert.match(reportInstructions(), /no comparison with siblings/);
   assert.match(reportInstructions(), /unknowns_and_missing_evidence/);
+});
+
+test("a monthly report covers the whole calendar month, leap years included", () => {
+  assert.deepEqual(monthOf("2026-12-23"), { start: "2026-12-01", end: "2026-12-31" });
+  assert.deepEqual(monthOf("2028-02-10"), { start: "2028-02-01", end: "2028-02-29" });
+  assert.deepEqual(monthOf("2027-02-10"), { start: "2027-02-01", end: "2027-02-28" });
+});
+
+test("monthly instructions ask for the month's development and never speak as the teacher", () => {
+  const m = reportInstructions("monthly"), w = reportInstructions();
+  assert.match(m, /monthly progress report/);
+  assert.match(m, /retention/);
+  assert.match(m, /never write as the teacher/);
+  assert.match(w, /weekly progress report/);
+  assert.doesNotMatch(w, /MONTHLY/);
 });

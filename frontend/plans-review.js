@@ -216,20 +216,35 @@
   }
 
   // ---------- reports ----------
-  function reportCard(r, name) {
-    const c = el("div", "card", null, { "data-report": r.id, style: "margin:10px 0;padding:14px" });
+  function reportCard(r, name, canReview) {
+    const monthly = r.kind === "monthly";
+    const c = el("div", "card", null, { "data-report": r.id, "data-report-kind": r.kind || "weekly", style: "margin:10px 0;padding:14px" });
     const head = el("div", "sectionhead");
-    head.append(el("h3", null, `${name} · week of ${day(r.period_start)}`, { style: "margin:0;font-size:16px" }), el("span", "tagline", `${day(r.period_start)} to ${day(r.period_end)}`));
+    const title = monthly ? `${name} · ${new Date(r.period_start + "T12:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" })} (monthly)` : `${name} · week of ${day(r.period_start)}`;
+    head.append(el("h3", null, title, { style: "margin:0;font-size:16px" }), el("span", "tagline", `${day(r.period_start)} to ${day(r.period_end)}`));
     c.append(head);
     const f = r.facts || {}, t = f.tutor || {}, ci = f.check_ins || {};
-    c.append(el("p", "sub", `Evidence this week: ${t.sessions || 0} tutor session(s), ${t.attempts || 0} attempt(s) (${t.right_on_own || 0} right on their own, ${t.right_with_help || 0} with help), ${ci.finished || 0} check-in(s), ${f.reflections || 0} reflection(s), ${(f.lessons || {}).delivered || 0} lesson(s) taught.`));
-    if (f.evidence_is_thin) c.append(el("div", "note", "There is little evidence this week, so this report is provisional."));
+    c.append(el("p", "sub", "Written by the AI from Zivora's records. Only results the teacher approved count as assessed. The teacher's own comment, when there is one, is shown separately below.", { "data-ai-written": "" }));
+    c.append(el("p", "sub", `Evidence this ${monthly ? "month" : "week"}: ${t.sessions || 0} tutor session(s), ${t.attempts || 0} attempt(s) (${t.right_on_own || 0} right on their own, ${t.right_with_help || 0} with help), ${ci.finished || 0} check-in(s), ${f.reflections || 0} reflection(s), ${(f.lessons || {}).delivered || 0} lesson(s) taught.`));
+    if (f.evidence_is_thin) c.append(el("div", "note", `There is little evidence this ${monthly ? "month" : "week"}, so this report is provisional.`));
     const x = r.content || {};
     add(c, para("Summary", x.summary), list("What we saw", x.facts_observed), list("Strengths", x.strengths), list("Difficulties", x.difficulties),
       list("What it probably means", x.interpretations), list("Next steps", x.next_steps), list("How you can help at home", x.how_parents_can_help),
       list("Examples of work", x.examples_of_work), list("Needs attention", x.flags_for_attention));
     if (x.unknowns_and_missing_evidence) c.append(el("div", "note", "Unknown or missing: " + x.unknowns_and_missing_evidence));
     add(c, para("For the child", x.for_child));
+    const tc = el("div", null, null, { "data-teacher-comment": "", style: "margin-top:10px;padding:10px;border-left:3px solid #6b8;background:#f6fbf7" });
+    tc.append(el("strong", null, "Teacher's comment"));
+    tc.append(el("p", r.teacher_comment ? null : "sub", r.teacher_comment || "No comment from the teacher yet.", { style: "margin:4px 0;white-space:pre-wrap" }));
+    if (canReview) {
+      const box = el("textarea", "field", null, { rows: "2", maxlength: "4000", "aria-label": "Teacher's comment", placeholder: "Your own conclusions and recommendations, shown apart from the AI's report" });
+      box.value = r.teacher_comment || "";
+      const save = el("button", "btn light", "Save comment", { type: "button" });
+      const msg = msgLine();
+      save.addEventListener("click", () => busy(save, msg, () => api("POST", "/reports/" + r.id + "/comment", { comment: box.value })));
+      tc.append(box, save, msg);
+    }
+    c.append(tc);
     return c;
   }
   function renderReports() {
@@ -237,15 +252,19 @@
     const form = el("form", null, null, { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0" });
     const who = el("select", "field", null, { "aria-label": "Learner", style: "max-width:200px" });
     for (const l of data.learners) who.append(el("option", null, l.name, { value: l.id }));
-    const week = el("input", "field", null, { type: "date", value: data.thisWeek.start, "aria-label": "Week of", style: "width:170px" });
+    const kind = el("select", "field", null, { "aria-label": "Report for a week or a month", style: "max-width:150px" });
+    kind.append(el("option", null, "Weekly", { value: "weekly" }), el("option", null, "Monthly", { value: "monthly" }));
+    const week = el("input", "field", null, { type: "date", value: data.thisWeek.start, "aria-label": "Week or month of", style: "width:170px" });
     const go = el("button", "btn", "Write this week's report", { type: "submit" });
+    kind.addEventListener("change", () => { go.textContent = kind.value === "monthly" ? "Write this month's report" : "Write this week's report"; });
     go.dataset.busy = "Writing…";
     const msg = msgLine();
-    form.append(who, week, go, msg);
-    form.addEventListener("submit", e => { e.preventDefault(); busy(go, msg, () => api("POST", "/reports", { student_id: who.value, week_of: week.value })); });
+    form.append(who, kind, week, go, msg);
+    form.addEventListener("submit", e => { e.preventDefault(); busy(go, msg, () => api("POST", "/reports", { student_id: who.value, kind: kind.value, week_of: week.value })); });
     const parts = [form];
     if (!data.reports.length) parts.push(el("p", "empty", "No reports yet."));
-    for (const r of data.reports) parts.push(reportCard(r, names[r.student_id] || "Learner"));
+    const reviews = Object.fromEntries(data.learners.map(l => [l.id, l.canReview]));
+    for (const r of data.reports) parts.push(reportCard(r, names[r.student_id] || "Learner", reviews[r.student_id]));
     reportBox.replaceChildren(...parts);
   }
 

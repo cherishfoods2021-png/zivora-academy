@@ -72,3 +72,22 @@ test("the next holiday is the first one that hasn't ended", () => {
   assert.equal(h.name, "Winter break");
   assert.equal(cc.nextHoliday([], "2026-12-23"), null);
 });
+
+test("home ideas come from the latest report first, labelled as the AI's", () => {
+  const ideas = cc.homeIdeas({ kind: "monthly", period_start: "2026-12-01", period_end: "2026-12-31", home: ["Bake and halve a recipe", "  ", "Read a bedtime story aloud", "Count change at the shop", "Fourth"] }, [], "Anamta");
+  assert.equal(ideas.length, 3);
+  assert.equal(ideas[0].text, "Bake and halve a recipe");
+  assert.match(ideas[0].source, /monthly report .* written by the AI/);
+});
+
+test("with no report, each skill worth a look gets one light idea where the child tries first", () => {
+  const ideas = cc.homeIdeas(null, [{ subject: "Mathematics", skill: "Halves", why: "x" }], "Hoorab");
+  assert.equal(ideas.length, 1);
+  assert.match(ideas[0].text, /^Mathematics, Halves: ask Hoorab/);
+  assert.match(ideas[0].text, /try before you help/);
+  assert.deepEqual(cc.homeIdeas(null, [], "Hoorab"), []);
+});
+
+test("the tips never ask for marks or comparisons", () => {
+  assert.ok(cc.TIPS.every(t => !/rank|score|percent/i.test(t)));
+});

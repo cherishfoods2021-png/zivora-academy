@@ -701,6 +701,27 @@ const { data: kPw } = await kid.from("pathway_versions").select("id");
 const { data: kRp } = await kid.from("progress_reports").select("id");
 check("The child reads no pathways or reports directly", kPw.length === 0 && kRp.length === 0);
 
+// --- Monthly reports and the teacher's comment (parent portal part four, migration 025)
+r = await plApi("/reports", tokenA, { student_id: anamta, kind: "monthly", week_of: "2026-12-15" });
+const monthly = await r.json();
+const mInstr = aiSeen.filter(x => x.name === "zivora_progress_report").at(-1).instructions;
+check("A monthly report covers the whole month and asks the AI for the month's development",
+  r.status === 201 && monthly.period_start === "2026-12-01" && monthly.period_end === "2026-12-31" && /monthly progress report/.test(mInstr) && /retention/.test(mInstr)
+  && (await pg("select kind from public.progress_reports where id='" + monthly.id + "'")) === "monthly", JSON.stringify(monthly));
+r = await plApi("/reports/" + monthly.id + "/comment", tTok2, { comment: "Lovely progress with halves this month." });
+check("Anamta's teacher adds a comment, kept apart from the AI's report", r.status === 200 && (await pg("select teacher_comment from public.progress_reports where id='" + monthly.id + "'")) === "Lovely progress with halves this month.");
+r = await plApi("/reports/" + monthly.id + "/comment", sB.access_token, { comment: "x" });
+const mayedaRep = await pg("select gen_random_uuid()");
+await pg("insert into public.progress_reports(id,student_id,kind,period_start,period_end) values ('" + mayedaRep + "','" + mayeda + "','weekly','2026-12-14','2026-12-20')");
+const rNotTeacher = await plApi("/reports/" + mayedaRep + "/comment", tokenA, { comment: "x" });
+check("Another family, and a parent who isn't the learner's teacher, cannot comment (403)", r.status === 403 && rNotTeacher.status === 403
+  && (await pg("select coalesce(teacher_comment,'none') from public.progress_reports where id='" + mayedaRep + "'")) === "none", r.status + "," + rNotTeacher.status);
+await pg("delete from public.progress_reports where id='" + mayedaRep + "'");
+await d1.evaluate(() => show("reports"));
+await d1.waitForFunction(id => document.querySelector('[data-report="' + id + '"] [data-teacher-comment]')?.innerText.includes("Lovely progress"), { timeout: 20000 }, monthly.id);
+const mCard = await d1.$eval('[data-report="' + monthly.id + '"]', c => c.innerText);
+check("The report page shows the month, says the AI wrote it, and shows the teacher's comment separately", /December 2026 \(monthly\)/.test(mCard) && mCard.includes("Written by the AI") && mCard.includes("Teacher's comment"), mCard.slice(0, 200));
+
 // --- My children on the parent dashboard (parent portal part two)
 await d2.reload();
 await d2.waitForSelector("#myChildren [data-child-tab]", { timeout: 20000 });
@@ -714,6 +735,15 @@ check("Anamta's page shows each subject's levels from her evidence, the active p
   !mathsLine.includes("Not assessed yet") && /right on their own/.test(mathsLine) && childText.includes("Mathematics: version 2, active programme")
   && childText.includes("Latest:") && childText.includes("with the tutor") && childText.includes("Science") && !/%/.test(childText) && !childText.includes("Zivora:"), mathsLine);
 await d2.screenshot({ path: "/tmp/e2e/15b-my-children.png", fullPage: false });
+const ideaText = await d2.$$eval('#myChildren [data-home-idea]', rows => rows.map(r => r.innerText).join("|"));
+check("Ideas for home come from the latest report and say the AI wrote them", ideaText.includes("Share snacks in halves") && ideaText.includes("written by the AI"), ideaText);
+await d2.evaluate(() => [...document.querySelectorAll('#myChildren [data-home-idea] button')].find(b => b.textContent === "We did this").click());
+await d2.waitForSelector('#myChildren [data-home-idea] textarea', { timeout: 10000 });
+await d2.type('#myChildren [data-home-idea] textarea', "She halved the apples on her own.");
+await d2.evaluate(() => [...document.querySelectorAll('#myChildren [data-home-idea] button')].find(b => b.textContent === "Tell the teacher").click());
+await d2.waitForFunction(() => document.getElementById("myChildren").innerText.includes("Sent to the teacher"), { timeout: 15000 });
+check("A parent marks a home idea done and the note goes to the teacher in Messages",
+  (await pg("select count(*) from public.family_messages where student_id='" + anamta + "' and body like 'Home activity done: Share snacks in halves%She halved the apples on her own.'")) === "1");
 check("The assigned teacher sees the learner's tutor sessions", revT.sessions.length === 3 && revT.sessions.every(x => x.student_id === anamta));
 
 // Parent's other device picks up the child's reflection
@@ -1215,6 +1245,28 @@ const { error: bMsgErr } = await userB.from("family_messages").insert({ student_
 check("Another family and the child read none, and another family cannot write one", (bMsgs || []).length === 0 && (kMsgs || []).length === 0 && Boolean(bMsgErr)
   && (await pg("select count(*) from public.family_messages where body='planted'")) === "0");
 const { error: editErr } = await userA.from("family_messages").update({ body: "changed" }).eq("student_id", anamta).select();
+// What's new: the teacher's reply shows at the top of the parent's home screen, unless they turn it off.
+await dPM.reload();
+await dPM.waitForSelector("#whatsNew", { timeout: 20000 });
+const newText = await dPM.$eval("#whatsNew", d => d.innerText);
+check("What's new shows the teacher's message and the home-ideas message is not counted as the teacher's", /1 new message from the teacher about Anamta/.test(newText), newText);
+await dPM.evaluate(() => show("parentportal"));
+await dPM.waitForSelector('#familySettings [data-notice-kind="teacher_messages"]', { visible: true, timeout: 15000 });
+await dPM.evaluate(() => { document.querySelector('#familySettings [data-notice-kind="teacher_messages"]').checked = false; document.querySelector('#familySettings [data-save-notices]').click(); });
+await dPM.waitForFunction(() => document.getElementById("familySettings").innerText.includes("Saved."), { timeout: 15000 });
+check("A parent turns off messages in What's new, saved for their own login only",
+  (await pg("select teacher_messages::text || '|' || reports::text from public.notice_settings where profile_id='" + aId + "'")) === "false|true");
+await dPM.reload();
+await sleep(5000);
+const newText2 = (await dPM.$("#whatsNew")) ? await dPM.$eval("#whatsNew", d => d.innerText) : "";
+check("After that, What's new leaves the teacher's messages out", !newText2.includes("from the teacher"), newText2);
+if (newText2) {
+  await dPM.click("#whatsNew [data-mark-seen]");
+  await dPM.waitForFunction(() => !document.getElementById("whatsNew"), { timeout: 15000 });
+}
+check("Mark as seen is remembered", newText2 === "" || (await pg("select (last_seen_at is not null)::text from public.notice_settings where profile_id='" + aId + "'")) === "true");
+const { data: bNotice } = await userB.from("notice_settings").select("profile_id");
+check("Another parent reads no one else's choices", (bNotice || []).length === 0);
 check("A message cannot be edited", (await pg("select count(*) from public.family_messages where body='changed'")) === "0", String(editErr?.message));
 const dTM = await newDevice();
 await dTM.goto(APP + "/teacher.html");
