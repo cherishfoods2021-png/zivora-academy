@@ -1141,6 +1141,7 @@ const dAdm = await newDevice();
 await dAdm.goto(APP);
 await dAdm.waitForSelector("#zivoraEmail", { timeout: 15000 });
 check("The main sign-in links to the admin sign-in", Boolean(await dAdm.$('#zivoraAdminLink[href="/admin.html"]')));
+check("The main sign-in links to the teacher sign-in", Boolean(await dAdm.$('#zivoraTeacherSignInLink[href="/teacher.html"]')));
 await signIn(dAdm, "academy.admin@example.com");
 await dAdm.waitForSelector("#familyList [data-family]", { timeout: 20000 });
 check("The admin login, in no family, opens the admin page and is not asked to set up a family",
