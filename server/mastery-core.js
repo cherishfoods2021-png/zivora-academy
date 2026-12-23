@@ -158,10 +158,60 @@ export function progressRows(studentId, attempts) {
 }
 
 // For the AI: skill names already in use (so it reuses them) and those due for a recall check.
+// The teacher's current decision on a skill (027), in words for the AI.
+function teacherNote(r) {
+  const d = r.teacher_decision;
+  if (!d || d.stale) return {};
+  if (d.kind === "lower") return { teacher: `The teacher set this to ${d.teacher_status}: ${d.reason}` };
+  if (d.kind === "more_practice") return { teacher: `The teacher asked for more practice: ${d.reason}` };
+  return { teacher: "The teacher confirmed this level." };
+}
+
 export function skillsForAi(rows, today) {
   const list = (rows || []).slice(0, 40);
   return {
-    known_skills: list.map(r => ({ ...(objectiveFor(r.subject, r.skill_key) ? { id: r.skill_key } : {}), skill: r.skill, status: r.status })),
+    known_skills: list.map(r => ({ ...(objectiveFor(r.subject, r.skill_key) ? { id: r.skill_key } : {}), skill: r.skill, status: r.status, ...teacherNote(r) })),
     due_for_recall: list.filter(r => r.next_review && r.next_review <= today).slice(0, 5).map(r => objectiveFor(r.subject, r.skill_key) ? `${r.skill_key}: ${r.skill}` : r.skill)
   };
+}
+
+// ---------- teacher decisions (027) ----------
+
+// Puts the teacher's latest decision on each skill row (rows of one learner).
+// "lower" sets the level the teacher chose, until new evidence arrives after
+// the decision day; "confirm" and "more_practice" keep the evidence's level.
+// The evidence's own level stays in ai_status. Never raises a level.
+export function applyDecisions(rows, decisions) {
+  const latest = new Map();
+  for (const d of decisions || []) {
+    const k = d.subject + "\u0000" + d.skill_key;
+    const cur = latest.get(k);
+    if (!cur || String(d.created_at) > String(cur.created_at)) latest.set(k, d);
+  }
+  return (rows || []).map(r => {
+    const d = latest.get(r.subject + "\u0000" + r.skill_key);
+    if (!d) return r;
+    const day = String(d.created_at).slice(0, 10);
+    const stale = Boolean(r.last_checked && r.last_checked > day);
+    const decision = { kind: d.decision, teacher_status: d.teacher_status || null, reason: d.reason || "", at: d.created_at, stale };
+    const lower = d.decision === "lower" && !stale && STATUSES.indexOf(d.teacher_status) > 0 && STATUSES.indexOf(d.teacher_status) < STATUSES.indexOf(r.status);
+    return { ...r, ai_status: r.status, status: lower ? d.teacher_status : r.status, teacher_decision: decision };
+  });
+}
+
+// Checks a decision a teacher asks for against the skill's evidence level.
+export function cleanDecision(body, aiStatus) {
+  const decision = body?.decision;
+  const reason = String(body?.reason ?? "").trim().slice(0, 1000);
+  if (!["confirm", "lower", "more_practice"].includes(decision)) return { error: "Choose confirm, lower or more practice." };
+  if (!STATUSES.includes(aiStatus) || aiStatus === "Not assessed") return { error: "There is no evidence level to decide on yet." };
+  if (decision === "lower") {
+    const to = body?.teacher_status;
+    const i = STATUSES.indexOf(to);
+    if (i < 1 || i >= STATUSES.indexOf(aiStatus)) return { error: "Choose a level below the one the evidence shows. A level can't be raised by hand: record an observation or ask for a re-check instead." };
+    if (!reason) return { error: "Say why the level should be lower." };
+    return { decision, teacher_status: to, reason };
+  }
+  if (decision === "more_practice" && !reason) return { error: "Say what needs more practice." };
+  return { decision, teacher_status: decision === "confirm" ? aiStatus : null, reason: reason || null };
 }

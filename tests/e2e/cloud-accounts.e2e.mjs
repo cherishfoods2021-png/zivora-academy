@@ -803,6 +803,30 @@ r = await api("/requests/" + ask2.id + "/cancel", tTok2, {});
 check("A re-check after a reviewed check-in is recorded as one, must match its subject, and the teacher can cancel it",
   ask2.kind === "re-check" && rWrong.status === 400 && r.status === 200 && (await pg("select status from public.checkin_requests where id='" + ask2.id + "'")) === "cancelled", rWrong.status + "," + r.status);
 
+// --- Teacher portal part three (migration 027): the teacher's mastery decisions.
+const decApi = (path, token, body) => fetch(APP + "/api/mastery" + path, { method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: body ? JSON.stringify(body) : undefined });
+const sk1 = JSON.parse(await pg("select json_build_object('subject',subject,'key',skill_key,'status',status)::text from public.skill_progress where student_id='" + anamta + "' and status in ('Practising','Nearly secure') order by skill_key limit 1"));
+const rUp = await decApi("/" + anamta + "/decisions", tTok2, { subject: sk1.subject, skill_key: sk1.key, decision: "lower", teacher_status: "Mastered independently", reason: "She can do it" });
+const rNoWhy = await decApi("/" + anamta + "/decisions", tTok2, { subject: sk1.subject, skill_key: sk1.key, decision: "lower", teacher_status: "Introduced" });
+const rDecB = await decApi("/" + anamta + "/decisions", sB.access_token, { subject: sk1.subject, skill_key: sk1.key, decision: "confirm" });
+const rDecKid = await decApi("/" + anamta + "/decisions", kidTok, { subject: sk1.subject, skill_key: sk1.key, decision: "confirm" });
+check("A level can't be raised by hand or lowered without a reason (400); another family and the child can't decide (403)",
+  rUp.status === 400 && rNoWhy.status === 400 && rDecB.status === 403 && rDecKid.status === 403, [rUp.status, rNoWhy.status, rDecB.status, rDecKid.status].join());
+r = await decApi("/" + anamta + "/decisions", tTok2, { subject: sk1.subject, skill_key: sk1.key, decision: "lower", teacher_status: "Introduced", reason: "Needed the number line every time" });
+const mRevA = await (await decApi("/review", tokenA)).json();
+const sk1Row = mRevA.skills.find(x => x.student_id === anamta && x.skill_key === sk1.key);
+check("The teacher lowers a level with a reason; the parent sees the teacher's level and the evidence's level kept",
+  r.status === 201 && sk1Row?.status === "Introduced" && sk1Row?.ai_status === sk1.status && sk1Row?.teacher_decision?.reason === "Needed the number line every time", JSON.stringify(sk1Row?.teacher_decision));
+await d1.evaluate(() => show("assessments"));
+await sleep(2000);   // let the tab's own reload finish first
+await d1.evaluate(() => window.ZivoraMasteryReview.load());
+await d1.waitForSelector('[data-mastery-learner="Anamta"] [data-decision="lower"]', { timeout: 20000 });
+await d1.evaluate(k => { const d = document.querySelector('[data-mastery-learner="Anamta"] [data-decide="' + k + '"]'); d.open = true; d.querySelector("[data-decide-confirm]").click(); }, sk1.key);
+await d1.waitForFunction(() => !document.querySelector('[data-mastery-learner="Anamta"] [data-decision="lower"]') && document.querySelector('[data-mastery-learner="Anamta"] [data-decision="confirm"]'), { timeout: 15000 });
+check("The teacher confirms the evidence's level on the page; the earlier decision is kept as history",
+  (await pg("select string_agg(decision, ',' order by created_at) from public.mastery_decisions where student_id='" + anamta + "'")) === "lower,confirm"
+  && (await d1.$eval('[data-mastery-learner="Anamta"] [data-decide="' + sk1.key + '"]', d => d.innerText)).includes("lowered to Introduced"));
+
 // --- Monthly reports and the teacher's comment (parent portal part four, migration 025)
 r = await plApi("/reports", tokenA, { student_id: anamta, kind: "monthly", week_of: "2026-12-15" });
 const monthly = await r.json();

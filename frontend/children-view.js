@@ -28,8 +28,8 @@
   async function load(sb, child) {
     const id = child.id;
     const q = (table, cols) => sb.from(table).select(cols).eq("student_id", id);
-    const [sk, ci, ts, rp, pw, mem, sl, gr, hol] = await Promise.all([
-      q("skill_progress", "subject,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review,updated_at"),
+    const [sk, ci, ts, rp, pw, mem, sl, gr, hol, dec] = await Promise.all([
+      q("skill_progress", "subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review,updated_at"),
       q("ai_assessments", "id,subject,status,current_level,started_at,finished_at").order("started_at", { ascending: false }).limit(3),
       q("tutor_sessions", "id,subject,status,started_at,summary").order("started_at", { ascending: false }).limit(3),
       q("progress_reports", "id,kind,period_start,period_end,created_at,home:content->how_parents_can_help").eq("status", "approved").order("created_at", { ascending: false }).limit(1),
@@ -37,10 +37,11 @@
       q("class_group_members", "group_id,student_id"),
       sb.from("timetable_slots").select("group_id,subject,weekday,starts_at,minutes"),
       sb.from("class_groups").select("id,name"),
-      sb.from("holidays").select("name,starts_on,ends_on").gte("ends_on", today()).order("starts_on").limit(3)
+      sb.from("holidays").select("name,starts_on,ends_on").gte("ends_on", today()).order("starts_on").limit(3),
+      q("mastery_decisions", "subject,skill_key,decision,teacher_status,created_at")   // the teacher's decisions (027)
     ]);
     return {
-      skills: sk.data || [], checkIns: ci.data || [], sessions: ts.data || [], report: (rp.data || [])[0] || null,
+      skills: core().applyDecisions(sk.data || [], dec.data || []), checkIns: ci.data || [], sessions: ts.data || [], report: (rp.data || [])[0] || null,
       pathways: pw.data || [], week: core().weekSlots(sl.data || [], mem.data || [], gr.data || [], id),
       holiday: core().nextHoliday(hol.data || [], today())
     };

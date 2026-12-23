@@ -16,7 +16,7 @@ import {
   evidenceFrom, evidenceCounts, forChild
 } from "./tutor-core.js";
 import { ageFrom, localDay, startLevel, offered } from "./assessment-core.js";
-import { refreshQuietly } from "./mastery.js";
+import { refreshQuietly, withDecisions } from "./mastery.js";
 import { skillsForAi } from "./mastery-core.js";
 import { frameworkForAi, subjectKeyByName } from "./mastery-framework.js";
 
@@ -51,8 +51,9 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
         .eq("student_id", student.id).eq("subject", subject).order("observed_on", { ascending: false, nullsFirst: false }).limit(12),
       adminClient.from("tutor_sessions").select("started_at,goal,summary,continuation_point")
         .eq("student_id", student.id).eq("subject", subject).eq("status", "finished").order("started_at", { ascending: false }).limit(3),
-      adminClient.from("skill_progress").select("subject,skill_key,skill,status,next_review")
-        .eq("student_id", student.id).eq("subject", subject).order("last_checked", { ascending: false }).limit(40),
+      adminClient.from("skill_progress").select("subject,skill_key,skill,status,next_review,last_checked")
+        .eq("student_id", student.id).eq("subject", subject).order("last_checked", { ascending: false }).limit(40)
+        .then(async r => ({ ...r, data: await withDecisions(adminClient, student.id, r.data) })),
       adminClient.from("pathway_versions").select("content").eq("student_id", student.id).eq("subject", subject).eq("status", "approved").maybeSingle(),
       adminClient.from("lesson_plans").select("unit,status,plan,delivery").eq("student_id", student.id).eq("subject", subject).order("created_at", { ascending: false }).limit(1)
     ]);

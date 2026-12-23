@@ -51,7 +51,7 @@ When a family leaves, the platform owner sets `family_groups.left_at` (SQL edito
 
 ## 4. Guardians' rights (approved)
 Requests go to the contact in section 6 and are completed within 30 days.
-- **Copy:** `scripts/family-data.sh export <family id>` writes everything Zivora holds about the family as one JSON file (family, guardians, children, every learner record, family messages and fees from migration 024, check-in requests from migration 026, consents, dashboard records and audit entries). Send it securely and delete your copy.
+- **Copy:** `scripts/family-data.sh export <family id>` writes everything Zivora holds about the family as one JSON file (family, guardians, children, every learner record, family messages and fees from migration 024, check-in requests from migration 026, mastery decisions from migration 027, consents, dashboard records and audit entries). Send it securely and delete your copy.
 - **Correction:** guardians ask the child's teacher, who corrects child details (parents cannot change them directly, migration 013). Assessment evidence is corrected by adding a new record, never by editing the old one (`docs/ASSESSMENT_GUIDELINES.md`).
 - **Deletion:** `scripts/family-data.sh delete <family id>` (asks you to type the family's name) deletes the family, its children and every record, the children's sign-ins, the guardians' accounts (unless they belong to another family, teach elsewhere or are admins), consents and the family's audit entries. Take a backup first. Backups holding the family age out within 30 days.
 
