@@ -1483,10 +1483,10 @@ check("Another family cannot download it, and nor can someone signed out", (awai
 const { data: aRes } = await pA.from("teaching_resources").select("title");
 const { data: bRes } = await userB.from("teaching_resources").select("title");
 const { data: bShares } = await userB.from("resource_shares").select("id");
-const { error: aResErr } = await pA.from("teaching_resources").insert({ title: "Planted", kind: "link", subject: "Mathematics", url: "https://example.org" });
-check("Anamta's parent reads the resource shared with her; another family reads none; parents cannot add to the library",
-  (aRes || []).map(x => x.title).join() === "Halves with paper strips" && (bRes || []).length === 0 && (bShares || []).length === 0 && Boolean(aResErr));
-
+const { error: bResErr } = await userB.from("teaching_resources").insert({ title: "Planted", kind: "link", subject: "Mathematics", url: "https://example.org" });
+// Parent A is also Anamta's teacher, so reads the whole library; a parent who teaches no one (Parent B) can't add to it.
+check("Anamta's parent reads the resource shared with her; another family reads none; a parent who teaches no one cannot add to the library",
+  (aRes || []).some(x => x.title === "Halves with paper strips") && (bRes || []).length === 0 && (bShares || []).length === 0 && Boolean(bResErr), String(bResErr?.message));
 // --- My workload (030): the week, a parent meeting, leave and teaching hours.
 const tVId = await pg("select id from auth.users where email='teacher@example.com'");
 const wday = await pg("select extract(isodow from (now() at time zone 'Asia/Karachi'))::int");
@@ -1517,9 +1517,9 @@ await dTM.waitForSelector("#workloadCard [data-meeting-held]", { timeout: 15000 
 check("The teacher marks it as held with what was agreed", (await pg("select status || '|' || outcome from public.teacher_meetings where title='Fractions progress'")) === "done|Ten minutes of halves a day");
 const { data: aMeet } = await pA.from("teacher_meetings").select("title,outcome");
 const { data: bMeet } = await userB.from("teacher_meetings").select("id");
-const { error: aMeetErr } = await pA.from("teacher_meetings").insert({ student_id: anamta, starts_at: new Date(Date.now() + 86400000).toISOString(), title: "Planted" });
-check("Anamta's parent reads the meeting and what was agreed; another family reads none; parents cannot set one up",
-  (aMeet || []).length === 1 && aMeet[0].outcome === "Ten minutes of halves a day" && (bMeet || []).length === 0 && Boolean(aMeetErr));
+const { error: bMeetErr } = await userB.from("teacher_meetings").insert({ student_id: anamta, starts_at: new Date(Date.now() + 86400000).toISOString(), title: "Planted" });
+check("Anamta's parent reads the meeting and what was agreed; another family reads none and cannot set one up for her",
+  (aMeet || []).length === 1 && aMeet[0].outcome === "Ten minutes of halves a day" && (bMeet || []).length === 0 && Boolean(bMeetErr));
 const leaveFrom = await pg("select ((now() at time zone 'Asia/Karachi')::date + 40)::text");
 await dTM.evaluate(d => {
   const f = document.querySelector("#workloadCard [data-new-leave]");
@@ -1537,17 +1537,20 @@ await tLeave.auth.signInWithPassword({ email: "teacher@example.com", password: "
 await tLeave.from("teacher_leave").update({ status: "approved" }).eq("id", leaveId);
 const { data: aLeave } = await pA.from("teacher_leave").select("id");
 check("The teacher cannot approve their own leave, and parents read no leave", (await pg("select status from public.teacher_leave where id='" + leaveId + "'")) === "requested" && (aLeave || []).length === 0);
-await dAdm.reload();
-await dAdm.waitForSelector('#leaveCard [data-leave-request="' + leaveId + '"]', { timeout: 20000 });
-await dAdm.type('#leaveCard [data-leave-request="' + leaveId + '"] input', "Enjoy the wedding");
-await dAdm.click('#leaveCard [data-leave-approve="' + leaveId + '"]');
-await dAdm.waitForSelector('#leaveCard [data-leave-done="approved"]', { timeout: 15000 });
+const dAL = await newDevice();
+await dAL.goto(APP);
+await signIn(dAL, "academy.admin@example.com");
+await dAL.waitForSelector('#leaveCard [data-leave-request="' + leaveId + '"]', { timeout: 20000 });
+await dAL.type('#leaveCard [data-leave-request="' + leaveId + '"] input', "Enjoy the wedding");
+await dAL.click('#leaveCard [data-leave-approve="' + leaveId + '"]');
+await dAL.waitForSelector('#leaveCard [data-leave-done="approved"]', { timeout: 15000 });
 check("The owner approves the leave on the admin page, stamped with who decided",
   (await pg("select status || '|' || decision_note || '|' || (decided_by='" + admId + "')::text from public.teacher_leave where id='" + leaveId + "'")) === "approved|Enjoy the wedding|true");
 await dTM.reload();
 await dTM.waitForSelector('[data-menu="workload"]', { visible: true, timeout: 20000 });
 await dTM.click('[data-menu="workload"]');
 await dTM.waitForSelector('#workloadCard [data-leave="approved"]', { visible: true, timeout: 20000 });
+await dAL.browserContext().close();
 check("The teacher sees the leave approved, with the note", (await dTM.$eval('#workloadCard [data-leave="approved"]', d => d.innerText)).includes("Enjoy the wedding"));
 await dTM.browserContext().close();
 await dPM.reload();
@@ -1566,7 +1569,7 @@ await dKL.type("#learnerPassword", "Kid-pass-9");
 await dKL.click("#learnerSignIn");
 await dKL.waitForSelector('#sharedResources [data-shared-resource]', { timeout: 20000 });
 const kLib = await dKL.$eval("#sharedResourcesCard", d => d.innerText);
-check("Anamta sees the worksheet her teacher shared in her own space", r.status === 200 && kLib.includes("Halves with paper strips") && kLib.includes("Try the first page"), kLib.slice(0, 200));
+check("Anamta sees the worksheet her teacher shared in her own space", r.ok && kLib.includes("Halves with paper strips") && kLib.includes("Try the first page"), kLib.slice(0, 200));
 await dKL.browserContext().close();
 
 // Family settings: a second guardian with their own login. (A first sign-in on
