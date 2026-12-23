@@ -40,7 +40,7 @@ export function checkInvite(body) {
 // monthStart: an ISO time for the start of this month (Asia/Karachi);
 // weekAgo: an ISO time seven days ago. prices: optional US dollars per
 // million input / output tokens (from the server's settings), never guessed.
-export function summarise({ families = [], students = [], profiles = [], invites = [], checkins = [], sessions = [], pathways = [] }, { monthStart, weekAgo, prices } = {}) {
+export function summarise({ families = [], students = [], profiles = [], invites = [], checkins = [], sessions = [], pathways = [], assistant = [] }, { monthStart, weekAgo, prices } = {}) {
   const nameOf = new Map(students.map(s => [s.id, s.display_name]));
   const tokens = { input: 0, cached: 0, output: 0, reasoning: 0 };
   let aiCalls = 0;
@@ -51,6 +51,8 @@ export function summarise({ families = [], students = [], profiles = [], invites
   const thisMonth = r => r.started_at >= monthStart;
   const monthCheckins = checkins.filter(thisMonth), monthSessions = sessions.filter(thisMonth);
   monthCheckins.forEach(add); monthSessions.forEach(add);
+  // Teaching assistant questions (035): one AI call each.
+  assistant.filter(r => r.created_at >= monthStart).forEach(r => add({ ai_calls: 1, usage: r.usage }));
   const waiting = checkins.filter(c => c.status === "awaiting_review").sort((a, b) => a.started_at.localeCompare(b.started_at));
   const alerts = [
     ...checkins.filter(c => c.wellbeing_flag && c.started_at >= weekAgo).map(c => ({ kind: "Check-in", at: c.started_at, student_id: c.student_id })),
@@ -194,12 +196,13 @@ export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = 
       // Every check-in waiting for review, plus anything recent enough to count.
       adminClient.from("ai_assessments").select("student_id,status,started_at,wellbeing_flag,ai_calls,usage").or("status.eq.awaiting_review,started_at.gte." + since),
       adminClient.from("tutor_sessions").select("student_id,started_at,wellbeing_flag,ai_calls,usage").gte("started_at", since),
-      adminClient.from("pathway_versions").select("status").eq("status", "draft")
+      adminClient.from("pathway_versions").select("status").eq("status", "draft"),
+      adminClient.from("teacher_assistant_requests").select("created_at,usage").gte("created_at", monthStart)
     ]);
-    const bad = q.find(x => x.error);
+    const bad = q.slice(0, 7).find(x => x.error);   // the assistant's table is optional (migration 035)
     if (bad) return res.status(502).json({ error: "Could not load the academy's numbers. Please try again." });
-    const [families, students, profiles, invites, checkins, sessions, pathways] = q.map(x => x.data || []);
-    res.json({ monthStart, ...summarise({ families, students, profiles, invites, checkins, sessions, pathways }, { monthStart, weekAgo, prices }) });
+    const [families, students, profiles, invites, checkins, sessions, pathways, assistant] = q.map(x => x.data || []);
+    res.json({ monthStart, ...summarise({ families, students, profiles, invites, checkins, sessions, pathways, assistant }, { monthStart, weekAgo, prices }) });
   });
 
   // Curriculum and AI settings, view only: what the software uses now.

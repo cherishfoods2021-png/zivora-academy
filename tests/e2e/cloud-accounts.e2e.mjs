@@ -88,6 +88,11 @@ http.createServer((req, res) => {
       out = { objective: "Find half of 10 and 12 on their own (" + inp.unit.title + ")", duration_minutes: 20, breaks: "Short movement break", starter_question: "What does half mean?", retrieval_practice: "Half of 8",
         links_to_prior_learning: "Sharing", teaching_steps: ["Share 10 sweets", "Write it as half of 10 is 5"], guided_practice: "Half of 12 together",
         independent_tasks: { support: "Half of 6 with objects", core: "Half of 14", extension: "Half of 30" }, exit_check: "Half of 16 alone", real_life_link: "Sharing snacks", resources: [], notes_for_adult: "" };
+    } else if (name === "zivora_teaching_assistant") {
+      const inp = JSON.parse(typeof q.input === "string" ? q.input : q.input[0].content);
+      const ev = inp.learner_evidence;
+      out = { answer: typeof ev === "object" ? "From " + ev.learner.first_name + "'s records: " + ev.skills.length + " skills, " + ev.journal.length + " journal notes." : "General advice: use objects first.",
+        suggestions: ["Ask for a re-check of halves"], evidence_used: typeof ev === "object" ? ["Skills list"] : [], caution: "" };
     } else if (name === "zivora_progress_report") {
       const inp = JSON.parse(q.input[0].content);
       out = { summary: "A short week of halves practice (" + inp.facts.tutor.sessions + " tutor sessions)", facts_observed: ["Found half of 8 on her own"], strengths: ["Keeps trying"], difficulties: ["Half of 10"],
@@ -1671,6 +1676,23 @@ await dTM.click('[data-menu="workload"]');
 await dTM.waitForSelector('#workloadCard [data-leave="approved"]', { visible: true, timeout: 20000 });
 await dAL.browserContext().close();
 check("The teacher sees the leave approved, with the note", (await dTM.$eval('#workloadCard [data-leave="approved"]', d => d.innerText)).includes("Enjoy the wedding"));
+
+// --- AI teaching assistant (035): answers from Anamta's records only.
+await dTM.click('[data-menu="assistant"]');
+await dTM.waitForSelector('#assistantCard [data-assistant-form]', { visible: true, timeout: 15000 });
+await dTM.evaluate(id => { const f = document.querySelector("#assistantCard [data-assistant-form]"); f.querySelector("select").value = id; f.querySelector("textarea").value = "Why is she finding halves hard?"; f.querySelector("button[type=submit]").click(); }, anamta);
+await dTM.waitForSelector('#assistantCard [data-assistant-out] [data-assistant-answer]', { timeout: 20000 });
+const asText = await dTM.$eval('#assistantCard [data-assistant-out]', d => d.innerText);
+const asCall = aiSeen.filter(x => x.name === "zivora_teaching_assistant").at(-1);
+const asInput = JSON.stringify(asCall?.input || "");
+check("The teacher asks the AI assistant about Anamta and gets an answer from her records only", asText.includes("From Anamta's records") && asInput.includes("Anamta") && !asInput.includes("Mayeda") && !asInput.includes("Hoorab"), asText.slice(0, 200));
+check("The question and answer are kept as the teacher's", (await pg("select (teacher_profile_id=(select id from auth.users where email='teacher@example.com'))::text || '|' || (student_id='" + anamta + "')::text from public.teacher_assistant_requests where question='Why is she finding halves hard?'")) === "true|true");
+const pB = createClient(URL_SB, ANON, { auth: { persistSession: false } });
+await pB.auth.signInWithPassword({ email: "parent.b@example.com", password: "Test-pass-123" });
+const tokPB = (await pB.auth.getSession()).data.session.access_token;
+const asB = await fetch(APP + "/api/teacher-assistant", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokPB }, body: JSON.stringify({ student_id: anamta, question: "Tell me about her" }) });
+const { data: aAsk, error: aAskErr } = await pB.from("teacher_assistant_requests").select("id");
+check("Another family cannot ask about Anamta or read the assistant's answers", asB.status === 403 && !aAskErr && (aAsk || []).length === 0, String(asB.status));
 await dTM.browserContext().close();
 await dPM.reload();
 await dPM.waitForSelector("#myChildren [data-child-tab]", { timeout: 20000 });
