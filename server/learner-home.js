@@ -10,7 +10,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import { ageFrom, localDay, offered } from "./assessment-core.js";
 import { TUTOR_SUBJECTS, TUTOR_LIMITS } from "./tutor-core.js";
-import { ageBand, holidayOn, todayList, unitsBySubject, effortCounts, achievements } from "./learner-home-core.js";
+import { ageBand, holidayOn, todayList, unitsBySubject, effortCounts, achievements, effortWeek } from "./learner-home-core.js";
 
 export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/Karachi", now = () => new Date() }) {
   const router = express.Router();
@@ -85,7 +85,8 @@ export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/K
       ]);
       if (sessions.error || checkins.error || reflections.error) throw sessions.error || checkins.error || reflections.error;
       const dayOf = t => localDay(t, timeZone);
-      res.json(achievements(effortCounts({ sessions: sessions.data, checkins: checkins.data, reflections: reflections.data, dayOf })));
+      const rows = { sessions: sessions.data, checkins: checkins.data, reflections: reflections.data, dayOf };
+      res.json(achievements(effortCounts(rows), effortWeek({ ...rows, today: localDay(now(), timeZone) })));
     } catch (e) {
       console.error("Loading achievements failed:", e?.message || e);
       res.status(500).json({ error: "Your achievements couldn't load. Please try again." });
