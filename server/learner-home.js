@@ -1,0 +1,93 @@
+// Learner home (learner portal part one). GET /api/learner/today gives a
+// signed-in learner a child-safe Today list: carry on an open tutor chat,
+// check-ins their teacher asked for (subject only), today's timetable, and
+// the current unit title of each teacher-approved pathway. It also gives an
+// age band for the page's look (never the age or birth date). The learner
+// is found as the signed-in user (students.profile_id); every read below is
+// filtered to that one learner, so nothing about siblings, other families,
+// marks, mastery labels or adults' notes can reach the page.
+import express from "express";
+import rateLimit from "express-rate-limit";
+import { ageFrom, localDay, offered } from "./assessment-core.js";
+import { TUTOR_SUBJECTS, TUTOR_LIMITS } from "./tutor-core.js";
+import { ageBand, holidayOn, todayList, unitsBySubject, effortCounts, achievements } from "./learner-home-core.js";
+
+export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/Karachi", now = () => new Date() }) {
+  const router = express.Router();
+  const limit = rateLimit({
+    windowMs: 60_000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false,
+    keyGenerator: req => req.user?.id || "anonymous"
+  });
+  const ready = (_req, res, next) => {
+    if (!adminClient) return res.status(503).json({ error: "Your learning space isn't set up on this server yet." });
+    next();
+  };
+  async function learner(req, res, next) {
+    const { data, error } = await req.userDb.from("students")
+      .select("*").eq("profile_id", req.user.id).maybeSingle();
+    if (error || !data) return res.status(403).json({ error: "Only a learner can open this." });
+    req.student = data;
+    next();
+  }
+
+  // An open chat left idle too long is closed by the tutor the next time it
+  // loads, so it isn't offered as "carry on".
+  const stillOpen = (row, at) => row && at - new Date(row.last_activity_at || row.started_at) <= TUTOR_LIMITS.idleMinutes * 60_000 ? row : null;
+
+  router.get("/today", requireUser, ready, limit, learner, async (req, res) => {
+    try {
+      const s = req.student;
+      const day = localDay(now(), timeZone);
+      const subjects = Object.entries(TUTOR_SUBJECTS).filter(([, t]) => offered(t.name, s)).map(([key, t]) => ({ key, name: t.name, hint: t.hint }));
+      const [open, sessions, requests, pathways, lessons, members, holidays] = await Promise.all([
+        adminClient.from("tutor_sessions").select("subject,started_at,last_activity_at").eq("student_id", s.id).eq("status", "open").order("started_at", { ascending: false }).limit(1),
+        adminClient.from("tutor_sessions").select("started_at").eq("student_id", s.id).order("started_at", { ascending: false }).limit(40),
+        adminClient.from("checkin_requests").select("subject,kind,status").eq("student_id", s.id).eq("status", "open").order("created_at").limit(20),
+        adminClient.from("pathway_versions").select("subject,status,content").eq("student_id", s.id).eq("status", "approved"),
+        adminClient.from("lesson_plans").select("subject,unit,status").eq("student_id", s.id).order("created_at", { ascending: false }).limit(200),
+        adminClient.from("class_group_members").select("group_id").eq("student_id", s.id),
+        adminClient.from("holidays").select("name,starts_on,ends_on").lte("starts_on", day).gte("ends_on", day).limit(5)
+      ]);
+      const groups = (members.data || []).map(m => m.group_id);
+      const slots = groups.length
+        ? (await adminClient.from("timetable_slots").select("subject,weekday,starts_at,minutes").in("group_id", groups)).data || []
+        : [];
+      const usedToday = (sessions.data || []).filter(r => localDay(r.started_at, timeZone) === day).length;
+      const today = todayList({
+        day,
+        open: stillOpen((open.data || [])[0], now()),
+        requests: (requests.data || []).filter(r => offered(r.subject, s)),
+        slots,
+        holiday: holidayOn(holidays.data || [], day),
+        units: unitsBySubject((pathways.data || []).filter(p => offered(p.subject, s)), lessons.data || []),
+        left: TUTOR_LIMITS.sessionsPerDay - usedToday,
+        subjects
+      });
+      res.json({ ...today, band: ageBand(ageFrom(s.date_of_birth, now())), subjects });
+    } catch (e) {
+      console.error("Loading the learner home failed:", e?.message || e);
+      res.status(500).json({ error: "Your plan for today couldn't load. Please try again." });
+    }
+  });
+
+  // Effort achievements (learner portal part two): counts of what the child
+  // did and the badges they earned. No marks, results, help levels or mastery.
+  router.get("/achievements", requireUser, ready, limit, learner, async (req, res) => {
+    try {
+      const id = req.student.id;
+      const [sessions, checkins, reflections] = await Promise.all([
+        adminClient.from("tutor_sessions").select("subject,status,learner_messages,started_at").eq("student_id", id).limit(2000),
+        adminClient.from("ai_assessments").select("started_at,finished_at").eq("student_id", id).not("finished_at", "is", null).limit(2000),
+        adminClient.from("learner_reflections").select("reflected_on,created_at").eq("student_id", id).limit(5000)
+      ]);
+      if (sessions.error || checkins.error || reflections.error) throw sessions.error || checkins.error || reflections.error;
+      const dayOf = t => localDay(t, timeZone);
+      res.json(achievements(effortCounts({ sessions: sessions.data, checkins: checkins.data, reflections: reflections.data, dayOf })));
+    } catch (e) {
+      console.error("Loading achievements failed:", e?.message || e);
+      res.status(500).json({ error: "Your achievements couldn't load. Please try again." });
+    }
+  });
+
+  return router;
+}
