@@ -80,7 +80,7 @@ begin
     'learner_logins', 'ai_assessments', 'tutor_sessions', 'skill_progress', 'pathway_versions',
     'lesson_plans', 'progress_reports', 'teacher_assignments', 'observations', 'family_messages', 'checkin_requests', 'mastery_decisions',
     'support_plans', 'support_plan_steps', 'journal_entries', 'resource_shares', 'teacher_meetings',
-    'learner_projects', 'project_comments', 'learner_notes', 'attendance_records', 'project_photos']
+    'learner_projects', 'project_comments', 'learner_notes', 'attendance_records', 'teacher_assistant_requests', 'project_photos']
   loop
     if to_regclass('public.' || t) is not null then
       execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.%I x where x.student_id = any($1)', t)
