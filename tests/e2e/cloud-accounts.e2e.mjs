@@ -1226,8 +1226,12 @@ await dTM.waitForSelector('#familyMessages [data-messages-for="Anamta"]', { time
 check("The teacher page shows the family's messages", (await dTM.$eval("#familyMessages", d => d.innerText)).includes("Anamta"));
 await dTM.browserContext().close();
 
-// Family settings: a second guardian with their own login.
+// Family settings: a second guardian with their own login. (A first sign-in on
+// a new device reloads the page once to load the family's records, so open
+// the tab again and wait until the form can be seen.)
 await dPM.waitForSelector("#familySettings [data-add-guardian]", { timeout: 15000 });
+await dPM.evaluate(() => show("parentportal"));
+await dPM.waitForSelector("#familySettings [data-add-guardian] input[aria-label='Their name']", { visible: true, timeout: 15000 });
 await dPM.type("#familySettings [data-add-guardian] input[aria-label='Their name']", "Parent A2");
 await dPM.type("#familySettings [data-add-guardian] input[type=email]", "parent.a2@example.com");
 await dPM.type("#familySettings [data-add-guardian] input[aria-label='Relationship']", "mother");
