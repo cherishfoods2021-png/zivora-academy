@@ -32,9 +32,9 @@ create trigger zivora_audit after insert or update or delete on public.teacher_a
   for each row execute function public.zivora_audit();
 
 -- The family export now also includes what the teaching assistant said about
--- (the list keeps the learner portal's attendance_records and project_photos from
--- 035 and 036; each table is skipped where it does not exist yet)
--- each child (and keeps every table 032 listed).
+-- each child. It keeps every table 032 listed and the learner portal's
+-- attendance_records and project_photos (035, 036); a table that does not
+-- exist yet is skipped.
 create or replace function public.zivora_export_family(target_family uuid)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
