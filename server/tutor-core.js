@@ -5,6 +5,7 @@
 // honestly, end with a next step.
 
 import { objectiveFor } from "./mastery-framework.js";
+import { resourceForChild } from "./curriculum-map.js";
 import { messageMode, modeTag, VOICE_RULES } from "./voice-core.js";
 
 export const TUTOR_SUBJECTS = {
@@ -79,7 +80,7 @@ function programmeFrom(pathway, lesson) {
   };
 }
 
-export function tutorContext({ student, age, subject, assessments = [], mastery = [], sessions = [], tracked = null, pathway = null, lesson = null, framework = null }) {
+export function tutorContext({ student, age, subject, assessments = [], mastery = [], sessions = [], tracked = null, pathway = null, lesson = null, framework = null, curriculum = null }) {
   const programme = programmeFrom(pathway, lesson);
   const last = sessions[0];
   return {
@@ -95,6 +96,7 @@ export function tutorContext({ student, age, subject, assessments = [], mastery 
     ...(programme ? { approved_programme: programme } : {}),
     ...(tracked ? { tracked_skills: tracked.known_skills, due_for_recall: tracked.due_for_recall } : {}),
     ...(framework ? { framework } : {}),
+    ...(curriculum ? { curriculum } : {}),
     skills: mastery.slice(0, 12).map(m => ({ skill: clip(m.skill, 120), status: clip(m.status, 40), date: m.observed_on || null })),
     earlier_sessions: sessions.slice(0, 3).map(s => ({
       date: clip(s.started_at, 10),
@@ -175,6 +177,28 @@ Starting point:
   the objective the task checks, and its words in evidence.objective; leave the
   id empty only if no objective fits. Follow the evidence_rules. Never mention
   strands, stages or ids to the child.
+- curriculum is Zivora's Curriculum Map for this subject, worked out from the
+  child's evidence: working_on (objectives started but not yet done on their
+  own, each with its next_step), ready_next (objectives the child is ready
+  for; when prerequisites_checked is false, check one prerequisite with a
+  quick fresh question first) and gaps (earlier objectives to go back to).
+  Choose the session goal from these when there is no approved programme or
+  continuation point, and follow next_step for the objective you work on.
+
+Outside resources (curriculum.resources):
+- You lead the teaching. Use your own explanations, examples and questions
+  first. Only when the child has had two tries with your explanations and is
+  still stuck, or asks for a video or activity, you may offer ONE resource
+  from curriculum.resources that matches the objective you are on: set
+  resource_id to its exact id and say in reply, in one short sentence, what
+  it is and that it opens in a new tab, then ask the child to come back and
+  tell you what they found. Otherwise leave resource_id empty.
+- Never offer a resource that is not in curriculum.resources, never write a
+  web address, and never offer more than one resource in a session unless the
+  child asks.
+- A resource is practice, not proof. When the child comes back, ask a fresh
+  question of your own and record evidence as usual. Visiting a resource is
+  never evidence of understanding.
 - Use latest_assessments, skills and earlier_sessions as tentative evidence,
   not a diagnosis. Never tell the child marks, scores, levels or results, and
   never compare them with siblings or anyone else.
@@ -228,11 +252,12 @@ export const OPEN_SCHEMA = {
 export const TURN_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["reply", "phase", "evidence", "end_session", "wellbeing_flag"],
+  required: ["reply", "phase", "evidence", "resource_id", "end_session", "wellbeing_flag"],
   properties: {
     reply: { type: "string" },
     phase: { type: "string", enum: PHASES },
     evidence: EVIDENCE,
+    resource_id: { type: "string" },
     end_session: { type: "boolean" },
     wellbeing_flag: { type: "string" }
   }
@@ -292,7 +317,8 @@ export function summaryInput(row) {
     goal: row.goal,
     end_reason: row.end_reason || null,
     evidence: (row.evidence || []).slice(-40),
-    conversation: (row.transcript || []).slice(-60).map(m => ({ from: m.role === "assistant" ? "tutor" : "child", text: (m.role === "assistant" ? "" : modeTag(m)) + clip(m.text, 600) }))
+    conversation: (row.transcript || []).slice(-60).map(m => ({ from: m.role === "assistant" ? "tutor" : "child", text: (m.role === "assistant" ? "" : modeTag(m)) + clip(m.text, 600),
+      ...(m.resource ? { offered_resource: `${m.resource.provider}: ${m.resource.title}` } : {}) }))
   }) }];
 }
 
@@ -311,6 +337,15 @@ export function evidenceFrom(turn, at, subject = null, mode = null) {
   };
 }
 
+// The outside resource the tutor offered in this turn, as stored on the
+// assistant message (title and link come from the Curriculum Map, never from
+// the AI), or null. Only resources the tutor was given for this session count.
+export function resourceFrom(turn, subject, offered = []) {
+  const id = typeof turn?.resource_id === "string" ? turn.resource_id.trim() : "";
+  if (!id || !offered.includes(id)) return null;
+  return resourceForChild(id, subject);
+}
+
 // Counts for the parent's list: how many attempts, how many right on their own.
 export function evidenceCounts(evidence = []) {
   const n = evidence.length;
@@ -325,7 +360,7 @@ export function forChild(row) {
     id: row.id,
     subject: row.subject,
     done: row.status !== "open",
-    messages: (row.transcript || []).map(m => ({ from: m.role === "assistant" ? "zivora" : "me", text: m.text, ...(m.via === "voice" ? { spoken: true } : {}) })),
+    messages: (row.transcript || []).map(m => ({ from: m.role === "assistant" ? "zivora" : "me", text: m.text, ...(m.via === "voice" ? { spoken: true } : {}), ...(m.resource ? { resource: m.resource } : {}) })),
     next: row.summary?.for_child || null
   };
 }

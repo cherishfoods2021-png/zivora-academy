@@ -50,6 +50,7 @@
       if (window.ZivoraWorkload) await window.ZivoraWorkload.mount($("reviewHost"), sb).catch(() => {});
       if (window.ZivoraAssistant) await window.ZivoraAssistant.mount($("reviewHost"), sb, async () => (await sb.auth.getSession()).data.session?.access_token).catch(() => {});
       if (window.ZivoraDevelopment) await window.ZivoraDevelopment.mount($("reviewHost"), sb).catch(() => {});
+      if (window.ZivoraCurriculumMap) await window.ZivoraCurriculumMap.mount($("reviewHost"), async () => (await sb.auth.getSession()).data.session?.access_token).catch(() => {});
       await arrange();
       return;
     }
@@ -81,6 +82,8 @@
       // My development (039): goals, training, reflections and feedback.
       if (window.ZivoraDevelopment) await window.ZivoraDevelopment.mount($("reviewHost"), sb).catch(() => {});
     }
+    // The Curriculum Map (view only): objectives, prerequisites, evidence and resources.
+    if (window.ZivoraCurriculumMap) await window.ZivoraCurriculumMap.mount($("reviewHost"), token).catch(() => {});
     if (window.ZivoraWellbeing) await window.ZivoraWellbeing.mount($("reviewHost"), token);  // goes to the top
     if (window.ZivoraTimetable) await window.ZivoraTimetable.mount($("reviewHost"), sb).catch(() => {});
     if (window.ZivoraAnnouncements) await window.ZivoraAnnouncements.mount($("reviewHost"), sb).catch(() => {});  // goes to the top

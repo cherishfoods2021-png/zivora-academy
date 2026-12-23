@@ -8,7 +8,7 @@ any change.
 The copies **in this repository** are the source of truth, not copies in chats, uploads or other tools.
 1. The project owner's decisions, recorded in `docs/DECISIONS.md`. A newer decision wins over an older document.
 2. `docs/AI_AGENT_BLUEPRINT.md` (v1.1): the specification for the AI agent (tutor, assessor, planner, reports). All AI, dashboard and server work follows it, so the AI stays tied to the educational programme instead of acting as a standalone chatbot.
-3. `docs/ASSESSMENT_GUIDELINES.md`: how assessment evidence is captured and recorded.
+3. `docs/ASSESSMENT_GUIDELINES.md`: how assessment evidence is captured and recorded. `docs/MASTERY_FRAMEWORK.md` and `docs/CURRICULUM_FRAMEWORK.md` (Cambridge spine, prerequisites, resources) say what is learned and in what order.
 4. `docs/CURRENT_STATUS.md` for what is actually built and live.
 
 Any new specification agreed with the owner (for example a mastery framework or curriculum) is added to `docs/` through a PR before code relies on it. A spec that exists only in a chat or an uploaded file is not yet a source of truth.

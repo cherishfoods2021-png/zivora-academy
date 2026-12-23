@@ -92,6 +92,14 @@
         const p = el("p", null, null, { style: "margin:4px 0;white-space:pre-wrap" });
         p.append(el("strong", null, (m.role === "assistant" ? "Zivora" : (names[s.student_id] || "Learner") + (m.via === "voice" ? " (spoken)" : "")) + ": "), document.createTextNode(m.text));
         d.append(p);
+        // An outside resource the tutor offered (Curriculum Map). Offered only:
+        // Zivora can't see whether the learner used it.
+        if (m.resource && m.resource.title) {
+          const r = el("p", null, null, { style: "margin:0 0 4px 16px", "data-offered-resource": m.resource.id || "" });
+          r.append(document.createTextNode("Offered: " + (m.resource.provider ? m.resource.provider + ", " : "") + m.resource.title + " "));
+          if (typeof m.resource.url === "string" && /^https:\/\/[^\s<>"]+$/.test(m.resource.url)) r.append(el("a", null, "(open)", { href: m.resource.url, target: "_blank", rel: "noopener noreferrer" }));
+          d.append(r);
+        }
       }
       card.append(d);
     }

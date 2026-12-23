@@ -13,12 +13,13 @@ import rateLimit from "express-rate-limit";
 import {
   TUTOR_SUBJECTS, TUTOR_LIMITS, QUICK, cleanMessage, staleReason, tutorContext, tutorInstructions,
   OPEN_SCHEMA, TURN_SCHEMA, SUMMARY_SCHEMA, openInput, turnInput, summaryInstructions, summaryInput,
-  evidenceFrom, evidenceCounts, forChild
+  evidenceFrom, evidenceCounts, forChild, resourceFrom
 } from "./tutor-core.js";
 import { ageFrom, localDay, startLevel, offered } from "./assessment-core.js";
 import { refreshQuietly, withDecisions } from "./mastery.js";
 import { skillsForAi } from "./mastery-core.js";
 import { frameworkForAi, subjectKeyByName } from "./mastery-framework.js";
+import { curriculumForTutor } from "./curriculum-map.js";
 
 const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 const clip = (v, n) => String(v ?? "").slice(0, n);
@@ -64,7 +65,10 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
       pathway: pw.data?.content || null, lesson: (lp.data || [])[0] || null,
       // Mastery Framework objectives around the learner's age band (a starting
       // guide only; the AI adapts to what the evidence shows).
-      framework: frameworkForAi(subjectKeyByName(subject), startLevel(ageFrom(student.date_of_birth, now())), { below: 2 })
+      framework: frameworkForAi(subjectKeyByName(subject), startLevel(ageFrom(student.date_of_birth, now())), { below: 2 }),
+      // Curriculum Map: what the evidence says comes next, and the outside
+      // resources the tutor may offer for it.
+      curriculum: curriculumForTutor(subjectKeyByName(subject), p.data || [], { level: startLevel(ageFrom(student.date_of_birth, now())) })
     });
   }
 
@@ -204,8 +208,9 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
       });
       const reply = clip(turn.reply, 2000).trim() || "Let's think about that together. What have you tried so far?";
       const ev = evidenceFrom(turn, at, row.subject, m);
+      const resource = resourceFrom(turn, row.subject, (ctx.curriculum?.resources || []).map(r => r.id));
       const changes = {
-        transcript: [...transcript, { role: "assistant", text: reply, at: now().toISOString() }],
+        transcript: [...transcript, { role: "assistant", text: reply, at: now().toISOString(), ...(resource ? { resource } : {}) }],
         evidence: ev ? [...row.evidence, ev] : row.evidence,
         ai_calls: row.ai_calls + 1, usage, learner_messages: row.learner_messages + 1, last_activity_at: at
       };
@@ -216,11 +221,11 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
           flag ? "stopped for wellbeing" : m.quick === "break" ? "child asked for a break" : "tutor suggested a break", changes);
         if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
         if (flag) notifyWellbeing(adminClient, alerts.mailer, { studentId: row.student_id, kind: "tutor", subject: row.subject, appUrl: alerts.appUrl });
-        return res.json({ reply, done: true, next: saved.summary?.for_child || null });
+        return res.json({ reply, done: true, next: saved.summary?.for_child || null, ...(resource ? { resource } : {}) });
       }
       const saved = await save(row, changes);
       if (!saved) return res.status(409).json({ error: "Please wait a moment and try again." });
-      res.json({ reply, done: false });
+      res.json({ reply, done: false, ...(resource ? { resource } : {}) });
     } catch (e) {
       console.error("Tutor message failed:", e?.message || e);
       res.status(500).json({ error: "Zivora had a problem. Please send that again." });

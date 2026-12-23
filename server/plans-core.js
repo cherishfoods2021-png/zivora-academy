@@ -96,6 +96,14 @@ to review and approve. Follow these rules (Zivora AI agent blueprint):
   Use only ids given in framework. Follow the subject's evidence_rules in
   mastery_criteria and assessment_evidence. Strands marked as needing
   observation (reading aloud, speaking, making) need an adult-observed task.
+- Zivora's Curriculum Map (evidence.curriculum): working_on, ready_next and
+  gaps say what the evidence points to next; teach gaps before the objectives
+  they hold back, and respect prerequisites (prerequisite_rule and
+  extra_prerequisites). The map follows a Cambridge-style progression (see
+  cambridge); never copy or quote a Cambridge syllabus. In unit resources,
+  name resources from curriculum.resources by provider and title (no web
+  addresses); prefer Zivora's own tutor practice, and use an outside resource
+  only when it adds something for that outcome.
 `.trim();
 }
 
@@ -149,11 +157,17 @@ helping). Rules (Zivora AI agent blueprint 3.4):
 - Connect to everyday life where possible. Recommend a resource only if it
   serves the objective.
 - Do not invent evidence. If something is unknown, say so in notes_for_adult.
+- curriculum gives the Curriculum Map record of each objective the unit
+  serves: its prerequisites (check them in the retrieval practice), mastery
+  evidence (the exit check must collect some of it), a practical everyday use
+  (for real_life_link) and resources. In resources, name only resources from
+  curriculum by provider and title, never a web address; "for": "teacher"
+  pages are for the adult preparing the lesson.
 `.trim();
 }
 
-export function lessonInput({ learner, pathway, unit, skills, lastLessons }) {
-  return [{ role: "user", content: JSON.stringify({ learner, subject: pathway.subject, unit, pathway_overview: clip(pathway.content?.overview, 1200), weekly_rhythm: clip(pathway.content?.weekly_rhythm, 600), skills, recent_lessons: lastLessons }) }];
+export function lessonInput({ learner, pathway, unit, skills, lastLessons, curriculum = [] }) {
+  return [{ role: "user", content: JSON.stringify({ learner, subject: pathway.subject, unit, curriculum, pathway_overview: clip(pathway.content?.overview, 1200), weekly_rhythm: clip(pathway.content?.weekly_rhythm, 600), skills, recent_lessons: lastLessons }) }];
 }
 
 // The unit to plan next: the first unit whose lessons are not all delivered.

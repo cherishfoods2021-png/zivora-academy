@@ -70,7 +70,8 @@ http.createServer((req, res) => {
       const none = { recorded: false, objective: "", task: "", response: "", result: "none", support: "none", note: "" };
       if (/upset/.test(a)) out = { reply: "I'm sorry you feel that way. Let's stop and talk to your parent.", phase: "chat", evidence: none, end_session: true, wellbeing_flag: "Said they felt upset in the tutor." };
       else if (/break/.test(a)) out = { reply: "Good idea! Great effort today.", phase: "review", evidence: none, end_session: true, wellbeing_flag: "" };
-      else if (/another way/.test(a)) out = { reply: "Think of 8 sweets shared by 2 friends.", phase: "explain", evidence: none, end_session: false, wellbeing_flag: "" };
+      else if (/another way/.test(a)) out = { reply: "Think of 8 sweets shared by 2 friends.", phase: "explain", evidence: none, end_session: false, wellbeing_flag: "",
+        resource_id: (q.instructions.match(/"curriculum":\{.*?"resources":\[\{"id":"([^"]+)"/) || [])[1] || "" };
       else out = { reply: a === "4" ? "Yes! How did you work it out? Now half of 10?" : "Nearly. Let's share them out together.", phase: "practise_together",
         evidence: { recorded: true, objective: "Halves", objective_id: "maths.fractions.1.1", task: "Half of 8", response: a, result: a === "4" ? "correct" : "incorrect", support: "independent", note: "shared equally" }, end_session: false, wellbeing_flag: "" };
     } else if (name === "zivora_tutor_summary") {
@@ -523,6 +524,15 @@ await d6.waitForSelector('#myStudents [data-student-profile="Anamta"]', { visibl
 const studentText = await d6.$eval("#myStudents", d => d.innerText);
 check("My students shows one tab per assigned learner and her profile, with what is waiting", (await d6.$$("#myStudents [data-student-tab]")).length === 1
   && studentText.includes("Review Anamta's Mathematics check-in") && studentText.includes("Progress by subject") && studentText.includes("waiting for your review") && !studentText.includes("Mayeda"), studentText);
+// Curriculum map (view only): the Cambridge spine and each objective's record.
+await d6.click('[data-menu="curriculum"]');
+await d6.waitForSelector('#curriculumMapCard [data-map-subject="maths"] [data-objective="maths.fractions.3.1"]', { timeout: 15000 });
+check("The curriculum map shows the Cambridge spine and an objective's prerequisites, evidence and resources", await d6.evaluate(() => {
+  const card = document.getElementById("curriculumMapCard");
+  const o = card.querySelector('[data-objective="maths.fractions.3.1"]');
+  return card.querySelectorAll("tbody tr").length === 7 && o.textContent.includes("Builds on") && o.textContent.includes("Mastery evidence")
+    && [...o.querySelectorAll("a")].every(a => a.href.startsWith("https://") && a.rel.includes("noopener"));
+}));
 await d6.click('[data-menu="account"]');
 await d6.waitForSelector("#teacherNewPassword", { visible: true, timeout: 15000 });
 await d6.type("#teacherNewPassword", "Short1");
@@ -634,6 +644,12 @@ await d5.click('#tutorQuick button[data-quick="another_way"]');
 await d5.waitForFunction(k => document.querySelectorAll("#tutorMessages .bubble").length > k + 1, { timeout: 15000 }, n0);
 const tutorSeen = aiSeen.filter(x => x.name === "zivora_tutor_turn").at(-1);
 check("The tutor's context comes from the server: her first name and age, warm style, honest help labels", /Learner: Anamta, age 7/.test(tutorSeen.instructions) && /very simple words/.test(tutorSeen.instructions) && /NOT independent/.test(tutorSeen.instructions));
+// Curriculum Map: the tutor offers one outside resource from the map; the card's link comes from the map, not the AI.
+await d5.waitForSelector("#tutorMessages [data-tutor-resource]", { timeout: 15000 });
+check("The tutor offers a resource from the curriculum map as a card that opens a checked https page in a new tab", await d5.evaluate(() => {
+  const c = document.querySelector("#tutorMessages [data-tutor-resource]"), a = c.querySelector("a");
+  return Boolean(c.dataset.tutorResource) && a && /^https:\/\/(www\.khanacademy\.org|www\.thenational\.academy|studio\.code\.org|readtheory\.org)\//.test(a.href) && a.target === "_blank" && a.rel.includes("noopener");
+}) && /"curriculum":\{/.test(tutorSeen.instructions) && /Visiting a resource is\s+never evidence/.test(tutorSeen.instructions));
 await d5.screenshot({ path: "/tmp/e2e/11-learner-tutor.png", fullPage: true });
 await d5.click("#tutorFinish");
 await d5.waitForFunction(() => !document.getElementById("tutorDone").hidden, { timeout: 15000 });

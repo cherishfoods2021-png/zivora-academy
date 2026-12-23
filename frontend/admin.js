@@ -357,9 +357,18 @@
     $("historyLinks").replaceChildren(
       link(L.history, "Changes to the tutor's instructions"), link(L.checkinHistory, "Changes to check-ins"),
       link(L.frameworkHistory, "Changes to the Mastery Framework"), link(L.framework, "Mastery Framework document"),
+      ...(L.curriculum ? [link(L.curriculum, "Curriculum framework document"), link(L.curriculumHistory, "Changes to the curriculum map")] : []),
       link(L.blueprint, "AI Agent Blueprint"), link(L.changelog, "Changelog"),
       el("p", { class: "sub", style: "margin:2px 0", text: "These open on GitHub, signed in to the academy's account." }));
     $("tutorInstructions").textContent = v.tutor.exampleInstructions;
+    // The full map loads the first time it is opened.
+    const det = $("curriculumMapDetails");
+    if (det && window.ZivoraCurriculumMap && !det.dataset.wired) {
+      det.dataset.wired = "1";
+      det.addEventListener("toggle", () => {
+        if (det.open) window.ZivoraCurriculumMap.mount($("curriculumMapHost"), async () => (await sb.auth.getSession()).data.session?.access_token, { cardId: "adminCurriculumMap" }).catch(() => {});
+      });
+    }
   }
 
   // ---------- families and learners ----------
