@@ -1,6 +1,6 @@
 -- 041: learner avatars (Zivora character world, phase 1; owner's picks,
--- 23 Dec 2026: 2D cartoon style, human avatars for the children). Nothing
--- existing changes.
+-- 23 Dec 2026: human avatars for the children, drawn in 3D after the owner
+-- tried a sample, with a 2D drawing as backup). Nothing existing changes.
 --
 -- learner_avatars: one row per learner with the look they chose in their own
 -- learning space (face, skin tone, hair, clothes, extras, expression). The
