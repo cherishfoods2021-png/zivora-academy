@@ -55,10 +55,10 @@ test("objective ids are accepted only for their own subject", () => {
 
 test("strands from skill progress rows: only framework ids count", () => {
   const rows = [
-    { subject: "Mathematics", skill_key: "maths.data.1.1", status: "Mastered independently" },
-    { subject: "Mathematics", skill_key: "maths.data.2.1", status: "Practising" },
-    { subject: "Mathematics", skill_key: "fractions of quantities", status: "Mastered independently" },
-    { subject: "English", skill_key: "maths.data.3.1", status: "Mastered independently" }   // wrong subject: ignored
+    { subject: "Mathematics", skill_key: "maths.data.1.1", status: "Secure mastery" },
+    { subject: "Mathematics", skill_key: "maths.data.2.1", status: "Developing" },
+    { subject: "Mathematics", skill_key: "fractions of quantities", status: "Secure mastery" },
+    { subject: "English", skill_key: "maths.data.3.1", status: "Secure mastery" }   // wrong subject: ignored
   ];
   const out = strandsFromProgress(rows);
   assert.equal(out.length, 1);
@@ -66,19 +66,19 @@ test("strands from skill progress rows: only framework ids count", () => {
   const data = out[0].strands.find(x => x.key === "data");
   assert.equal(data.working_stage, 2);
   assert.equal(out[0].strands.find(x => x.key === "number").evidence, "none");
-  assert.deepEqual(strandsFromProgress([{ subject: "Mathematics", skill_key: "division", status: "Practising" }]), []);
+  assert.deepEqual(strandsFromProgress([{ subject: "Mathematics", skill_key: "division", status: "Developing" }]), []);
 });
 
 test("strand roll-up", () => {
   assert.deepEqual(strandSummary("maths", "data", {}), { strand: "Data and statistics", secure_stages: [], working_stage: 1, evidence: "none" });
-  const s = strandSummary("maths", "data", { "maths.data.1.1": "Mastered independently", "maths.data.2.1": "Practising" });
+  const s = strandSummary("maths", "data", { "maths.data.1.1": "Secure mastery", "maths.data.2.1": "Developing" });
   assert.deepEqual(s.secure_stages, [1]);
   assert.equal(s.working_stage, 2);
   assert.equal(s.evidence, "full");
-  // Nearly secure everywhere, but under half mastered: not secure.
-  const calc = { "maths.calculation.1.1": "Nearly secure", "maths.calculation.1.2": "Nearly secure" };
+  // Demonstrated independently everywhere, but under half at secure mastery: not secure.
+  const calc = { "maths.calculation.1.1": "Demonstrated independently", "maths.calculation.1.2": "Demonstrated independently" };
   assert.equal(strandSummary("maths", "calculation", calc).working_stage, 1);
-  calc["maths.calculation.1.2"] = "Mastered independently";
+  calc["maths.calculation.1.2"] = "Secure mastery";
   const c = strandSummary("maths", "calculation", calc);
   assert.equal(c.working_stage, 2);
   assert.equal(c.evidence, "partial");

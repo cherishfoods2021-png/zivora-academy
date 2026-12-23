@@ -9,7 +9,7 @@
   const RESULT_CHOICES = [["correct", "Did it correctly"], ["partially_correct", "Partly"], ["incorrect", "Not yet"], ["not_attempted", "Did not try"]];
   const SUPPORT_CHOICES = [["independent", "On their own"], ["prompt", "After a prompt"], ["hint", "With a hint"], ["explanation", "After I explained or showed how"], ["not_yet_able", "Not yet able, even with help"]];
   let framework = null;
-  const COLOURS = { "Not assessed": "#eee", "Introduced": "#fde8e8", "Practising": "#fff4d6", "Nearly secure": "#e3f0fb", "Mastered independently": "#dff3e4" };
+  const COLOURS = { "Not assessed": "#eee", "Introduced": "#fde8e8", "Developing": "#fff4d6", "Supported understanding": "#fdf0c8", "Demonstrated independently": "#e3f0fb", "Secure mastery": "#dff3e4", "Retention confirmed": "#c9ead3" };
 
   function el(tag, cls, text, attrs) {
     const n = document.createElement(tag);
@@ -63,7 +63,7 @@
   const EVIDENCE = { none: "no evidence yet", partial: "partial evidence", full: "evidence for every objective at this stage" };
   function strandBlock(subjects, stages) {
     const wrap = el("div", null, null, { "data-mastery-strands": "1", style: "margin:8px 0 12px" });
-    wrap.append(el("p", "sub", "Mastery Framework: the stage each strand is working at. A stage is secure when every objective in it is at least nearly secure and half are mastered independently. Stages are not school grades."));
+    wrap.append(el("p", "sub", "Mastery Framework: the stage each strand is working at. A stage is secure when every objective in it is at least demonstrated independently and half are at secure mastery or above. Stages are not school grades."));
     const stageName = n => { const st = (stages || []).find(x => x.n === n); return st ? `Stage ${n} ${st.name}` : `Stage ${n}`; };
     for (const sub of subjects) {
       const seen = sub.strands.filter(x => x.evidence !== "none");
@@ -91,7 +91,7 @@
   function observationBlock(learner, observations) {
     const d = el("details", null, null, { "data-observations": learner.name, style: "margin:6px 0 10px" });
     d.append(el("summary", null, `Observations (${observations.length}): record what you saw ${learner.name} do away from the screen`));
-    d.append(el("p", "sub", "For things a typed check-in cannot show, such as reading aloud, a practical task or explaining out loud. Say how much help you gave. An observation counts toward a skill, but Mastered independently also needs at least one success on their own in an AI check-in or tutor session. Observations cannot be edited: if one is wrong, add a new one."));
+    d.append(el("p", "sub", "For things a typed check-in cannot show, such as reading aloud, a practical task or explaining out loud. Say how much help you gave. An observation counts toward a skill, but Secure mastery also needs at least one success on their own in an AI check-in or tutor session. Observations cannot be edited: if one is wrong, add a new one."));
     const form = el("form", null, null, { "data-observation-form": learner.id, style: "display:grid;gap:6px;max-width:640px" });
     const subject = el("select", null, null, { "aria-label": "Subject" });
     const objective = el("select", null, null, { "aria-label": "Skill" });
@@ -137,7 +137,7 @@
   // The teacher's decision on a skill (027): confirm the evidence's level,
   // lower it with a reason, ask for more practice, or ask for a re-check.
   // A level can't be raised by hand. Parents read decisions; they don't make them.
-  const STATUS_ORDER = ["Not assessed", "Introduced", "Practising", "Nearly secure", "Mastered independently"];
+  const STATUS_ORDER = ["Not assessed", "Introduced", "Developing", "Supported understanding", "Demonstrated independently", "Secure mastery", "Retention confirmed"];
   function decisionLine(s) {
     const d = s.teacher_decision;
     if (!d) return null;

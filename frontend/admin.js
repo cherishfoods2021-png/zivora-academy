@@ -216,7 +216,7 @@
   });
 
   // ---------- admin logins and levels (owner admins only) ----------
-  const LEVEL_NAMES = { owner: "Owner", academic: "Academic", finance: "Finance" };
+  const LEVEL_NAMES = { owner: "Owner", academic: "Academic coordinator", finance: "Finance" };
   let myLevel = null;
   async function loadAdmins() {
     $("adminsCard").hidden = myLevel !== "owner";
@@ -317,7 +317,7 @@
       td(s.observations), td(s.lessonsPlanned), td(s.lessonsDelivered)
     ])) : empty(8, "Nothing recorded in these dates.")));
     $("reportMastery").replaceChildren(...(r.mastery.length ? r.mastery.map(m => el("tr", { "data-mastery": m.subject }, [
-      td(m.subject), ...["Not assessed", "Introduced", "Practising", "Nearly secure", "Mastered independently"].map(k => td(m.counts[k] || 0))
+      td(m.subject), ...["Not assessed", "Introduced", "Developing", "Supported understanding", "Demonstrated independently", "Secure mastery", "Retention confirmed"].map(k => td(m.counts[k] || 0))
     ])) : empty(6, "No skills tracked yet.")));
     $("reportTeachers").replaceChildren(...(r.teachers.length ? r.teachers.map(t => el("tr", { "data-report-teacher": t.name }, [
       td(t.name + (t.role === "admin" ? " (admin)" : t.role === "parent" ? " (parent)" : "")), td(t.learners),
@@ -390,6 +390,9 @@
     await loadFees();
     await loadAnnouncements();
     try { await loadRecords(all); } catch (err) { $("dashMsg").textContent = "Could not load the records: " + err.message; }
+    if (window.ZivoraAdminTeachers) {
+      try { await window.ZivoraAdminTeachers.load({ sb, el }); } catch { /* the teachers card stays empty */ }
+    }
     if (window.ZivoraAdminLeave) {
       try { await window.ZivoraAdminLeave.load({ sb, el }); } catch { /* the leave card stays empty */ }
     }

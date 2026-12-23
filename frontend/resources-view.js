@@ -6,7 +6,7 @@
 // people typed is set with textContent.
 (function () {
   const KINDS = { worksheet: "Worksheet", video: "Video", reading: "Reading", coding: "Coding exercise", activity: "Activity", link: "Web link", other: "Other" };
-  const SUBJECTS = ["Mathematics", "English", "Science", "Logical reasoning", "Coding & technology", "Creativity", "Life skills", "Urdu", "Islamic studies"];
+  const SUBJECTS = ["Mathematics", "English", "Science", "Logical reasoning", "Coding & technology", "Creativity", "Life skills", "Urdu", "Islamic studies", "Teacher development"];
   const ACCEPT = ".pdf,.png,.jpg,.jpeg,.txt,.py,.js,.html,.css,.md,.csv,.docx,.pptx";
   const MAX = 10 * 1024 * 1024;
   const day = d => (d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");

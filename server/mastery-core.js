@@ -1,13 +1,17 @@
 // Mastery from evidence (AI agent blueprint 4.3), with no network or database
 // code. Every attempt the learner made at a skill (in a teacher-approved
 // check-in, or with the tutor) is collected, and the status follows these rules:
-//   Not assessed            no attempts yet
-//   Introduced              attempts, but nothing right yet
-//   Practising              some right answers, mostly with help
-//   Nearly secure           right on their own at least twice, not yet kept over time
-//   Mastered independently  right on their own 3+ times, on 2+ days at least a week
-//                           apart (retention checked later), with no miss in the
-//                           latest attempts
+// Seven levels (Mastery Framework v1.2, the owner's choice of 23 Dec 2026):
+//   Not assessed                no attempts yet
+//   Introduced                  attempts, but nothing right yet
+//   Developing                  some right, but mixed or missed recently
+//   Supported understanding     right with help at least twice, latest attempt
+//                               right, no recent miss, not yet twice on their own
+//   Demonstrated independently  right on their own at least twice, no recent miss
+//   Secure mastery              right on their own 3+ times, on 2+ days at least a
+//                               week apart, right on their own most recently
+//   Retention confirmed         Secure mastery, still right on their own on 3+ days
+//                               spread over 3 weeks or more
 // A right answer after a hint or explanation is supported learning, never
 // independent. Spaced recall: each independent success on a new day pushes the
 // next check further away (2, 7, 21, then 60 days); a miss brings it to tomorrow.
@@ -15,19 +19,23 @@
 // framework objective id is grouped under that id (skill_key = the id), so the
 // evidence rolls up to strands. Untagged attempts are grouped by name as before.
 // Observations (source "observation", by a parent or teacher) count like any
-// attempt, but Mastered independently also needs at least one independent
+// attempt, but Secure mastery (and above) also needs at least one independent
 // success from an AI check (check-in or tutor).
 
 import { objectiveFor } from "./mastery-framework.js";
 
-export const STATUSES = ["Not assessed", "Introduced", "Practising", "Nearly secure", "Mastered independently"];
+export const STATUSES = ["Not assessed", "Introduced", "Developing", "Supported understanding", "Demonstrated independently", "Secure mastery", "Retention confirmed"];
 export const STATUS_MEANING = {
   "Not assessed": "There is not yet enough evidence.",
   "Introduced": "Has met the idea; not yet answering correctly.",
-  "Practising": "Can do some tasks but still needs help, repetition or correction.",
-  "Nearly secure": "Usually right on their own; not yet shown to last over time.",
-  "Mastered independently": "Right on their own across several tasks and days, and remembered a week or more later."
+  "Developing": "Gets some right, but the results are mixed or missed recently.",
+  "Supported understanding": "Gets it right with help; not yet on their own.",
+  "Demonstrated independently": "Right on their own at least twice; not yet shown to last over time.",
+  "Secure mastery": "Right on their own across several tasks and days, a week or more apart.",
+  "Retention confirmed": "Still right on their own three weeks or more after first getting it right."
 };
+// The five labels used before 23 Dec 2026, and the level each became.
+export const OLD_LEVELS = { "Practising": "Developing", "Nearly secure": "Demonstrated independently", "Mastered independently": "Secure mastery" };
 export const REVIEW_STEPS = [2, 7, 21, 60];
 const DAY = 86_400_000;
 
@@ -105,14 +113,22 @@ export function statusFor(attempts) {
 
   let status, reason;
   const aiIndependent = ind.some(a => a.source !== "observation");
-  if (ind.length >= 3 && indDays.length >= 2 && spread >= 7 && !recentMiss && isIndependent(last) && aiIndependent) {
-    status = "Mastered independently";
-    reason = `${ind.length} right on their own over ${indDays.length} days, ${Math.round(spread)} days apart, and right on their own most recently.`;
+  const secure = ind.length >= 3 && indDays.length >= 2 && spread >= 7 && !recentMiss && isIndependent(last) && aiIndependent;
+  const rightWithHelp = list.filter(a => a.result === "correct" && a.support !== "independent").length;
+  if (secure && indDays.length >= 3 && spread >= 21) {
+    status = "Retention confirmed";
+    reason = `${ind.length} right on their own over ${indDays.length} days, ${Math.round(spread)} days apart, and still right on their own most recently.`;
+  } else if (secure) {
+    status = "Secure mastery";
+    reason = `${ind.length} right on their own over ${indDays.length} days, ${Math.round(spread)} days apart, and right on their own most recently; retention not yet confirmed over 3 weeks.`;
   } else if (ind.length >= 2 && !recentMiss) {
-    status = "Nearly secure";
+    status = "Demonstrated independently";
     reason = `${ind.length} right on their own` + (!aiIndependent && ind.length >= 3 && spread >= 7 ? "; seen by an adult only, not yet in an AI check." : spread >= 7 ? "; latest attempts still mixed." : "; not yet rechecked a week or more later.");
+  } else if (rightWithHelp >= 2 && !recentMiss && last.result === "correct") {
+    status = "Supported understanding";
+    reason = `${rightWithHelp} right with help, ${ind.length} right on their own; not yet twice on their own.`;
   } else if (ind.length + sup.length > 0) {
-    status = "Practising";
+    status = "Developing";
     reason = `${ind.length} right on their own, ${sup.length} right with help, ${notYet} not yet` + (recentMiss ? "; missed recently." : ".");
   } else {
     status = "Introduced";

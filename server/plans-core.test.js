@@ -46,7 +46,7 @@ test("report facts count only the week, and flag thin evidence", () => {
       { subject: "English", started_at: "2026-12-01T10:00:00Z", evidence: [{ result: "correct", support: "independent" }], wellbeing_flag: "old" }
     ],
     checkIns: [{ subject: "Mathematics", status: "awaiting_review", started_at: "2026-12-16T09:00:00Z", finished_at: "2026-12-16T09:10:00Z", wellbeing_flag: "tired" }],
-    skills: [{ status: "Practising", last_checked: "2026-12-15", next_review: "2026-12-16" }, { status: "Nearly secure", last_checked: "2026-12-01", next_review: "2027-01-01" }]
+    skills: [{ status: "Developing", last_checked: "2026-12-15", next_review: "2026-12-16" }, { status: "Demonstrated independently", last_checked: "2026-12-01", next_review: "2027-01-01" }]
   });
   assert.equal(f.tutor.sessions, 1);
   assert.equal(f.tutor.minutes, 20);

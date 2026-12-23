@@ -30,7 +30,7 @@
       sb.from("family_messages").select("student_id,author_id,author_role,created_at").in("student_id", ids).gt("created_at", from).limit(200),
       sb.from("ai_assessments").select("student_id,subject,status,reviewed_at").in("student_id", ids).gt("reviewed_at", from).limit(50),
       sb.from("progress_reports").select("student_id,kind,created_at,reviewed_at,teacher_comment_at").in("student_id", ids).eq("status", "approved").or(`created_at.gt."${from}",reviewed_at.gt."${from}",teacher_comment_at.gt."${from}"`).limit(50),
-      sb.from("skill_progress").select("student_id,subject,skill,status,updated_at").in("student_id", ids).gt("updated_at", from).in("status", ["Mastered independently", "Nearly secure"]).limit(50),
+      sb.from("skill_progress").select("student_id,subject,skill,status,updated_at").in("student_id", ids).gt("updated_at", from).in("status", ["Demonstrated independently", "Secure mastery", "Retention confirmed"]).limit(50),
       sb.from("announcements").select("created_at").gt("created_at", from).limit(20),
       sb.from("fee_invoices").select("title,status,due_on").eq("status", "due").limit(20)
     ]);
