@@ -1465,21 +1465,25 @@ await dTM.evaluate(id => {
 }, resId);
 await dTM.waitForSelector('#resourcesCard [data-resource="' + resId + '"] [data-resource-share="' + anamta + '"]', { timeout: 15000 });
 check("The teacher shares it with Anamta, with a note", (await pg("select note from public.resource_shares where resource_id='" + resId + "' and student_id='" + anamta + "'")) === "Try the first page");
+// A fresh sign-in for Parent A: the earlier session is over an hour old by now.
+const pA = createClient(URL_SB, ANON, { auth: { persistSession: false } });
+await pA.auth.signInWithPassword({ email: "parent.a@example.com", password: "Test-pass-123" });
+const tokPA = (await pA.auth.getSession()).data.session.access_token;
 const tLibTok = (await (async () => { const c = createClient(URL_SB, ANON, { auth: { persistSession: false } }); await c.auth.signInWithPassword({ email: "teacher@example.com", password: "Test-pass-123" }); return (await c.auth.getSession()).data.session.access_token; })());
 const upload = (tok, bytes, name) => fetch(APP + "/api/resources/" + resId + "/file", { method: "POST", body: bytes, headers: { "Content-Type": "application/octet-stream", "X-File-Name": name, ...(tok ? { Authorization: "Bearer " + tok } : {}) } });
 let rr = await upload(tLibTok, Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03]), "game.exe");
 check("A program is refused as a resource file (400)", rr.status === 400, String(rr.status));
-rr = await upload(tokenA, Buffer.from("%PDF-1.4"), "mine.pdf");
+rr = await upload(tokPA, Buffer.from("%PDF-1.4"), "mine.pdf");
 check("A parent cannot attach a file to a teacher's resource (403)", rr.status === 403, String(rr.status));
 const fileGet = tok => fetch(APP + "/api/resources/" + resId + "/file", { headers: tok ? { Authorization: "Bearer " + tok } : {} });
-rr = await fileGet(tokenA);
+rr = await fileGet(tokPA);
 const fileBody = rr.ok ? await rr.text() : "";
 check("Anamta's parent downloads the shared file, as a download", rr.status === 200 && fileBody.startsWith("%PDF-1.4") && /^attachment;/.test(rr.headers.get("content-disposition") || ""), String(rr.status));
 check("Another family cannot download it, and nor can someone signed out", (await fileGet(tokB)).status === 404 && (await fileGet(null)).status === 401);
-const { data: aRes } = await userA.from("teaching_resources").select("title");
+const { data: aRes } = await pA.from("teaching_resources").select("title");
 const { data: bRes } = await userB.from("teaching_resources").select("title");
 const { data: bShares } = await userB.from("resource_shares").select("id");
-const { error: aResErr } = await userA.from("teaching_resources").insert({ title: "Planted", kind: "link", subject: "Mathematics", url: "https://example.org" });
+const { error: aResErr } = await pA.from("teaching_resources").insert({ title: "Planted", kind: "link", subject: "Mathematics", url: "https://example.org" });
 check("Anamta's parent reads the resource shared with her; another family reads none; parents cannot add to the library",
   (aRes || []).map(x => x.title).join() === "Halves with paper strips" && (bRes || []).length === 0 && (bShares || []).length === 0 && Boolean(aResErr));
 await dTM.browserContext().close();
@@ -1489,7 +1493,7 @@ await dPM.evaluate(() => document.querySelector('#myChildren [data-child-tab="An
 await dPM.waitForSelector('#myChildren [data-shared-resource]', { timeout: 15000 });
 const libText = await dPM.$eval("#myChildren", d => d.innerText);
 check("My children shows the resource the teacher shared, with the note and a download", libText.includes("Resources from the teacher") && libText.includes("Halves with paper strips") && libText.includes("Try the first page") && Boolean(await dPM.$('#myChildren [data-resource-download]')), libText.slice(0, 300));
-r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokenA }, body: JSON.stringify({ student_id: anamta, username: "anamta-lib", password: "Kid-pass-9" }) });
+r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokPA }, body: JSON.stringify({ student_id: anamta, username: "anamta-lib", password: "Kid-pass-9" }) });
 const dKL = await newDevice();
 await dKL.goto(APP + "/learner.html");
 await dKL.waitForSelector("#learnerUsername", { visible: true, timeout: 15000 });
