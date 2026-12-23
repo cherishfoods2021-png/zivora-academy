@@ -83,7 +83,7 @@
     students: "Learner details", assessment_records: "Assessment", mastery_records: "Mastery record",
     learner_reflections: "Reflection", learning_sessions: "Learning session", ai_assessments: "AI check-in",
     tutor_sessions: "Tutor session", skill_progress: "Skill progress", pathway_versions: "Learning path",
-    lesson_plans: "Lesson plan", progress_reports: "Progress report", checkin_requests: "Check-in request", teacher_assignments: "Teacher link",
+    lesson_plans: "Lesson plan", progress_reports: "Progress report", checkin_requests: "Check-in request", resource_shares: "Shared resource", teacher_assignments: "Teacher link",
     learner_logins: "Learner login", family_members: "Family member", family_app_state: "Dashboard records"
   };
   const ACTION_LABEL = { insert: "added", update: "changed", delete: "removed" };

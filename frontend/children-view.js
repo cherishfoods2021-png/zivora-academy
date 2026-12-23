@@ -46,7 +46,11 @@
       skills: core().applyDecisions(sk.data || [], dec.data || []), checkIns: ci.data || [], sessions: ts.data || [], report: (rp.data || [])[0] || null,
       pathways: pw.data || [], week: core().weekSlots(sl.data || [], mem.data || [], gr.data || [], id),
       holiday: core().nextHoliday(hol.data || [], today()),
-      plans: (sp && sp.data) || [], journal: (jn && jn.data) || []
+      plans: (sp && sp.data) || [], journal: (jn && jn.data) || [],
+      // Worksheets, videos and exercises the teacher shared (033).
+      shared: window.ZivoraResources
+        ? await window.ZivoraResources.sharedWith(sb, async () => (await sb.auth.getSession()).data.session?.access_token, id, 5).catch(() => [])
+        : []
     };
   }
 
@@ -89,6 +93,8 @@
       ...d.journal.map(j => line(`${day(j.observed_on)} · ${j.area}: ${j.what_happened}`, { "data-child-journal": "" }))
     ];
     parts.push(section("From the teacher", fromTeacher.length ? fromTeacher : [empty("Support plans and notes from " + child.display_name + "'s teacher appear here.")]));
+
+    parts.push(section("Resources from the teacher", d.shared.length ? d.shared : [empty("Worksheets, videos and exercises the teacher shares with " + child.display_name + " appear here.")]));
 
     parts.push(section("Latest report", d.report
       ? [line(`Latest: ${d.report.kind === "monthly" ? "monthly" : "weekly"}, ${day(d.report.period_start)} to ${day(d.report.period_end)}`), go("Read reports", "reports")]

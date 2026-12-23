@@ -160,6 +160,17 @@
   }
 
 
+  // Worksheets, videos and exercises the teacher shared (migration 033).
+  async function loadShared() {
+    const list = $("sharedResources");
+    if (!list || !window.ZivoraResources) return;
+    const token = async () => (await sb.auth.getSession()).data.session?.access_token;
+    const items = await window.ZivoraResources.sharedWith(sb, token, student.id).catch(() => null);
+    if (!items) return emptyLine(list, "Couldn't load what your teacher shared.");
+    if (!items.length) return emptyLine(list, "When your teacher shares a worksheet, video or exercise, it appears here.");
+    list.replaceChildren(...items);
+  }
+
   // ---------- My home and the menu (learner portal part one) ----------
   const H = window.ZivoraLearnerHomeCore;
   const SECTIONS = H ? H.SECTIONS : ["home", "learn", "checkins", "journal", "projects"];
@@ -507,7 +518,7 @@
     show("spaceView");
     showChildNotice(uid);
     showSection(sectionFromHash());
-    await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns(), loadAchievements(), loadProjects(), loadNotes()]);
+    await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns(), loadAchievements(), loadProjects(), loadNotes(), loadShared()]);
   }
 
   // A one-line, child-friendly privacy note the first time on this device.
