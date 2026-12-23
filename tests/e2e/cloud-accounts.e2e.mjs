@@ -337,6 +337,17 @@ await d5.click("#learnerSignIn");
 await d5.waitForFunction(() => document.getElementById("hello")?.textContent === "Hello, Anamta!", { timeout: 15000 });
 await d5.waitForFunction(() => !document.getElementById("reflectionList").textContent.includes("load"), { timeout: 15000 }).catch(() => {});
 await sleep(1000);
+// Learner portal part one: the space opens on My home with a menu and Today.
+await d5.waitForFunction(() => document.body.dataset.band && document.querySelectorAll("#homeSubjects button").length > 0, { timeout: 15000 });
+const homeText = await d5.evaluate(() => document.querySelector('[data-section="home"]').innerText);
+check("The learner space opens on My home: menu, Today and her subjects, nothing else showing", await d5.evaluate(() =>
+  !document.querySelector('[data-section="home"]').hidden && ["learn", "checkins", "journal"].every(n => document.querySelector(`[data-section="${n}"]`).hidden)
+  && document.querySelectorAll("#menu [data-go]").length === 4 && document.querySelector('#menu [data-go="home"]').getAttribute("aria-current") === "page")
+  && homeText.includes("Today") && homeText.includes("Mathematics"));
+check("A 7-year-old gets the young look; the page never shows her age or birth date", (await d5.evaluate(() => document.body.dataset.band)) === "young" && !/2019|age 7|7 years/.test(homeText));
+check("My home shows no skills, levels or marks (the old skills card is gone)", !(await d5.$("#masteryList")) && !/level|score|mastered|secure|correct/i.test(homeText));
+await d5.click('#menu [data-go="journal"]');
+await sleep(300);
 const kidText = await d5.evaluate(() => document.getElementById("spaceView").innerText);
 check("The first time, the learner sees a one-line note that the helper reads what she types", kidText.includes("Zivora's helper reads what you type"));
 await d5.click("#childNoticeOk");
@@ -344,15 +355,42 @@ check("Learner sees her own reflection, and no assessment records", kidText.incl
 check("Learner sees nothing of her siblings' records", !kidText.includes("Long division") && !kidText.includes("from V24") && !kidText.includes("Mayeda") && !kidText.includes("Hoorab"));
 await d5.type("#refLearned", "Fractions are parts of a whole");
 await d5.type("#refChallenge", "Adding them");
+await d5.type("#refProud", "I kept trying");
+await d5.type("#refExplore", "Dividing pizzas");
 await d5.evaluate(() => [...document.querySelectorAll("#feelings button")].find(b => b.textContent.includes("Getting there")).click());
 await d5.click("#saveReflection");
 await d5.waitForFunction(() => document.getElementById("reflectionList").innerText.includes("Fractions are parts"), { timeout: 15000 });
 await d5.screenshot({ path: "/tmp/e2e/7-learner-space.png", fullPage: true });
 check("Learner's reflection is saved as hers, written by her", (await pg("select s.display_name || '|' || (r.recorded_by='" + kidId + "') || '|' || r.feeling from public.learner_reflections r join public.students s on s.id=r.student_id where r.learned='Fractions are parts of a whole' and r.client_ref is not null")) === "Anamta|true|🙂 Getting there");
+check("Learning journal: what she is proud of and wants to explore next are saved with the reflection and shown in her list", (await pg("select (extra->>'proud') || '|' || (extra->>'explore') from public.learner_reflections where learned='Fractions are parts of a whole'")) === "I kept trying|Dividing pizzas"
+  && (await d5.evaluate(() => document.getElementById("reflectionList").innerText)).includes("Proud of: I kept trying") && (await d5.evaluate(() => document.getElementById("reflectionList").innerText)).includes("explore: Dividing pizzas"));
 
 const kid = createClient(URL_SB, ANON, { auth: { persistSession: false } });
 const { data: ks } = await kid.auth.signInWithPassword({ email: "anamta-a@learners.zivora.invalid", password: "Kid-pass-7" });
 const kidToken = ks.session.access_token;
+{
+  // Learner portal part one: /api/learner/today is child-safe.
+  const today = (token) => fetch(APP + "/api/learner/today", { headers: { Authorization: "Bearer " + token } });
+  const anamtaId = await pg("select id from public.students where display_name='Anamta'");
+  await pg("insert into public.pathway_versions(student_id, subject, version, status, content) values ('" + anamtaId + "', 'Science', 1, 'approved', '{\"units\":[{\"title\":\"Plants and light\",\"weeks\":2,\"outcomes\":[\"Adult-only outcome wording\"],\"mastery_criteria\":\"Secure at stage 1\"}]}')");
+  await pg("insert into public.checkin_requests(student_id, subject, kind, note, status) values ('" + anamtaId + "', 'English', 're-check', 'Teacher-only note for parents', 'open')");
+  let rt = await today(tokenA);
+  check("Only a learner can open the learner home (a parent gets 403)", rt.status === 403, String(rt.status));
+  rt = await today(kidToken);
+  const tj = await rt.json();
+  const tjs = JSON.stringify(tj);
+  check("Today lists her teacher's check-in request and the approved unit title", rt.status === 200 && tj.items.some(i => i.kind === "checkin" && i.subject === "English" && i.recheck)
+    && tj.items.some(i => i.kind === "next" && i.subject === "Science" && i.unit === "Plants and light"), tjs);
+  check("Today carries no adults' notes, outcomes, mastery wording, birth date or age", !/Teacher-only note|Adult-only|Secure at stage|date_of_birth|2019|"age"/.test(tjs) && tj.band === "young", tjs);
+  await d5.click('#menu [data-go="home"]');
+  await d5.waitForFunction(() => document.getElementById("todayList").innerText.includes("Plants and light"), { timeout: 15000 });
+  const todayText = await d5.evaluate(() => document.getElementById("todayList").innerText);
+  check("My home shows Today in short words for a young child", todayText.includes("Science: Plants and light") && todayText.includes("English check-in") && !todayText.includes("Teacher-only"));
+  await d5.click('#todayList button[data-today="checkins"]');
+  check("Tapping the check-in line opens Check-ins", await d5.evaluate(() => !document.querySelector('[data-section="checkins"]').hidden && document.querySelector('[data-section="home"]').hidden && location.hash === "#checkins"));
+  await pg("delete from public.checkin_requests where student_id='" + anamtaId + "'");
+  await pg("delete from public.pathway_versions where student_id='" + anamtaId + "' and subject='Science'");
+}
 const { data: kApp } = await kid.from("family_app_state").select("key");
 const { data: kKids } = await kid.from("students").select("display_name");
 const { data: kA } = await kid.from("assessment_records").select("student_id");
@@ -379,6 +417,8 @@ r = await api("/start", tokenA, { subject: "maths" });
 check("A parent cannot take a check-in as a learner (403)", r.status === 403, String(r.status));
 
 await d5.reload();
+await d5.waitForSelector('#menu [data-go="checkins"]', { visible: true, timeout: 15000 });
+await d5.click('#menu [data-go="checkins"]');
 await d5.waitForSelector('#checkInSubjects button[data-subject="maths"]:not([disabled])', { timeout: 15000 });
 await d5.click('#checkInSubjects button[data-subject="maths"]');
 await d5.waitForFunction(() => document.querySelectorAll("#checkInMessages .bubble").length >= 2, { timeout: 15000 });
@@ -563,6 +603,8 @@ await dRole.browserContext().close();
 r = await fetch(APP + "/api/tutor-sessions/start", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokenA }, body: JSON.stringify({ subject: "maths" }) });
 check("A parent cannot use the learner tutor as a learner (403)", r.status === 403, String(r.status));
 await d5.reload();
+await d5.waitForSelector('#menu [data-go="learn"]', { visible: true, timeout: 15000 });
+await d5.click('#menu [data-go="learn"]');
 await d5.waitForSelector('#tutorSubjects button[data-subject="maths"]:not([disabled])', { timeout: 15000 });
 check("The learner's note is not shown again after she pressed Got it", await d5.evaluate(() => document.getElementById("childNotice").hidden));
 check("The learner sees eight tutor subjects (Islamic studies only when chosen)", (await d5.$$eval("#tutorSubjects button", b => b.length)) === 8);
@@ -593,6 +635,20 @@ check("The session is saved with each attempt, the help given, a summary and the
 await d5.click("#tutorBack");
 await d5.waitForFunction(() => document.querySelector('#tutorSubjects button[data-subject="maths"]')?.innerText.includes("Next: You found halves"), { timeout: 15000 });
 check("The subject button shows the learner where she'll carry on", true);
+{
+  // Learner portal part two: effort badges from what she did, never from marks.
+  const ach = (token) => fetch(APP + "/api/learner/achievements", { headers: { Authorization: "Bearer " + token } });
+  const rp = await ach(tokenA);
+  const ra = await ach(kidToken);
+  const aj = await ra.json();
+  check("Only a learner reads her achievements (a parent gets 403)", rp.status === 403, String(rp.status));
+  check("Her first finished chat earns a badge; counts are effort only, with nothing about marks", ra.status === 200 && aj.earned.some(b => b.key === "first-chat") && aj.counts.chats === 1 && aj.counts.reflections >= 1
+    && !/correct|incorrect|independent|mark|level|mastery/i.test(JSON.stringify(aj)), JSON.stringify(aj));
+  await d5.click('#menu [data-go="home"]');
+  await d5.waitForSelector('#badgeList [data-badge="first-chat"]', { timeout: 15000 });
+  check("My home shows her badges and what's coming up", (await d5.evaluate(() => document.getElementById("achievementsCard").innerText)).includes("Coming up"));
+  await d5.click('#menu [data-go="learn"]');
+}
 await d5.click('#tutorSubjects button[data-subject="maths"]');
 await d5.waitForFunction(() => !document.getElementById("tutorChat").hidden && document.querySelectorAll("#tutorMessages .bubble").length === 1, { timeout: 15000 });
 check("The next maths session starts from the recorded next step", (await pg("select goal from public.tutor_sessions where student_id='" + anamta + "' and status='open'")) === "Carry on: Ask half of 12 fresh"
@@ -908,6 +964,8 @@ check("A learner opening the parent dashboard is sent to her own space, nothing 
 
 // --- Voice chat: the learner talks to Zivora and hears replies (docs/VOICE.md)
 {
+  await d5.waitForSelector('#menu [data-go="learn"]', { visible: true, timeout: 15000 });
+  await d5.click('#menu [data-go="learn"]');
   await d5.waitForSelector("#voiceBar", { visible: true, timeout: 15000 });
   const vToken = (await kid.auth.signInWithPassword({ email: "anamta-a@learners.zivora.invalid", password: "Kid-pass-7" })).data.session.access_token;
   const vApi = (path, token, body, type) => fetch(APP + "/api/voice" + path, { method: "POST", headers: { "Content-Type": type || "application/json", Authorization: "Bearer " + token }, body });
@@ -923,6 +981,7 @@ check("A learner opening the parent dashboard is sent to her own space, nothing 
 
   // In the browser, with a pretend microphone: an Urdu spoken answer in a check-in.
   await d5.evaluate(() => document.querySelector('#voiceBar [data-lang="ur"]').click());
+  await d5.click('#menu [data-go="checkins"]');
   await d5.waitForSelector('#checkInSubjects button[data-subject="coding"]:not([disabled])', { timeout: 15000 });
   const spokeBefore = audioSeen.filter(a => a.kind === "speak").length;
   await d5.click('#checkInSubjects button[data-subject="coding"]');
@@ -956,6 +1015,8 @@ check("A learner opening the parent dashboard is sent to her own space, nothing 
   await d5.evaluate(() => document.querySelector('#voiceBar [data-lang="en"]').click());
   await pg("update public.tutor_sessions set started_at = started_at - interval '1 day' where student_id='" + anamta + "'");   // today's limit is used up by now
   await d5.reload();
+  await d5.waitForSelector('#menu [data-go="learn"]', { visible: true, timeout: 15000 });
+  await d5.click('#menu [data-go="learn"]');
   await d5.waitForSelector('#tutorSubjects button[data-subject="creativity"]:not([disabled])', { timeout: 15000 });
   await d5.click('#tutorSubjects button[data-subject="creativity"]');
   await d5.waitForFunction(() => document.querySelectorAll("#tutorMessages .bubble").length >= 1, { timeout: 15000 });

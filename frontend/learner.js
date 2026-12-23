@@ -1,6 +1,9 @@
 // Zivora learner space: a child signs in with the username and password their
 // parent made, learns with the AI tutor, sees their own reflections and skills, and takes check-ins
-// with the AI. Assessment results are for parents and are never shown here.
+// with the AI. Assessment results and mastery labels are for parents and the
+// teacher and are never shown here. The space opens on My home (learner
+// portal part one): a Today list from /api/learner/today and the child's
+// subjects, with a menu to Learn with Zivora, Check-ins and My journal.
 // The database (Row Level Security) is what keeps siblings' and other families'
 // records out; this page only shows what the database returns.
 (function () {
@@ -74,6 +77,8 @@
     $("tutorChat").hidden = true; $("tutorPick").hidden = false;
     $("checkInChat").hidden = true; $("checkInPick").hidden = false;
     $("learnerUsername").value = "";
+    delete document.body.dataset.band;
+    showSection("home");
     show("signInView");
   }
   $("learnerSignOut").addEventListener("click", signOut);
@@ -112,20 +117,31 @@
       reflected_on: new Date().toISOString().slice(0, 10),
       learned,
       challenge: $("refChallenge").value.trim(),
-      feeling
+      feeling,
+      // Learning journal (part two): kept in the reflection's extra fields,
+      // which the parent dashboard shows as the same record.
+      extra: journalExtra()
     });
     btn.disabled = false;
     if (error) { msg.textContent = "Your reflection wasn't saved. Please try again."; return; }
-    $("refLearned").value = ""; $("refChallenge").value = "";
+    $("refLearned").value = ""; $("refChallenge").value = ""; $("refProud").value = ""; $("refExplore").value = "";
     msg.className = "msg ok";
     msg.textContent = "Saved! Well done for thinking about your learning.";
     loadReflections();
+    loadAchievements();
   });
+  function journalExtra() {
+    const out = {};
+    const proud = $("refProud").value.trim(), explore = $("refExplore").value.trim();
+    if (proud) out.proud = proud.slice(0, 2000);
+    if (explore) out.explore = explore.slice(0, 2000);
+    return out;
+  }
 
   async function loadReflections() {
     const list = $("reflectionList");
     const { data, error } = await sb.from("learner_reflections")
-      .select("id,reflected_on,learned,challenge,feeling,created_at")
+      .select("id,reflected_on,learned,challenge,feeling,extra,created_at")
       .eq("student_id", student.id).order("reflected_on", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false }).limit(50);
     if (error) return emptyLine(list, "Your reflections couldn't load. Try again later.");
@@ -136,14 +152,18 @@
       if (r.feeling) top.append(el("span", "tag", r.feeling));
       item.append(top, el("div", null, r.learned || ""));
       if (r.challenge) item.append(el("div", "muted", "Tricky: " + r.challenge));
+      const x = r.extra || {};
+      if (typeof x.proud === "string" && x.proud) item.append(el("div", null, "⭐ Proud of: " + x.proud));
+      if (typeof x.explore === "string" && x.explore) item.append(el("div", null, "🔭 Next I want to explore: " + x.explore));
       return item;
     }));
   }
 
+
   // Worksheets, videos and exercises the teacher shared (migration 029).
   async function loadShared() {
     const list = $("sharedResources");
-    if (!window.ZivoraResources) return;
+    if (!list || !window.ZivoraResources) return;
     const token = async () => (await sb.auth.getSession()).data.session?.access_token;
     const items = await window.ZivoraResources.sharedWith(sb, token, student.id).catch(() => null);
     if (!items) return emptyLine(list, "Couldn't load what your teacher shared.");
@@ -151,20 +171,92 @@
     list.replaceChildren(...items);
   }
 
-  async function loadMastery() {
-    const list = $("masteryList");
-    const { data, error } = await sb.from("mastery_records")
-      .select("subject,skill,status,observed_on").eq("student_id", student.id)
-      .order("observed_on", { ascending: false, nullsFirst: false }).limit(50);
-    if (error) return emptyLine(list, "Couldn't load your skills.");
-    if (!data.length) return emptyLine(list, "Your parent hasn't added any skills yet.");
-    list.replaceChildren(...data.map(m => {
-      const item = el("div", "item");
-      const top = el("div", null, m.skill || m.subject || "Skill");
-      if (m.status) top.append(el("span", "tag", m.status));
-      item.append(top, el("div", "when", [m.subject, niceDate(m.observed_on)].filter(Boolean).join(" · ")));
-      return item;
+  // ---------- My home and the menu (learner portal part one) ----------
+  const H = window.ZivoraLearnerHomeCore;
+  const SECTIONS = H ? H.SECTIONS : ["home", "learn", "checkins", "journal"];
+  function sectionFromHash() {
+    const h = location.hash.replace("#", "");
+    return SECTIONS.includes(h) ? h : "home";
+  }
+  function showSection(name) {
+    if (!SECTIONS.includes(name)) name = "home";
+    for (const box of document.querySelectorAll("[data-section]")) box.hidden = box.dataset.section !== name;
+    for (const b of document.querySelectorAll("#menu [data-go]")) {
+      if (b.dataset.go === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    }
+    try { history.replaceState(null, "", name === "home" ? location.pathname : "#" + name); } catch (_) { /* ignore */ }
+  }
+  for (const b of document.querySelectorAll("#menu [data-go]")) b.addEventListener("click", () => {
+    showSection(b.dataset.go);
+    if (b.dataset.go === "home") { loadHome(); loadAchievements(); }
+    window.scrollTo(0, 0);
+  });
+  // A tap on Today or a subject: open that place, and for a subject start
+  // (or carry on) learning it with Zivora.
+  function go(target) {
+    if (!target) return;
+    showSection(target.section);
+    window.scrollTo(0, 0);
+    if (target.section === "learn" && target.subject && !$("tutorPick").hidden) {
+      const b = document.querySelector(`#tutorSubjects button[data-subject="${CSS.escape(target.subject)}"]`);
+      if (b && !b.disabled) b.click();
+    }
+  }
+  async function loadHome() {
+    const list = $("todayList"), msg = $("todayMsg");
+    msg.textContent = "";
+    $("welcome").textContent = H ? H.welcome(document.body.dataset.band || "middle", new Date().getHours()) : "";
+    let today;
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch("/api/learner/today", { headers: { Authorization: "Bearer " + (session ? session.access_token : "") } });
+      today = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(today.error || "");
+    } catch (e) {
+      list.replaceChildren();
+      msg.textContent = "Your plan for today couldn't load. You can still pick something from the menu.";
+      return;
+    }
+    const band = ["young", "middle", "older"].includes(today.band) ? today.band : "middle";
+    document.body.dataset.band = band;
+    $("welcome").textContent = H.welcome(band, new Date().getHours());
+    const t = H.todayLines(today, band);
+    list.replaceChildren(...t.lines.map(l => {
+      if (!l.go) return el("p", "line", l.text);
+      const b = el("button", null, l.text);
+      b.type = "button";
+      b.dataset.today = l.go.section;
+      b.addEventListener("click", () => go(l.go));
+      return b;
     }));
+    if (t.empty) list.append(el("p", "muted", t.empty));
+    $("todayHoliday").hidden = !t.holiday; $("todayHoliday").textContent = t.holiday || "";
+    $("todayLeft").hidden = !t.left; $("todayLeft").textContent = t.left || "";
+    $("homeSubjects").replaceChildren(...(today.subjects || []).map(s => {
+      const b = el("button", null, H.icon(s.name) + " " + s.name);
+      b.type = "button";
+      b.dataset.homeSubject = s.key;
+      if (s.hint) b.append(el("small", null, s.hint));
+      b.addEventListener("click", () => go({ section: "learn", subject: s.key }));
+      return b;
+    }));
+  }
+
+  // Effort badges (part two): earned for trying, exploring and reflecting.
+  async function loadAchievements() {
+    const list = $("badgeList"), next = $("badgeNext");
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch("/api/learner/achievements", { headers: { Authorization: "Bearer " + (session ? session.access_token : "") } });
+      const a = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error();
+      list.replaceChildren(...(a.earned || []).map(b => { const n = el("span", "badge", b.icon + " " + b.title); n.dataset.badge = b.key; return n; }));
+      if (!(a.earned || []).length) list.replaceChildren(el("p", "muted", "Your first badge is one chat with Zivora away!"));
+      next.textContent = (a.next || []).length ? "Coming up: " + a.next.map(b => b.icon + " " + b.title).join(", ") : "You've earned every badge. Amazing! 🎉";
+    } catch (_) {
+      list.replaceChildren(el("p", "muted", "Your badges couldn't load. Try again later."));
+      next.textContent = "";
+    }
   }
 
   // ---------- check-ins with the AI ----------
@@ -409,7 +501,8 @@
     $("hello").textContent = `Hello, ${student.display_name}!`;
     show("spaceView");
     showChildNotice(uid);
-    await Promise.all([loadTutor(), loadReflections(), loadMastery(), loadCheckIns(), loadShared()]);
+    showSection(sectionFromHash());
+    await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns(), loadAchievements(), loadShared()]);
   }
 
   // A one-line, child-friendly privacy note the first time on this device.
