@@ -74,9 +74,9 @@
       if (window.ZivoraResources) await window.ZivoraResources.mount($("reviewHost"), sb, token, { learners: a?.learners || [] }).catch(() => {});
       // My workload (034): the week, meetings, leave and teaching hours.
       if (window.ZivoraWorkload) await window.ZivoraWorkload.mount($("reviewHost"), sb, { learners: a?.learners || [] }).catch(() => {});
-      // AI teaching assistant (035): answers from these learners' records only.
+      // AI teaching assistant (038): answers from these learners' records only.
       if (window.ZivoraAssistant) await window.ZivoraAssistant.mount($("reviewHost"), sb, token, { learners: a?.learners || [] }).catch(() => {});
-      // My development (036): goals, training, reflections and feedback.
+      // My development (039): goals, training, reflections and feedback.
       if (window.ZivoraDevelopment) await window.ZivoraDevelopment.mount($("reviewHost"), sb).catch(() => {});
     }
     if (window.ZivoraWellbeing) await window.ZivoraWellbeing.mount($("reviewHost"), token);  // goes to the top
