@@ -65,6 +65,9 @@ select zt_blocked('Someone signed out reads none', $q$select 1/0 from learner_no
 rollback;
 select zt('The family export includes the notes', (select jsonb_array_length(zivora_export_family('f0320000-0000-0000-0000-00000000000a')->'learner_notes')=2));
 
+delete from teacher_assignments where student_id::text like '50320000-%';
+delete from profiles where id='a0320000-0000-0000-0000-000000000003';
+select zt('Removing the teacher''s account keeps the notes, with their name', (select count(*) from learner_notes where author_id is null and author_name='Teacher W')=2);
 delete from learner_notes where student_id::text like '50320000-%';
 delete from teacher_assignments where student_id::text like '50320000-%';
 delete from students where id::text like '50320000-%';

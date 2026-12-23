@@ -36,10 +36,11 @@ begin
   end if;
   if new.student_id is distinct from old.student_id or new.kind is distinct from old.kind or new.body is distinct from old.body
      or new.subject is distinct from old.subject or new.due_on is distinct from old.due_on
-     or new.author_id is distinct from old.author_id or new.author_name is distinct from old.author_name
+     or (new.author_id is distinct from old.author_id and new.author_id is not null) or new.author_name is distinct from old.author_name
      or new.created_at is distinct from old.created_at then
     raise exception 'A note stays as the teacher wrote it.';
   end if;
+  -- (author_id may only become empty, when the teacher's account is removed.)
   -- The learner only ticks a task; the teacher or an admin only takes a note back.
   if public.zivora_is_student_self(old.student_id) then
     if new.withdrawn is distinct from old.withdrawn then raise exception 'Only the teacher can take a note back.'; end if;
