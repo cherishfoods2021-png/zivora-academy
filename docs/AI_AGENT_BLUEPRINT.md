@@ -253,7 +253,7 @@ Zivora runs as one Node.js server on Railway that serves the parent dashboard, t
 - Baseline records for Mayeda, Hoorab and Anamta, with uncertain evidence marked as provisional and resume plans where an assessment was unfinished.
 - AI tutor in each child's learner space, in seven subjects: context loaded on the server from the child's records, the teaching sequence in 3.1, each attempt recorded with the help given, an end-of-session summary and a continuation point that the next session starts from, quick buttons (explain another way, show an example, try alone, take a break) and a wellbeing stop.
 - Mastery worked out from evidence with the labels in 4.3, and spaced recall checks (2, 7, 21 then 60 days; the next day after a miss) that the tutor and check-ins bring back.
-- AI-drafted learning pathways that become the active programme only after a parent or teacher approves them, with every version kept; AI lesson plans from the approved pathway, with what was actually taught recorded; weekly progress reports written from recorded evidence.
+- AI-drafted learning pathways that become the active programme only after the learner's teacher approves them (owner's decision of 23 Dec 2026; parents read them and can ask for a new draft), with every version kept; AI lesson plans from the approved pathway, with what was actually taught recorded; weekly progress reports written from recorded evidence.
 - Teacher page for reviewing check-ins, tutor sessions, skills, pathways and reports.
 
 ## Not yet implemented
@@ -395,7 +395,7 @@ Keep the original assessment evidence immutable or versioned. Corrections should
 | AI check-ins (assessor)                    | Live in seven areas, approved by the teacher                     |
 | AI tutor                                   | Live in seven subjects, with memory between sessions             |
 | Mastery labels and recall checks           | Live, worked out from evidence                                   |
-| Personalised pathways and lesson plans     | Live; drafted by AI, approved by a parent or teacher             |
+| Personalised pathways and lesson plans     | Live; drafted by AI, approved by the learner's teacher           |
 | Weekly progress reports                    | Live, on request                                                 |
 | Teacher portal                             | Live for review and planning; enrolment and fees not yet         |
 | Multi-family tenancy                       | Data separation live; commercial operations planned              |

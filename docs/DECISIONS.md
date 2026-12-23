@@ -4,6 +4,7 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 
 | Date | Decision | Why / notes |
 |---|---|---|
+| 2026-12-23 | Parent portal, part one: parents read teacher-approved results but do not change or delete them; only the learner's teacher or an admin changes them, and only an admin deletes them. Learning pathways are approved by the learner's teacher (or an admin), not by parents; parents read them and can ask for a new draft. Replaces the 20 Dec wording that a parent or teacher approves pathways. | Owner: "do all and make live" on the parent portal plan (permissions, then a My children page, then messages and family settings). Answers the open question on editing teacher-approved assessments. |
 | 2026-12-22 | Fees are kept inside Zivora for now, with no Odoo link and no online payment. Owner and finance admins manage them; guardians read their own family's; a finance admin may read family names only. | "Zivora only for now". The Odoo link waits until later. |
 | 2026-12-22 | Admin levels: owner (everything, the only level that manages admins), academic (everything else), finance (fees only, no children's records). New admin profiles default to academic, never owner, and the academy always keeps one owner. Each admin belongs to one academy (their profile's organisation); scoping every rule by academy waits until a second academy joins. | Item 5 of admin portal part two. Levels are set only by the server, like roles. |
 | 2026-12-22 | Announcements show only inside the app for now; none are emailed or sent as messages, and children don't see them. | Item 4 of admin portal part two. Email would reach people outside the app, so it waits for the owner's say. |
@@ -43,6 +44,6 @@ The project owner's decisions, newest first. A newer entry replaces anything old
 
 ## Open questions
 - Should one organisation-wide admin see every family?
-- Should parents be able to edit teacher-approved assessments, or delete a learner?
+- Should parents be able to delete a learner? (Editing teacher-approved assessments: no, decided 23 Dec 2026.)
 - Should children be able to edit their own reflections after saving them?
 - When to move to a paid Supabase plan, which adds daily backups made by Supabase.

@@ -1,7 +1,8 @@
 // Learning pathways (syllabi), lesson plans and progress reports. The AI
 // drafts each one from the learner's recorded evidence, on a parent's or the
 // learner's teacher's request. A pathway becomes the active programme only when
-// a parent or the teacher approves it; earlier versions are kept.
+// the learner's teacher (or an admin) approves it; earlier versions are kept.
+// Parents read every version and can ask for a new draft, but do not approve.
 // Only this server writes these tables (service_role key).
 import express from "express";
 import rateLimit from "express-rate-limit";
@@ -40,6 +41,16 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
     res.status(403).json({ error: "Only this learner's parent or teacher can do that." });
     return false;
   }
+  // The learner's teacher, or an admin: the people who approve a pathway.
+  async function teacherFor(req, res, studentId) {
+    const [t, a] = await Promise.all([
+      req.userDb.rpc("zivora_is_teacher_of", { target_student: studentId }),
+      req.userDb.rpc("zivora_is_admin")
+    ]);
+    if (t.data === true || a.data === true) return true;
+    res.status(403).json({ error: "Only this learner's teacher can approve or reject a pathway." });
+    return false;
+  }
   async function student(id) {
     const { data } = await adminClient.from("students").select("*").eq("id", id).maybeSingle();   // "*": includes optional_subjects once migration 011 is applied
     return data;
@@ -56,9 +67,16 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
       req.userDb.from("students").select("id,display_name").order("created_at")
     ]);
     if (p.error || l.error || r.error) return res.status(400).json({ error: "Could not load plans." });
+    // Which learners this account may approve pathways for (their teacher, or an admin).
+    const ids = (s.data || []).map(x => x.id);
+    const [admin, ...teaches] = await Promise.all([
+      req.userDb.rpc("zivora_is_admin"),
+      ...ids.map(id => req.userDb.rpc("zivora_is_teacher_of", { target_student: id }))
+    ]);
+    const canReview = ids.filter((_, i) => admin.data === true || teaches[i].data === true);
     res.json({
       ready: Boolean(adminClient && ai), subjects: PLAN_SUBJECTS, thisWeek: weekOf(today()),
-      learners: (s.data || []).map(x => ({ id: x.id, name: x.display_name })),
+      learners: (s.data || []).map(x => ({ id: x.id, name: x.display_name, canReview: canReview.includes(x.id) })),
       pathways: p.data, lessons: l.data, reports: r.data
     });
   });
@@ -116,7 +134,7 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
     if (!isUuid(req.params.id)) return res.status(404).json({ error: "Pathway not found." });
     const { data: row } = await adminClient.from("pathway_versions").select("id,student_id,subject,status").eq("id", req.params.id).maybeSingle();
     if (!row) return res.status(404).json({ error: "Pathway not found." });
-    if (!(await adultFor(req, res, row.student_id))) return;
+    if (!(await teacherFor(req, res, row.student_id))) return;
     if (row.status !== "draft") return res.status(409).json({ error: "Only a draft can be approved or rejected." });
     const action = req.body?.action, note = clip(req.body?.note, 2000).trim() || null;
     const stamp = { reviewed_by: req.user.id, reviewed_at: now().toISOString(), review_note: note };
