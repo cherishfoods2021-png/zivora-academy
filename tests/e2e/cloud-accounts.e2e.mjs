@@ -1714,7 +1714,7 @@ await dAT.waitForSelector('#teachersCard [data-teacher-row="' + tVId + '"]', { t
 const tRow = await dAT.$eval('#teachersCard [data-teacher-row="' + tVId + '"]', d => { d.open = true; return d.innerText; });
 check("The coordinator's Teachers card shows the teacher's learners, week, waiting work, leave and development", tRow.includes("Anamta") && tRow.includes("of class sessions this week") && tRow.includes("approved") && tRow.includes("1 open goal(s)") && tRow.includes("question(s) to the AI assistant"), tRow.slice(0, 300));
 await dAT.evaluate(id => { const r = document.querySelector('#teachersCard [data-teacher-row="' + id + '"]'); r.querySelector('input[aria-label="Feedback title"]').value = "Lovely fractions lesson"; r.querySelector("textarea").value = "The paper strips worked well."; r.querySelector("[data-feedback-send]").click(); }, tVId);
-await dAT.waitForFunction(() => document.getElementById("teachersList").innerText.includes("Lovely fractions lesson"), { timeout: 15000 });
+await dAT.waitForFunction(id => { const r = document.querySelector('#teachersList [data-teacher-row="' + id + '"]'); return r?.open && r.innerText.includes("Lovely fractions lesson"); }, { timeout: 15000 }, tVId);
 check("The coordinator's feedback is stamped as theirs and kept for the teacher", (await pg("select kind || '|' || (author_id='" + admId + "')::text from public.teacher_development where title='Lovely fractions lesson'")) === "feedback|true");
 await dAT.browserContext().close();
 await dTM.reload();
