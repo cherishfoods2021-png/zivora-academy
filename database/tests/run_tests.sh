@@ -3,7 +3,7 @@
 # Builds fresh test databases and prints PASS/FAIL for each:
 #   before  = 001 only (shows the V23 holes)
 #   after   = 001 + 002 (the V24 security fixes)
-#   current = every migration, plus the 004 record-table, 005 learner-login 006 AI check-in 008 tutor session 009 skill progress and 010 plans and reports 011 optional subjects 012 audit log, 013 child details, 015 observations and 014 consent and retention tests, 017 people management 018 admin privacy 019 classes and timetables 020 announcements 021 admin levels, 022 fees, 023 parent read-only results, 024 family messages, 025 monthly reports and notice choices 026 the teacher approving the AI's work 027 mastery decisions and 028 support plans and the journal, 031 learner projects and 032 teacher notes for learners and 033 the resource library, 034 teacher workload and 035 the teaching assistant
+#   current = every migration, plus the 004 record-table, 005 learner-login 006 AI check-in 008 tutor session 009 skill progress and 010 plans and reports 011 optional subjects 012 audit log, 013 child details, 015 observations and 014 consent and retention tests, 017 people management 018 admin privacy 019 classes and timetables 020 announcements 021 admin levels, 022 fees, 023 parent read-only results, 024 family messages, 025 monthly reports and notice choices 026 the teacher approving the AI's work 027 mastery decisions and 028 support plans and the journal, 031 learner projects and 032 teacher notes for learners and 033 the resource library, 034 teacher workload and 038 the teaching assistant
 set -e
 T=$(dirname "$0"); M=$T/../migrations
 ALL=$(mktemp); trap 'rm -f "$ALL"' EXIT

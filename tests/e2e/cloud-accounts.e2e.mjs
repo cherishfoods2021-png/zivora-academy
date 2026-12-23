@@ -1678,7 +1678,7 @@ await dTM.waitForSelector('#workloadCard [data-leave="approved"]', { visible: tr
 await dAL.browserContext().close();
 check("The teacher sees the leave approved, with the note", (await dTM.$eval('#workloadCard [data-leave="approved"]', d => d.innerText)).includes("Enjoy the wedding"));
 
-// --- AI teaching assistant (035): answers from Anamta's records only.
+// --- AI teaching assistant (038): answers from Anamta's records only.
 await dTM.click('[data-menu="assistant"]');
 await dTM.waitForSelector('#assistantCard [data-assistant-form]', { visible: true, timeout: 15000 });
 await dTM.evaluate(id => { const f = document.querySelector("#assistantCard [data-assistant-form]"); f.querySelector("select").value = id; f.querySelector("textarea").value = "Why is she finding halves hard?"; f.querySelector("button[type=submit]").click(); }, anamta);

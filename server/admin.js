@@ -51,7 +51,7 @@ export function summarise({ families = [], students = [], profiles = [], invites
   const thisMonth = r => r.started_at >= monthStart;
   const monthCheckins = checkins.filter(thisMonth), monthSessions = sessions.filter(thisMonth);
   monthCheckins.forEach(add); monthSessions.forEach(add);
-  // Teaching assistant questions (035): one AI call each.
+  // Teaching assistant questions (038): one AI call each.
   assistant.filter(r => r.created_at >= monthStart).forEach(r => add({ ai_calls: 1, usage: r.usage }));
   const waiting = checkins.filter(c => c.status === "awaiting_review").sort((a, b) => a.started_at.localeCompare(b.started_at));
   const alerts = [
@@ -199,7 +199,7 @@ export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = 
       adminClient.from("pathway_versions").select("status").eq("status", "draft"),
       adminClient.from("teacher_assistant_requests").select("created_at,usage").gte("created_at", monthStart)
     ]);
-    const bad = q.slice(0, 7).find(x => x.error);   // the assistant's table is optional (migration 035)
+    const bad = q.slice(0, 7).find(x => x.error);   // the assistant's table is optional (migration 038)
     if (bad) return res.status(502).json({ error: "Could not load the academy's numbers. Please try again." });
     const [families, students, profiles, invites, checkins, sessions, pathways, assistant] = q.map(x => x.data || []);
     res.json({ monthStart, ...summarise({ families, students, profiles, invites, checkins, sessions, pathways, assistant }, { monthStart, weekAgo, prices }) });
