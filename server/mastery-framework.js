@@ -23,7 +23,7 @@
 // to come from the tutor, a lesson record or a parent or teacher observation,
 // and a report must say which.
 
-export const FRAMEWORK_VERSION = "1.1";
+export const FRAMEWORK_VERSION = "1.2";
 
 export const STAGES = [
   { n: 1, name: "Foundation", levels: "AB", ages: "5-7" },
@@ -565,7 +565,7 @@ export const SUBJECTS = {
 };
 
 // Mastery labels (blueprint 4.3), in order.
-export const STATUSES = ["Not assessed", "Introduced", "Practising", "Nearly secure", "Mastered independently"];
+export const STATUSES = ["Not assessed", "Introduced", "Developing", "Supported understanding", "Demonstrated independently", "Secure mastery", "Retention confirmed"];
 const rank = s => Math.max(0, STATUSES.indexOf(s));
 
 export const stageForLevel = level => {
@@ -623,8 +623,8 @@ export function frameworkForAi(subjectKey, level, { all = false, below = 1, abov
 
 // Rolls objective statuses up to a strand. `statuses` maps objective id to a
 // mastery label; a missing id is "Not assessed".
-//   A stage is secure when every objective in it is at least Nearly secure and
-//   at least half are Mastered independently.
+//   A stage is secure when every objective in it is at least Demonstrated
+//   independently and at least half are Secure mastery or Retention confirmed.
 //   The working stage is the first stage that is not yet secure.
 //   Evidence is "none", "partial" (some objectives at the working stage not
 //   assessed) or "full".
@@ -633,8 +633,8 @@ export function strandSummary(subjectKey, strandKey, statuses = {}) {
   if (!strand) return null;
   const stageInfo = strand.stages.map((list, si) => {
     const st = list.map((_, i) => statuses[`${subjectKey}.${strandKey}.${si + 1}.${i + 1}`] || "Not assessed");
-    const secure = st.every(s => rank(s) >= rank("Nearly secure")) &&
-      st.filter(s => s === "Mastered independently").length * 2 >= st.length;
+    const secure = st.every(s => rank(s) >= rank("Demonstrated independently")) &&
+      st.filter(s => rank(s) >= rank("Secure mastery")).length * 2 >= st.length;
     return { stage: si + 1, statuses: st, secure, assessed: st.filter(s => s !== "Not assessed").length };
   });
   const working = stageInfo.find(s => !s.secure) || null;

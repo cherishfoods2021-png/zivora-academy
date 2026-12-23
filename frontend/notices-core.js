@@ -48,7 +48,7 @@
       for (const x of r.slice(0, 3)) out.push({ kind: "reports", view: "reports", text: after(shown(x), sinceIso) ? `A new ${x.kind === "monthly" ? "monthly" : "weekly"} report for ${who(x.student_id)}` : `The teacher commented on ${who(x.student_id)}'s report` });
     }
     if (on.achievements) {
-      const s = (d.skills || []).filter(x => (x.status === "Mastered independently" || x.status === "Nearly secure") && after(x.updated_at, sinceIso));
+      const s = (d.skills || []).filter(x => ["Demonstrated independently", "Secure mastery", "Retention confirmed"].includes(x.status) && after(x.updated_at, sinceIso));
       for (const x of s.slice(0, 3)) out.push({ kind: "achievements", view: "overview", text: `${who(x.student_id)}: ${x.skill} (${x.subject}) is now ${x.status.toLowerCase()}` });
     }
     if (on.announcements) {
