@@ -3,6 +3,7 @@
 Newest first. Each entry lists changes people will notice, then technical ones.
 
 ## Unreleased
+- Fixed: in My avatar the 3D stage stayed frozen, so picking a buddy or any other choice seemed to do nothing on computers that draw 3D (the stage asked for its first frame before it was ready, and then never drew again). Phones and computers without 3D were not affected. The stage now lives in `frontend/avatar3d-core.js` with Node tests that run it (`frontend/avatar3d-stage.test.js`), because the browser test machine can't draw 3D.
 - Live on 24 Dec 2026: the companions (no database change).
 - Companions (Zivora character world, phase 2): four buddies of Zivora's own design, Zippy the Fox, Ollie the Owl, Piko the Panda and Lumi the Dragon, in 3D. A child picks one under My avatar ("My buddy") and can change it any time; the buddy stands beside their avatar on the stage and greets them on My home with one friendly line a day (fixed lines about curiosity and effort, never marks). "Surprise me" keeps the buddy. Kept in the avatar's look, so no database change. `buildCompanion()` in `frontend/avatar3d-core.js`, companions and lines in `frontend/avatar-core.js`.
 - Live on 23 Dec 2026: My avatar in 3D (migration 041 applied).
