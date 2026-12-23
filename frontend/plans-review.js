@@ -244,6 +244,7 @@
     head.append(el("h3", null, title, { style: "margin:0;font-size:16px" }), el("span", "tagline", `${day(r.period_start)} to ${day(r.period_end)}`));
     c.append(head);
     if (r.status && r.status !== "approved") c.append(el("p", "sub", RSTATUS[r.status] + (r.review_note ? ". Note: " + r.review_note : ""), { "data-report-status": r.status, style: "font-weight:600" }));
+    add(c, editedNote(r, "report"));
     const f = r.facts || {}, t = f.tutor || {}, ci = f.check_ins || {};
     c.append(el("p", "sub", (r.edited_at ? "Written by the AI from Zivora's records and edited by the teacher." : "Written by the AI from Zivora's records.") + " Only results the teacher approved count as assessed. The teacher's own comment, when there is one, is shown separately below.", { "data-ai-written": "" }));
     c.append(el("p", "sub", `Evidence this ${monthly ? "month" : "week"}: ${t.sessions || 0} tutor session(s), ${t.attempts || 0} attempt(s) (${t.right_on_own || 0} right on their own, ${t.right_with_help || 0} with help), ${ci.finished || 0} check-in(s), ${f.reflections || 0} reflection(s), ${(f.lessons || {}).delivered || 0} lesson(s) taught.`));
