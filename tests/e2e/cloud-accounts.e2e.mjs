@@ -1483,9 +1483,10 @@ check("Another family cannot download it, and nor can someone signed out", (awai
 const { data: aRes } = await pA.from("teaching_resources").select("title");
 const { data: bRes } = await userB.from("teaching_resources").select("title");
 const { data: bShares } = await userB.from("resource_shares").select("id");
-const { error: aResErr } = await pA.from("teaching_resources").insert({ title: "Planted", kind: "link", subject: "Mathematics", url: "https://example.org" });
-check("Anamta's parent reads the resource shared with her; another family reads none; parents cannot add to the library",
-  (aRes || []).map(x => x.title).join() === "Halves with paper strips" && (bRes || []).length === 0 && (bShares || []).length === 0 && Boolean(aResErr));
+const { error: bResErr } = await userB.from("teaching_resources").insert({ title: "Planted", kind: "link", subject: "Mathematics", url: "https://example.org" });
+// Parent A is also Anamta's teacher, so reads the whole library; a parent who teaches no one (Parent B) can't add to it.
+check("Anamta's parent reads the resource shared with her; another family reads none; a parent who teaches no one cannot add to the library",
+  (aRes || []).some(x => x.title === "Halves with paper strips") && (bRes || []).length === 0 && (bShares || []).length === 0 && Boolean(bResErr), String(bResErr?.message));
 await dTM.browserContext().close();
 await dPM.reload();
 await dPM.waitForSelector("#myChildren [data-child-tab]", { timeout: 20000 });
@@ -1502,7 +1503,7 @@ await dKL.type("#learnerPassword", "Kid-pass-9");
 await dKL.click("#learnerSignIn");
 await dKL.waitForSelector('#sharedResources [data-shared-resource]', { timeout: 20000 });
 const kLib = await dKL.$eval("#sharedResourcesCard", d => d.innerText);
-check("Anamta sees the worksheet her teacher shared in her own space", r.status === 200 && kLib.includes("Halves with paper strips") && kLib.includes("Try the first page"), kLib.slice(0, 200));
+check("Anamta sees the worksheet her teacher shared in her own space", r.ok && kLib.includes("Halves with paper strips") && kLib.includes("Try the first page"), kLib.slice(0, 200));
 await dKL.browserContext().close();
 
 // Family settings: a second guardian with their own login. (A first sign-in on
