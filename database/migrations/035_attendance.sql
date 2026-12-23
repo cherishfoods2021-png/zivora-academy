@@ -57,7 +57,8 @@ create policy "attendance change" on public.attendance_records for update to aut
 create trigger zivora_audit after insert or update or delete on public.attendance_records
   for each row execute function public.zivora_audit();
 
--- The family export now includes attendance (and keeps everything before it;
+-- The family export now includes attendance (and keeps everything before it,
+-- and the teacher assistant's requests that 038 adds;
 -- tables not created yet are skipped).
 create or replace function public.zivora_export_family(target_family uuid)
 returns jsonb language plpgsql security definer set search_path = public as $$
@@ -91,7 +92,7 @@ begin
     'learner_logins', 'ai_assessments', 'tutor_sessions', 'skill_progress', 'pathway_versions',
     'lesson_plans', 'progress_reports', 'teacher_assignments', 'observations', 'family_messages', 'checkin_requests', 'mastery_decisions',
     'support_plans', 'support_plan_steps', 'journal_entries', 'resource_shares', 'teacher_meetings',
-    'learner_projects', 'project_comments', 'learner_notes', 'attendance_records']
+    'learner_projects', 'project_comments', 'learner_notes', 'attendance_records', 'teacher_assistant_requests']
   loop
     if to_regclass('public.' || t) is not null then
       execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.%I x where x.student_id = any($1)', t)
