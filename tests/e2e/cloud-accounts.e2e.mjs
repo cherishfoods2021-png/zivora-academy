@@ -748,6 +748,17 @@ check("The subject button shows the learner where she'll carry on", true);
   await d5.click("#avatarSave");
   await d5.waitForFunction(() => document.getElementById("avatarMsg").textContent.includes("Saved") && document.getElementById("avatarSave").disabled, { timeout: 15000 });
   check("She changes it whenever she likes (one avatar, updated)", (await pg("select count(*) || '|' || max(look->>'headwear') from public.learner_avatars")) === "1|crown");
+  // Character world phase 2: she picks a buddy, who stands beside her and greets her on My home.
+  await d5.click('[data-avatar-tab="buddy"]');
+  await d5.click('[data-avatar-choice="companion:piko"]');
+  await d5.click("#avatarSave");
+  await d5.waitForFunction(() => document.getElementById("avatarMsg").textContent.includes("Saved") && document.getElementById("avatarSave").disabled, { timeout: 15000 });
+  check("She picks Piko the Panda as her buddy, kept with her avatar (the crown stays)", (await pg("select (look->>'companion') || '|' || (look->>'headwear') from public.learner_avatars where student_id='" + anamta + "'")) === "piko|crown");
+  await d5.click('#menu [data-go="home"]');
+  await d5.waitForSelector('#buddyCard[data-buddy="piko"]', { visible: true, timeout: 15000 });
+  const buddyText = await d5.$eval("#buddyCard", c => c.innerText);
+  check("My home shows her buddy with a friendly line, nothing about marks", buddyText.includes("Piko the Panda") && /“.+”/.test(buddyText) && !/level|score|mark|secure|correct/i.test(buddyText), buddyText);
+  await d5.click('#menu [data-go="avatar"]');
   const { error: kAv } = await kid.from("learner_avatars").insert({ student_id: hoorab, look: { v: 1 } });
   const { error: kBad } = await kid.from("learner_avatars").update({ look: { hair: "<b>x</b>" } }).eq("student_id", anamta);
   await userA.from("learner_avatars").update({ look: { v: 1 } }).eq("student_id", anamta);

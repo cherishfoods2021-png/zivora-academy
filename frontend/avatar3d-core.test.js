@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as T from "three";
 import "./avatar-core.js";
-import { buildAvatar, triangles, colourOf } from "./avatar3d-core.js";
+import { buildAvatar, buildCompanion, triangles, colourOf } from "./avatar3d-core.js";
 
 const core = globalThis.ZivoraAvatarCore;
 
@@ -69,4 +69,16 @@ test("the avatar has eyes to blink and a right arm to wave", () => {
   assert.ok(a.rightArm && a.head);
   const calm = buildAvatar(T, core, { ...core.DEFAULT, expression: "calm" });
   assert.equal(calm.eyes.length, 0);
+});
+
+test("the four companions build, blink and stay light; none means no companion", () => {
+  for (const id of ["zippy", "ollie", "piko", "lumi"]) {
+    const c = buildCompanion(T, id);
+    assert.ok(c && finite(c.root), id);
+    assert.equal(c.eyes.length, 2, id);
+    assert.ok(triangles(c.root) < 15000, id + " " + triangles(c.root));
+    c.dispose();
+  }
+  assert.equal(buildCompanion(T, "none"), null);
+  assert.equal(buildCompanion(T, "<script>"), null);
 });

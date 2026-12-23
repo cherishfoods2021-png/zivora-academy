@@ -4,11 +4,12 @@
 // (no WebGL 2), avatar-view.js falls back to the 2D drawing.
 //
 // - Stage: the live, turnable avatar in My avatar (drag to turn, it blinks and
-//   can wave). It draws only while it is on screen.
+//   can wave), with the child's companion beside them. It draws only while it
+//   is on screen.
 // - snapshot(): a still picture of an avatar for buttons, tabs and "Hello",
 //   drawn with one shared renderer and kept for re-use.
 import * as T from "/vendor/three.module.min.js";
-import { buildAvatar, addLights, frame } from "/avatar3d-core.js";
+import { buildAvatar, buildCompanion, addLights, frame } from "/avatar3d-core.js";
 
 const core = () => window.ZivoraAvatarCore;
 const reduced = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -48,8 +49,10 @@ export function snapshot(look, size = 96, kind = "bust") {
   s.renderer.setSize(px, px, false);
   s.scene.background = new T.Color(bgColour(L));
   frame(T, s.camera, kind);
-  const a = buildAvatar(T, core(), L);
-  a.root.rotation.y = 0.25;
+  // kind "buddy": the look's companion alone (an empty circle for none).
+  const a = kind === "buddy" ? buildCompanion(T, L.companion) || { root: new T.Group(), dispose() {} } : buildAvatar(T, core(), L);
+  a.root.rotation.y = kind === "buddy" ? 0.35 : 0.25;
+  if (kind === "buddy") s.scene.background = new T.Color("#CFE6F7");
   s.scene.add(a.root);
   s.renderer.render(s.scene, s.camera);
   const url = s.canvas.toDataURL("image/png");
@@ -73,7 +76,8 @@ export class Stage {
     this.scene = new T.Scene();
     addLights(T, this.scene);
     const ground = new T.Mesh(new T.CircleGeometry(1.25, 40), new T.MeshBasicMaterial({ color: 0x1b3a6b, transparent: true, opacity: 0.18 }));
-    ground.rotation.x = -Math.PI / 2; ground.position.y = 0.01; this.scene.add(ground);
+    ground.rotation.x = -Math.PI / 2; ground.position.y = 0.01; this.scene.add(ground); this.ground = ground;
+    this.buddyShadow = new T.Mesh(new T.CircleGeometry(0.8, 32), ground.material); this.buddyShadow.rotation.x = -Math.PI / 2; this.buddyShadow.position.set(1.5, 0.01, 0.2);
     this.camera = new T.PerspectiveCamera(32, 1, 0.1, 100);
     frame(T, this.camera, "full");
     this.turn = 0.35; this.spin = false; this.waveUntil = 0; this.nextBlink = 0;
@@ -97,9 +101,21 @@ export class Stage {
     this.kick();
   }
   set(look) {
+    const L = core().normalize(look);
     if (this.avatar) { this.scene.remove(this.avatar.root); this.avatar.dispose(); }
-    this.avatar = buildAvatar(T, core(), look);
+    this.avatar = buildAvatar(T, core(), L);
     this.scene.add(this.avatar.root);
+    // The child's companion stands beside them (phase 2).
+    if (this.buddyId !== L.companion) {
+      if (this.buddy) { this.scene.remove(this.buddy.root); this.buddy.dispose(); }
+      this.buddy = buildCompanion(T, L.companion);
+      this.buddyId = L.companion;
+      if (this.buddy) { this.buddy.root.position.set(1.5, 0, 0.2); this.buddy.root.scale.setScalar(1.15); this.buddy.root.rotation.y = -0.35; this.scene.add(this.buddy.root); }
+      frame(T, this.camera, this.buddy ? "pair" : "full");
+      if (this.buddy) this.scene.add(this.buddyShadow); else this.scene.remove(this.buddyShadow);
+      this.ground.position.x = this.buddy ? -0.9 : 0;
+    }
+    this.avatar.root.position.x = this.buddy ? -0.9 : 0;
     this.kick();
   }
   wave() { this.waveUntil = performance.now() + 2200; this.kick(); }
@@ -119,10 +135,17 @@ export class Stage {
     if (!still) {
       if (this.spin) this.turn += 0.012;
       a.root.position.y = Math.sin(t * 2) * 0.04;
+      const b = this.buddy;
+      if (b) {
+        b.root.position.y = Math.abs(Math.sin(t * 2.4 + 1)) * 0.08;
+        if (b.tail) b.tail.rotation.z = 0.7 + Math.sin(t * 5) * 0.25;
+        if (b.star) { b.star.rotation.y = t * 2; b.star.position.y = 1.75 + Math.sin(t * 3) * 0.06; }
+      }
       a.head.rotation.z = Math.sin(t * 1.3) * 0.04;
       if (now > this.nextBlink) {
-        for (const e of a.eyes) e.scale.y = 0.12;
-        if (now > this.nextBlink + 130) { for (const e of a.eyes) e.scale.y = 1; this.nextBlink = now + 2200 + Math.random() * 2500; }
+        const all = a.eyes.concat(this.buddy ? this.buddy.eyes : []);
+        for (const e of all) e.scale.y = 0.12;
+        if (now > this.nextBlink + 130) { for (const e of all) e.scale.y = 1; this.nextBlink = now + 2200 + Math.random() * 2500; }
       }
     }
     a.root.rotation.y = this.turn;
@@ -146,6 +169,7 @@ export class Stage {
     this.ro.disconnect(); this.io.disconnect();
     document.removeEventListener("visibilitychange", this.onShow);
     if (this.avatar) this.avatar.dispose();
+    if (this.buddy) this.buddy.dispose();
     this.renderer.dispose();
   }
 }

@@ -38,13 +38,51 @@
     { key: "extra", label: "Something extra", tab: "extras", kind: "style", options: [
       ["none", "Nothing"], ["headphones", "Headphones"], ["hearingaid", "Hearing aid"], ["scarf", "Scarf"],
       ["bowtie", "Bow tie"], ["badge", "Star badge"], ["earrings", "Earrings"]] },
+    { key: "companion", label: "My buddy", tab: "buddy", kind: "style", options: [
+      ["none", "No buddy yet"], ["zippy", "Zippy the Fox"], ["ollie", "Ollie the Owl"], ["piko", "Piko the Panda"], ["lumi", "Lumi the Dragon"]] },
     { key: "bg", label: "Background", tab: "background", kind: "colour", options: [
       ["mint", "Mint", "#CFEFDC"], ["sky", "Sky", "#CFE6F7"], ["sun", "Sunshine", "#FFF0C2"], ["peach", "Peach", "#FFDCCB"],
       ["lilac", "Lilac", "#E6DBF7"], ["rose", "Rose", "#F9D6E3"], ["sand", "Sand", "#EFE6D4"], ["sea", "Sea", "#BFE7E4"]] }
   ];
-  const TABS = [["face", "Face"], ["hair", "Hair"], ["clothes", "Clothes"], ["hats", "Hats"], ["extras", "Extras"], ["feelings", "Feelings"], ["background", "Background"]];
+  const TABS = [["face", "Face"], ["hair", "Hair"], ["clothes", "Clothes"], ["hats", "Hats"], ["extras", "Extras"], ["feelings", "Feelings"], ["buddy", "My buddy"], ["background", "Background"]];
+  // The four companions (character world, phase 2): Zivora's own characters.
+  // Each has a role and a few friendly lines, picked by the day, never from
+  // marks or results, and never about how the child is doing.
+  const COMPANIONS = {
+    zippy: { name: "Zippy the Fox", role: "loves exploring", colour: "#F28A2E", lines: [
+      "What shall we discover today? Let's go exploring!", "Every new subject is a new trail. I'll race you there!", "Curious minds find the best treasures."] },
+    ollie: { name: "Ollie the Owl", role: "loves knowing things", colour: "#8B5A3C", lines: [
+      "Hoo! Every question you ask makes you wiser.", "Reading a little every day grows big ideas.", "When something's tricky, let's think it through together."] },
+    piko: { name: "Piko the Panda", role: "cheers you on", colour: "#2A2A30", lines: [
+      "Take your time. I'm proud of you for trying.", "Mistakes help us learn. Let's try again together!", "You're doing great. One small step at a time."] },
+    lumi: { name: "Lumi the Dragon", role: "loves imagining", colour: "#8A5BD0", lines: [
+      "Let's imagine something amazing today!", "Your ideas are like sparkles. Let's make one shine!", "What would you create if you could make anything?"] }
+  };
+  // Today's line from a companion: the same all day, a different one tomorrow.
+  function buddyLine(id, date = new Date()) {
+    const c = COMPANIONS[id];
+    if (!c) return "";
+    const day = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+    return c.lines[day % c.lines.length];
+  }
+  // A small 2D picture of a companion's face, for devices that can't draw 3D.
+  function buddySvg(id, size = 64) {
+    const n = Number(size) > 0 ? Math.round(Number(size)) : 64;
+    const c = COMPANIONS[id];
+    const open = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="${n}" height="${n}" aria-hidden="true" focusable="false"><circle cx="100" cy="100" r="100" fill="#CFE6F7"/>`;
+    if (!c) return open + `<circle cx="100" cy="100" r="46" fill="none" stroke="#9AB0D0" stroke-width="6" stroke-dasharray="10 10"/></svg>`;
+    const eyes = (y, r = 9) => `<circle cx="80" cy="${y}" r="${r}" fill="${INK}"/><circle cx="120" cy="${y}" r="${r}" fill="${INK}"/><circle cx="83" cy="${y - 3}" r="3" fill="#fff"/><circle cx="123" cy="${y - 3}" r="3" fill="#fff"/>`;
+    const grin = y => `<path d="M90 ${y} Q100 ${y + 9} 110 ${y}" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`;
+    switch (id) {
+      case "zippy": return open + `<path d="M52 44 L80 80 L50 92 Z M148 44 L120 80 L150 92 Z" fill="#F28A2E"/><circle cx="100" cy="110" r="52" fill="#F28A2E"/><ellipse cx="100" cy="132" rx="30" ry="22" fill="#FFF3E2"/><circle cx="100" cy="122" r="6" fill="#3B2416"/>` + eyes(102) + grin(136) + `</svg>`;
+      case "ollie": return open + `<path d="M58 50 L74 82 L52 84 Z M142 50 L126 82 L148 84 Z" fill="#8B5A3C"/><ellipse cx="100" cy="112" rx="56" ry="58" fill="#8B5A3C"/><circle cx="80" cy="104" r="20" fill="#E9D2B0" stroke="#D9A520" stroke-width="5"/><circle cx="120" cy="104" r="20" fill="#E9D2B0" stroke="#D9A520" stroke-width="5"/>` + eyes(104, 10) + `<path d="M92 124 L108 124 L100 138 Z" fill="#F29A38"/></svg>`;
+      case "piko": return open + `<circle cx="62" cy="62" r="18" fill="#2A2A30"/><circle cx="138" cy="62" r="18" fill="#2A2A30"/><circle cx="100" cy="108" r="54" fill="#FBFAF6"/><ellipse cx="80" cy="102" rx="13" ry="17" fill="#2A2A30" transform="rotate(20 80 102)"/><ellipse cx="120" cy="102" rx="13" ry="17" fill="#2A2A30" transform="rotate(-20 120 102)"/><circle cx="80" cy="100" r="5" fill="#fff"/><circle cx="120" cy="100" r="5" fill="#fff"/><ellipse cx="100" cy="122" rx="7" ry="5" fill="#2A2A30"/>` + grin(130) + `</svg>`;
+      case "lumi": return open + `<path d="M74 50 L82 80 L66 78 Z M126 50 L118 80 L134 78 Z" fill="#F4CB45"/><circle cx="100" cy="108" r="52" fill="#8A5BD0"/><ellipse cx="100" cy="128" rx="28" ry="18" fill="#9A6EE0"/><circle cx="92" cy="124" r="3" fill="#4A2D7A"/><circle cx="108" cy="124" r="3" fill="#4A2D7A"/>` + eyes(100) + grin(134) + `<path d="M156 40 l4 10 l10 0 l-8 6 l3 10 l-9 -6 l-9 6 l3 -10 l-8 -6 l10 0 Z" fill="#F4CB45"/></svg>`;
+    }
+    return open + `</svg>`;
+  }
   const DEFAULT = { v: 1, skin: "s3", face: "none", expression: "happy", hair: "short", hairColour: "darkbrown", top: "tshirt",
-    topColour: "teal", headwear: "none", hatColour: "blue", glasses: "none", extra: "none", bg: "mint" };
+    topColour: "teal", headwear: "none", hatColour: "blue", glasses: "none", extra: "none", companion: "none", bg: "mint" };
   const BY_KEY = Object.fromEntries(GROUPS.map(g => [g.key, g]));
 
   function normalize(look) {
@@ -231,11 +269,12 @@
     if (L.glasses !== "none") bits.push("glasses");
     if (L.extra !== "none") bits.push(lab("extra", L.extra));
     bits.push(lab("expression", L.expression));
+    if (L.companion !== "none") bits.push("with " + COMPANIONS[L.companion].name);
     return bits.join(", ");
   }
 
   const same = (a, b) => GROUPS.every(g => normalize(a)[g.key] === normalize(b)[g.key]);
-  const api = { GROUPS, TABS, DEFAULT, normalize, random, svg, describe, same, shade };
+  const api = { GROUPS, TABS, DEFAULT, COMPANIONS, normalize, random, svg, describe, same, shade, buddyLine, buddySvg };
   root.ZivoraAvatarCore = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
