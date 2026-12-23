@@ -25,7 +25,7 @@
   const SECTIONS = [
     ["home", "Home"], ["students", "My students"], ["checkins", "Check-ins", "aiCheckInsCard"],
     ["tutor", "Tutor sessions", "tutorSessionsCard"], ["skills", "Skills and mastery", "masteryCard"],
-    ["support", "Support plans", "supportPlansCard"], ["journal", "Observation journal", "journalCard"], ["projects", "Learners' projects", "learnerWorkCard"],
+    ["support", "Support plans", "supportPlansCard"], ["journal", "Observation journal", "journalCard"], ["projects", "Learners' projects", "learnerWorkCard"], ["notes", "Notes for learners", "learnerNotesCard"],
     ["plans", "Pathways and lessons", "pathwaysCard"], ["reports", "Reports", "progressReportsCard"],
     ["messages", "Messages", "familyMessages"], ["timetable", "Timetable", "myTimetable"], ["account", "My account"]
   ];
