@@ -216,7 +216,7 @@
   });
 
   // ---------- admin logins and levels (owner admins only) ----------
-  const LEVEL_NAMES = { owner: "Owner", academic: "Academic", finance: "Finance" };
+  const LEVEL_NAMES = { owner: "Owner", academic: "Academic coordinator", finance: "Finance" };
   let myLevel = null;
   async function loadAdmins() {
     $("adminsCard").hidden = myLevel !== "owner";
@@ -390,6 +390,9 @@
     await loadFees();
     await loadAnnouncements();
     try { await loadRecords(all); } catch (err) { $("dashMsg").textContent = "Could not load the records: " + err.message; }
+    if (window.ZivoraAdminTeachers) {
+      try { await window.ZivoraAdminTeachers.load({ sb, el }); } catch { /* the teachers card stays empty */ }
+    }
     if (window.ZivoraAdminLeave) {
       try { await window.ZivoraAdminLeave.load({ sb, el }); } catch { /* the leave card stays empty */ }
     }
