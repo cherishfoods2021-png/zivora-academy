@@ -2,7 +2,7 @@
 // admin page. One row per teacher, in name order and never ranked: their
 // learners, this week's class hours, work waiting on their learners, parent
 // meetings, leave, their development entries and questions to the AI
-// assistant, with a place to write feedback (migration 036). Everything is
+// assistant, with a place to write feedback (migration 039). Everything is
 // read with the admin's own database rights. Text people typed is set with
 // textContent.
 (function () {

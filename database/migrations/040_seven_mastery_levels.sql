@@ -1,4 +1,4 @@
--- 037: seven mastery levels (Mastery Framework v1.2, the owner's choice of
+-- 040: seven mastery levels (Mastery Framework v1.2, the owner's choice of
 -- 23 Dec 2026). The five labels become seven:
 --   Not assessed              -> Not assessed
 --   Introduced                -> Introduced

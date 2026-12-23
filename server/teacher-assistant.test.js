@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createApp } from "./server.js";
 
-const SID = "50350000-0000-4000-8000-000000000001";
+const SID = "50380000-0000-4000-8000-000000000001";
 function fake(state) {
   return (_url, _key, opts) => {
     const token = (opts?.global?.headers?.Authorization || "").replace("Bearer ", "");

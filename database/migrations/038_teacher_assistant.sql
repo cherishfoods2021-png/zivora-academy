@@ -1,4 +1,4 @@
--- 035: the AI teaching assistant. A teacher asks a question, optionally about
+-- 038: the AI teaching assistant. A teacher asks a question, optionally about
 -- one learner they teach, and the server answers from that learner's recorded
 -- evidence (server/teacher-assistant.js). Each question and answer is kept with
 -- who asked, the model and the tokens used, so the academy can see what the AI
@@ -32,7 +32,9 @@ create trigger zivora_audit after insert or update or delete on public.teacher_a
   for each row execute function public.zivora_audit();
 
 -- The family export now also includes what the teaching assistant said about
--- each child (and keeps every table 032 listed).
+-- each child. It keeps every table 032 listed and the learner portal's
+-- attendance_records and project_photos (035, 036); a table that does not
+-- exist yet is skipped.
 create or replace function public.zivora_export_family(target_family uuid)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
@@ -65,7 +67,8 @@ begin
     'learner_logins', 'ai_assessments', 'tutor_sessions', 'skill_progress', 'pathway_versions',
     'lesson_plans', 'progress_reports', 'teacher_assignments', 'observations', 'family_messages', 'checkin_requests', 'mastery_decisions',
     'support_plans', 'support_plan_steps', 'journal_entries', 'resource_shares', 'teacher_meetings',
-    'learner_projects', 'project_comments', 'learner_notes', 'teacher_assistant_requests']
+    'learner_projects', 'project_comments', 'learner_notes', 'attendance_records', 'project_photos',
+    'teacher_assistant_requests']
   loop
     if to_regclass('public.' || t) is not null then
       execute format('select coalesce(jsonb_agg(to_jsonb(x)), ''[]'') from public.%I x where x.student_id = any($1)', t)

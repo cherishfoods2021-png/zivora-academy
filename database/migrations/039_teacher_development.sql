@@ -1,4 +1,4 @@
--- 036: teacher development. A teacher keeps their own goals, training log
+-- 039: teacher development. A teacher keeps their own goals, training log
 -- (with hours), reflections and self-assessments; an owner or academic admin
 -- (the academic coordinator) adds feedback for a teacher. Activity summaries
 -- on the page come from records that already exist, so they need no table.
