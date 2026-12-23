@@ -816,18 +816,18 @@ check("A level can't be raised by hand or lowered without a reason (400); anothe
   rUp.status === 400 && rNoWhy.status === 400 && rDecB.status === 403 && rDecKid.status === 403, [rUp.status, rNoWhy.status, rDecB.status, rDecKid.status].join());
 r = await decApi("/" + anamta + "/decisions", tTok2, { subject: sk1.subject, skill_key: sk1.key, decision: "lower", teacher_status: "Introduced", reason: "Needed the number line every time" });
 const mRevA = await (await decApi("/review", tokenA)).json();
-const sk1Row = mRevA.skills.find(x => x.student_id === anamta && x.skill_key === sk1.key);
+const sk1Row = mRevA.skills.find(x => x.student_id === anamta && x.subject === sk1.subject && x.skill_key === sk1.key);
 check("The teacher lowers a level with a reason; the parent sees the teacher's level and the evidence's level kept",
-  r.status === 201 && sk1Row?.status === "Introduced" && sk1Row?.ai_status === sk1.status && sk1Row?.teacher_decision?.reason === "Needed the number line every time", JSON.stringify(sk1Row?.teacher_decision));
+  r.status === 201 && sk1Row?.status === "Introduced" && sk1Row?.ai_status === sk1.status && sk1Row?.teacher_decision?.reason === "Needed the number line every time", r.status + " " + JSON.stringify(sk1) + " " + JSON.stringify(sk1Row));
 await d1.evaluate(() => show("assessments"));
 await sleep(2000);   // let the tab's own reload finish first
 await d1.evaluate(() => window.ZivoraMasteryReview.load());
 await d1.waitForSelector('[data-mastery-learner="Anamta"] [data-decision="lower"]', { timeout: 20000 });
-await d1.evaluate(k => { const d = document.querySelector('[data-mastery-learner="Anamta"] [data-decide="' + k + '"]'); d.open = true; d.querySelector("[data-decide-confirm]").click(); }, sk1.key);
+await d1.evaluate(k => { const d = document.querySelector('[data-mastery-learner="Anamta"] [data-decide="' + k + '"]'); d.open = true; d.querySelector("[data-decide-confirm]").click(); }, sk1.subject + "|" + sk1.key);
 await d1.waitForFunction(() => !document.querySelector('[data-mastery-learner="Anamta"] [data-decision="lower"]') && document.querySelector('[data-mastery-learner="Anamta"] [data-decision="confirm"]'), { timeout: 15000 });
 check("The teacher confirms the evidence's level on the page; the earlier decision is kept as history",
   (await pg("select string_agg(decision, ',' order by created_at) from public.mastery_decisions where student_id='" + anamta + "'")) === "lower,confirm"
-  && (await d1.$eval('[data-mastery-learner="Anamta"] [data-decide="' + sk1.key + '"]', d => d.innerText)).includes("lowered to Introduced"));
+  && (await d1.$eval('[data-mastery-learner="Anamta"] [data-decide="' + sk1.subject + "|" + sk1.key + '"]', d => d.textContent)).includes("lowered to Introduced"));
 
 // --- Teacher portal part four (migration 028): support plans and the teacher's journal.
 const tSup = createClient(URL_SB, ANON, { auth: { persistSession: false } });
