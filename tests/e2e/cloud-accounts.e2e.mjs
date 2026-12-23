@@ -1677,6 +1677,15 @@ await dTM.click('[data-menu="workload"]');
 await dTM.waitForSelector('#workloadCard [data-leave="approved"]', { visible: true, timeout: 20000 });
 await dAL.browserContext().close();
 check("The teacher sees the leave approved, with the note", (await dTM.$eval('#workloadCard [data-leave="approved"]', d => d.innerText)).includes("Enjoy the wedding"));
+// Attendance (035): the teacher marks Anamta late for today with a note.
+await dTM.click('[data-menu="attendance"]');
+await dTM.waitForSelector('#attendanceCard [data-attendance-row^="Anamta|"] [data-mark="late"]', { visible: true, timeout: 15000 });
+await dTM.type('#attendanceCard [data-attendance-row^="Anamta|"] input', "Bus was late");
+await dTM.click('#attendanceCard [data-attendance-row^="Anamta|"] [data-mark="late"]');
+await dTM.waitForFunction(() => document.querySelector('#attendanceCard [data-attendance-row^="Anamta|"]')?.innerText.includes("marked late"), { timeout: 15000 });
+check("The teacher marks attendance on the teacher page, stamped as theirs", (await pg("select a.status || '|' || a.note || '|' || (a.marked_by=u.id) from public.attendance_records a, auth.users u where u.email='teacher@example.com' and a.student_id='" + anamta + "'")) === "late|Bus was late|true");
+const { error: attKid } = await userB.from("attendance_records").insert({ student_id: anamta, on_date: new Date().toISOString().slice(0, 10), subject: "Day", status: "absent" });
+check("Another family can't mark or read her attendance", Boolean(attKid) && ((await userB.from("attendance_records").select("id")).data || []).length === 0);
 
 // --- AI teaching assistant (038): answers from Anamta's records only.
 await dTM.click('[data-menu="assistant"]');
@@ -1729,6 +1738,7 @@ await dPM.evaluate(() => document.querySelector('#myChildren [data-child-tab="An
 await dPM.waitForSelector('#myChildren [data-shared-resource]', { timeout: 15000 });
 const libText = await dPM.$eval("#myChildren", d => d.innerText);
 check("My children shows the resource the teacher shared, with the note and a download", libText.includes("Resources from the teacher") && libText.includes("Halves with paper strips") && libText.includes("Try the first page") && Boolean(await dPM.$('#myChildren [data-resource-download]')), libText.slice(0, 300));
+check("My children shows her attendance for the last 30 days, with the late day and its note", libText.includes("Attendance (last 30 days)") && libText.includes("Late 1") && libText.includes("Late (Bus was late)"), libText.slice(0, 300));
 check("My children shows her project with the teacher's comment, the ticked task (not the note taken back) and her journal", libText.includes("Projects and portfolio") && libText.includes("⭐ Growing beans") && libText.includes("Lovely careful notes")
   && libText.includes("Count the coins in your money box") && libText.includes("ticked done") && !libText.includes("Super coin counting") && libText.includes("Proud of: I kept trying") && libText.includes("Wants to explore: Dividing pizzas"), libText.slice(0, 400));
 check("My children shows the meeting with the teacher and what was agreed", libText.includes("Meetings with the teacher") && libText.includes("Fractions progress") && libText.includes("Agreed: Ten minutes of halves a day"));
