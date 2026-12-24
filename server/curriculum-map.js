@@ -20,7 +20,7 @@
 
 import { SUBJECTS, STAGES, STATUSES, objectives, findObjective, stageForLevel } from "./mastery-framework.js";
 
-export const MAP_VERSION = "1.0";
+export const MAP_VERSION = "1.1";
 
 // ---------- the Cambridge spine ----------
 
@@ -93,6 +93,12 @@ export const ALIGNMENT = {
     lower_secondary: "Punjab Textbook Board Urdu books (Class 6-8)",
     o_level: ["Cambridge O Level First Language Urdu (3247) or Second Language Urdu (3248)"]
   },
+  pakistan: {
+    spine: "Punjab Textbook Board",
+    primary: "Punjab Textbook Board social studies books for the learner's class (Cambridge Primary Humanities 0065 as a guide)",
+    lower_secondary: "Punjab Textbook Board social studies, history and geography books (Class 6-8; Cambridge Lower Secondary Humanities 0839 as a guide)",
+    o_level: ["Cambridge O Level Pakistan Studies (2059)"]
+  },
   islamic: {
     spine: "Punjab Textbook Board",
     primary: "Punjab Textbook Board Islamiat books for the learner's class",
@@ -101,12 +107,9 @@ export const ALIGNMENT = {
   }
 };
 
-// Pakistan and Social Studies: taught from the Punjab Textbook Board books,
-// heading to Cambridge O Level Pakistan Studies (2059). It is not yet a subject
-// in the Mastery Framework or the tutor, so it has no objectives here.
-export const NOT_YET_IN_FRAMEWORK = [
-  { name: "Pakistan and Social Studies", books: "Punjab Textbook Board Social Studies books", o_level: "Cambridge O Level Pakistan Studies (2059)" }
-];
+// Subjects the family studies that are not yet in the Mastery Framework.
+// Pakistan Studies was here until it was added on 24 December 2026.
+export const NOT_YET_IN_FRAMEWORK = [];
 
 // ---------- prerequisites ----------
 
@@ -143,7 +146,10 @@ export const EXTRA_PREREQUISITES = {
   "life.money.3.1": ["maths.measures.2.1"],
   "life.money.4.1": ["maths.fractions.3.2"],
   "urdu.comprehension.1.1": ["urdu.letters_reading.1.1"],
-  "urdu.writing.2.1": ["urdu.grammar.1.1"]
+  "urdu.writing.2.1": ["urdu.grammar.1.1"],
+  "pakistan.geography.3.1": ["maths.geometry.3.2"],
+  "pakistan.geography.4.1": ["maths.data.3.1"],
+  "pakistan.history.4.2": ["reading.comprehension.3.1"]
 };
 
 export function prerequisitesOf(id) {
@@ -248,6 +254,12 @@ export const PRACTICAL = {
   "urdu.grammar": "Writing correct Urdu sentences, letters and applications.",
   "urdu.writing": "Letters, applications, stories and essays in Urdu.",
   "urdu.speaking": "Talking with family and elders, speeches and discussions in Urdu.",
+  "pakistan.community": "Knowing who helps in the neighbourhood and how to help others.",
+  "pakistan.geography": "Reading a map of Pakistan, planning a trip, understanding floods and the weather.",
+  "pakistan.history": "Understanding national days such as 14 August and 23 March and the stories behind them.",
+  "pakistan.culture": "Enjoying and respecting the languages, food and festivals of every region.",
+  "pakistan.citizenship": "Knowing your rights and duties, following traffic rules, understanding elections.",
+  "pakistan.economy": "Knowing where food and goods come from and why prices and jobs change.",
   "islamic.quran_reading": "Daily Quran reading with a teacher.",
   "islamic.memorisation": "Surahs and duas for salah and daily life.",
   "islamic.quran_meaning": "Understanding what is recited and how it guides daily life.",
@@ -431,9 +443,16 @@ export const RESOURCES = [
   R("oak-t-dt-ks2", "Oak National Academy", "Design and technology, key stage 2 units", OAK_TEACH + "design-technology-primary/units?keystages=ks2", "programme", "teacher",
     ["creativity.design.2", "creativity.design.3"]),
 
+  R("oak-t-geography-ks2", "Oak National Academy", "Geography, key stage 2 units (map skills)", OAK_TEACH + "geography-primary/units?keystages=ks2", "programme", "teacher",
+    ["pakistan.geography.2", "pakistan.geography.3"]),
+  R("oak-t-history-ks2", "Oak National Academy", "History, key stage 2 units (timelines and sources)", OAK_TEACH + "history-primary/units?keystages=ks2", "programme", "teacher",
+    ["pakistan.history.3.2"]),
+
   // The family's own Punjab Textbook Board books (no link: the copy at home).
   R("punjab-urdu", "Punjab Textbook Board", "Your Urdu book for your class", null, "book", "both",
     ["urdu.letters_reading.1", "urdu.letters_reading.2", "urdu.letters_reading.3", "urdu.letters_reading.4", "urdu.comprehension.1", "urdu.comprehension.2", "urdu.comprehension.3", "urdu.comprehension.4", "urdu.vocabulary.1", "urdu.vocabulary.2", "urdu.vocabulary.3", "urdu.vocabulary.4", "urdu.grammar.1", "urdu.grammar.2", "urdu.grammar.3", "urdu.grammar.4", "urdu.writing.1", "urdu.writing.2", "urdu.writing.3", "urdu.writing.4"]),
+  R("punjab-social-studies", "Punjab Textbook Board", "Your social studies book for your class", null, "book", "both",
+    ["pakistan.community.1", "pakistan.community.2", "pakistan.community.3", "pakistan.community.4", "pakistan.geography.1", "pakistan.geography.2", "pakistan.geography.3", "pakistan.geography.4", "pakistan.history.1", "pakistan.history.2", "pakistan.history.3", "pakistan.history.4", "pakistan.culture.1", "pakistan.culture.2", "pakistan.culture.3", "pakistan.culture.4", "pakistan.citizenship.1", "pakistan.citizenship.2", "pakistan.citizenship.3", "pakistan.citizenship.4", "pakistan.economy.1", "pakistan.economy.2", "pakistan.economy.3", "pakistan.economy.4"]),
   R("punjab-islamiat", "Punjab Textbook Board", "Your Islamiat book for your class", null, "book", "both",
     ["islamic.quran_meaning.1", "islamic.quran_meaning.2", "islamic.quran_meaning.3", "islamic.quran_meaning.4", "islamic.beliefs_practices.1", "islamic.beliefs_practices.2", "islamic.beliefs_practices.3", "islamic.beliefs_practices.4", "islamic.seerah_history.1", "islamic.seerah_history.2", "islamic.seerah_history.3", "islamic.seerah_history.4", "islamic.akhlaq.1", "islamic.akhlaq.2", "islamic.akhlaq.3", "islamic.akhlaq.4"])
 ];

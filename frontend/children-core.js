@@ -5,7 +5,7 @@
 (function (root) {
   // The Mastery Framework's subjects (docs/MASTERY_FRAMEWORK.md), in its order.
   // Islamic studies is optional per learner, so it shows only when the child takes it.
-  const SUBJECTS = ["Mathematics", "English", "Science", "Logical reasoning", "Coding & technology", "Creativity", "Life skills", "Urdu"];
+  const SUBJECTS = ["Mathematics", "English", "Science", "Logical reasoning", "Coding & technology", "Creativity", "Life skills", "Urdu", "Pakistan Studies"];
   const OPTIONAL = ["Islamic studies"];
   // The framework's own labels (server/mastery-core.js), highest first.
   const LEVELS = ["Retention confirmed", "Secure mastery", "Demonstrated independently", "Supported understanding", "Developing", "Introduced"];

@@ -1,6 +1,6 @@
 # Zivora Academy – Curriculum Architecture and Adaptive Learning Framework
 
-Version 1.0, 23 December 2026. Owner's decision of 23 December 2026: option C,
+Version 1.1, 24 December 2026. Owner's decision of 23 December 2026: option C,
 **Zivora's own hybrid curriculum with Cambridge-style progression as its
 spine**, keeping the Punjab Textbook Board books for Urdu, Islamiat and
 Pakistan/Social Studies.
@@ -14,7 +14,7 @@ on, what counts as mastery, which resources support it, and how the AI tutor
 chooses what comes next.
 
 The data the software uses is in `server/curriculum-map.js` (Curriculum Map
-v1.0), built on `server/mastery-framework.js`. As with the Mastery Framework,
+v1.1), built on `server/mastery-framework.js`. As with the Mastery Framework,
 the repository copy is the source of truth, and changes go through a tested
 pull request the owner approves (decision of 22 December 2026).
 
@@ -68,11 +68,16 @@ syllabus text**: every objective is written in Zivora's own words.
 | Life skills | Cambridge Primary Wellbeing (0034) and Global Perspectives | Lower Secondary Wellbeing (0859) and Global Perspectives | No O Level of its own; money work supports Mathematics |
 | Urdu | Punjab Textbook Board Urdu books for the learner's class | Punjab Urdu books (Class 6-8) | First Language Urdu (3247) or Second Language Urdu (3248) |
 | Islamic studies (optional) | Punjab Textbook Board Islamiat books | Punjab Islamiat books (Class 6-8) | Islamiyat (2058) |
-| Pakistan and Social Studies | Punjab Textbook Board Social Studies books | Punjab Social Studies books | Pakistan Studies (2059) |
+| Pakistan Studies | Punjab Textbook Board social studies books for the learner's class (Cambridge Primary Humanities 0065 as a guide) | Punjab social studies, history and geography books (Class 6-8; Lower Secondary Humanities 0839 as a guide) | Pakistan Studies (2059) |
 
-Pakistan and Social Studies is **not yet a subject in the Mastery Framework or
-the tutor**. Adding it (strands, objectives, tutor and check-ins) is a
-separate piece of work for the owner to decide.
+Pakistan Studies was added on 24 December 2026 at the owner's request: six
+strands (community and society; maps, places and the environment; history of
+Pakistan and the region; people, languages and culture; citizenship,
+government and rights; work, resources and the economy), 37 objectives in
+Zivora's own words, in the tutor, check-ins, pathways and the island (Heritage
+Hills). Where people's views differ, on politics or history, the tutor and
+check-ins describe the main views fairly with evidence and never ask a child
+or their family which side they take.
 
 ## 3. Progression in every subject
 
@@ -130,20 +135,20 @@ the teacher page and "The full curriculum map" on the admin page.
 - Zivora cannot see whether a child finished an outside activity. Parents and
   teachers see in the conversation which resource was offered.
 
-### What is mapped in v1.0 (110 resources)
+### What is mapped in v1.1 (113 resources)
 
 | Provider | What | For |
 |---|---|---|
 | Khan Academy | Maths courses from Early math to Algebra 1, Geometry and Statistics | Learners |
 | Oak National Academy | Maths units Year 3-6 and science units Year 3-6 (pupil pages) | Learners |
-| Oak National Academy | Programme pages for English, maths, science, computing, digital literacy, financial education, PSHE, design and technology | Teachers |
+| Oak National Academy | Programme pages for English, maths, science, computing, digital literacy, financial education, PSHE, design and technology, geography and history (map, timeline and source skills) | Teachers |
 | Code.org | Pre-reader Express, Courses A-F, Express | Learners |
 | ReadTheory | Reading comprehension practice | Learners |
-| Punjab Textbook Board | The family's Urdu and Islamiat books | Both |
+| Punjab Textbook Board | The family's Urdu, social studies and Islamiat books | Both |
 
 Objectives with at least one resource: Mathematics 61 of 67, English 25 of
 45, Science 15 of 30, Coding 23 of 33, Life skills 9 of 32, Urdu 21 of 31,
-Islamic studies 16 of 30, Creativity 2 of 25, Logical reasoning 0 of 26.
+Pakistan Studies 30 of 37, Islamic studies 16 of 30, Creativity 2 of 25, Logical reasoning 0 of 26.
 Objectives without one are taught with the tutor's own explanations and
 practice. More resources are added through a pull request, each link checked
 first.
@@ -245,3 +250,4 @@ reply (about 17% of the instructions) for the curriculum and resource list.
 
 ## Changes
 - v1.0 (23 Dec 2026): first version, option C on a Cambridge spine.
+- v1.1 (24 Dec 2026): Pakistan Studies added as a subject (Mastery Framework v1.3).

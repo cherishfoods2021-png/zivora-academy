@@ -28,15 +28,15 @@ let clock = 1000;
 const step = (ms = 16) => { clock += ms; const due = frames; frames = []; for (const f of due) f(clock); };
 const run = (ms, every = 16) => { for (let t = 0; t < ms; t += every) step(every); };
 
-test("six learning zones, each opening a subject the tutor teaches", () => {
-  assert.equal(ZONES.length, 6);
-  assert.equal(new Set(ZONES.map(z => z.key)).size, 6);
+test("seven learning zones, each opening a subject the tutor teaches", () => {
+  assert.equal(ZONES.length, 7);
+  assert.equal(new Set(ZONES.map(z => z.key)).size, 7);
   for (const z of ZONES) {
     assert.ok(TUTOR_SUBJECTS[z.subject], z.name + " opens " + z.subject);
     assert.equal(z.subjectName, TUTOR_SUBJECTS[z.subject].name);
     assert.match(z.colour, /^#[0-9A-F]{6}$/i);
   }
-  assert.deepEqual(ZONES.map(z => z.name), ["Math Mountain", "Story Forest", "Science Valley", "Code City", "Creative Cove", "Life Skills Village"]);
+  assert.deepEqual(ZONES.map(z => z.name), ["Math Mountain", "Story Forest", "Science Valley", "Code City", "Creative Cove", "Life Skills Village", "Heritage Hills"]);
 });
 
 test("a walk keeps to the paths: out of the plaza, round it, and along the zone's path", () => {
@@ -143,10 +143,10 @@ test("zones grow with days of learning in their subject, never shrink, and say s
   assert.deepEqual([0, 1, 2, 3, 5, 6, 10, 15, 21, 30, 400].map(stageOf), [0, 1, 1, 2, 2, 3, 4, 5, 6, 7, 7]);
   assert.equal(STAGES.length, GROWTH.length + 1); assert.equal(STAGE_EMOJI.length, STAGES.length);
   assert.deepEqual([29, 39, 40, 59, 60, 110, 999].map(gemsOf), [0, 0, 1, 2, 3, 8, 8]);
-  const g = growthOf({ Mathematics: 4, English: 9, "Coding & technology": 1, Urdu: 30, Science: "x", Creativity: 75 });
-  assert.deepEqual(g.map(x => x.stage), [2, 3, 0, 1, 7, 0]);
+  const g = growthOf({ Mathematics: 4, English: 9, "Coding & technology": 1, Urdu: 30, Science: "x", Creativity: 75, "Pakistan Studies": 6 });
+  assert.deepEqual(g.map(x => x.stage), [2, 3, 0, 1, 7, 0, 3]);
   assert.equal(g[4].gems, 4);
-  assert.deepEqual(growthOf(null).map(x => x.stage), [0, 0, 0, 0, 0, 0]);
+  assert.deepEqual(growthOf(null).map(x => x.stage), [0, 0, 0, 0, 0, 0, 0]);
   // It always has a next step until every gem is found
   for (let d = 0; d < 110; d++) assert.match(growthLine(d), /more days?|asleep/, String(d));
   assert.match(growthLine(110), /All 8 gems/);

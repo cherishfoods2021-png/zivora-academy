@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { curriculumView } from "./curriculum-view.js";
 
-test("the curriculum view lists the nine framework subjects with their objective counts", () => {
+test("the curriculum view lists the ten framework subjects with their objective counts", () => {
   const v = curriculumView({});
-  assert.equal(v.subjects.length, 9);
-  assert.equal(v.subjects.reduce((n, s) => n + s.objectives, 0), 319, "the Mastery Framework v1.1 has 319 objectives");
+  assert.equal(v.subjects.length, 10);
+  assert.equal(v.subjects.reduce((n, s) => n + s.objectives, 0), 356, "the Mastery Framework v1.3 has 356 objectives");
   assert.ok(v.subjects.every(s => s.inTutor), "every subject has a tutor");
   assert.deepEqual(v.subjects.filter(s => s.optional).map(s => s.name), ["Islamic studies"]);
 });

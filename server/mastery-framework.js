@@ -1,8 +1,9 @@
 // Zivora Mastery Framework v1.1 (docs/MASTERY_FRAMEWORK.md), as data the
 // server can use, with no network or database code.
 //
-// Nine subjects: the blueprint's seven assessment areas (4.1) plus Urdu and
-// Islamic studies (added at the owner's request, 21 December 2026). Islamic
+// Ten subjects: the blueprint's seven assessment areas (4.1) plus Urdu and
+// Islamic studies (added at the owner's request, 21 December 2026) and
+// Pakistan Studies (added at the owner's request, 24 December 2026). Islamic
 // studies is optional per learner (`optional: true`). Each subject is split into
 // strands. Every strand describes what a learner can do at five stages, and
 // each stage covers two of the check-in levels A-J:
@@ -23,7 +24,7 @@
 // to come from the tutor, a lesson record or a parent or teacher observation,
 // and a report must say which.
 
-export const FRAMEWORK_VERSION = "1.2";
+export const FRAMEWORK_VERSION = "1.3";
 
 export const STAGES = [
   { n: 1, name: "Foundation", levels: "AB", ages: "5-7" },
@@ -504,6 +505,67 @@ export const SUBJECTS = {
         ["Takes part in conversation and discussion and recites a poem with understanding."],
         ["Gives a short speech or presentation in Urdu and responds to questions."],
         ["Speaks in a debate or gives a prepared speech in clear, formal Urdu and answers questions on the spot."]
+      ] }
+    ]
+  },
+
+  pakistan: {
+    name: "Pakistan Studies",
+    evidence: [
+      "Follows the Punjab Textbook Board social studies books for the learner's class, heading to Cambridge O Level Pakistan Studies (2059); objectives are in Zivora's own words.",
+      "A new example uses a different place, event, person or source from the one taught.",
+      "At least one independent success explains a cause, a reason or a link, not only a fact.",
+      "Map and data objectives are shown with a map, table or graph described in words. On questions where people's views differ, the learner is assessed on describing the views fairly with evidence, never on holding a particular opinion."
+    ],
+    strands: [
+      { key: "community", name: "Me, my community and society", checkin: true, stages: [
+        ["Names family members and community helpers (such as a doctor, teacher or police officer) and says how they help.",
+         "Follows rules at home and school and says why rules matter."],
+        ["Explains how families, neighbours and schools work together and what each member's duties are."],
+        ["Describes ways people help their community, such as volunteering, and plans a small community action."],
+        ["Discusses social issues such as education, health and equality and suggests how communities can respond."],
+        ["Analyses social challenges in Pakistan, such as literacy, health and equal opportunities, and evaluates possible solutions."]
+      ] },
+      { key: "geography", name: "Maps, places and the environment", checkin: true, stages: [
+        ["Describes their home, street and local area and uses direction words to say where places are."],
+        ["Reads a simple map with a key and compass directions and names Pakistan's provinces and their capitals.",
+         "Describes Pakistan's landforms, weather and seasons and how they affect daily life."],
+        ["Uses scale, latitude and longitude and physical and political maps to locate Pakistan's regions, rivers, mountains and neighbouring countries.",
+         "Explains Pakistan's climate zones, natural resources and environmental issues such as water shortage and pollution."],
+        ["Explains population, migration and the growth of cities in Pakistan using maps, graphs and data.",
+         "Explains the causes and effects of natural hazards such as floods and earthquakes in Pakistan and how people prepare for them."],
+        ["Analyses Pakistan's land, climate, water, farming, minerals, energy and industry with data, and evaluates sustainable choices."]
+      ] },
+      { key: "history", name: "History of Pakistan and the region", checkin: true, stages: [
+        ["Talks about then and now in their own family and knows that Pakistan is our country, made in 1947."],
+        ["Retells in simple words how Pakistan was created, including the roles of Quaid-e-Azam Muhammad Ali Jinnah and Allama Muhammad Iqbal."],
+        ["Describes the main events of the Pakistan Movement from 1857 to 1947 and the roles of its leaders.",
+         "Places periods of the region's past (Indus Valley, Gandhara, Mughal times, British rule) in order on a timeline."],
+        ["Explains the causes and results of key events in the history of the subcontinent and Pakistan, using sources.",
+         "Compares what different sources say about an event and explains which is more reliable and why."],
+        ["Explains, with evidence, key developments in the history of the subcontinent and Pakistan from the 18th century to the present, and weighs why they happened.",
+         "Writes a structured historical answer that weighs several causes and uses sources."]
+      ] },
+      { key: "culture", name: "People, languages and culture", checkin: true, stages: [
+        ["Names Pakistan's national flag, anthem and national language and some festivals and foods."],
+        ["Describes the languages, dress, food and festivals of different regions of Pakistan and respects differences."],
+        ["Explains how heritage sites, crafts and traditions show the history of the different peoples of Pakistan."],
+        ["Explains what poets, Sufis, scientists and leaders contributed to the culture of the region."],
+        ["Evaluates how culture, language and identity have shaped Pakistan and its regions, including its minorities."]
+      ] },
+      { key: "citizenship", name: "Citizenship, government and rights", checkin: true, stages: [
+        ["Shows good manners, sharing and care for other people and for public places."],
+        ["Explains the rights and duties of a citizen and why we follow laws, including traffic rules."],
+        ["Describes the levels of government in Pakistan (federal, provincial and local), elections and the role of the constitution in simple terms."],
+        ["Explains the main features of the constitution, fundamental rights and the work of the national and provincial assemblies."],
+        ["Explains how Pakistan's constitution, institutions and relations with other countries have developed, describing different views fairly."]
+      ] },
+      { key: "economy", name: "Work, resources and the economy", checkin: true, stages: [
+        ["Names common jobs and says that people work to earn money to buy what they need."],
+        ["Describes farming, factories and services and how goods travel from a farm or factory to the market."],
+        ["Explains Pakistan's main crops and industries, imports and exports, and why saving and paying taxes matter."],
+        ["Explains the parts that farming, industry, energy and trade play in Pakistan's economy and the challenges each faces."],
+        ["Evaluates trade, transport, communications and economic development in Pakistan using data."]
       ] }
     ]
   },

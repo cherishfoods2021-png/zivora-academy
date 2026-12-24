@@ -1,6 +1,6 @@
 // Zivora Island (character world, phase 3), on the learner page.
 //
-// One island with a learning zone for each of six subjects (Math Mountain,
+// One island with a learning zone for each of seven subjects (Math Mountain,
 // Story Forest, Science Valley, Code City, Creative Cove, Life Skills
 // Village). The child taps a zone, walks there with their buddy, and can
 // start learning that subject with Zivora. Nothing is scored, timed or
@@ -8,7 +8,7 @@
 // exists. 3D (island.js) loads only when the island is first opened, on
 // devices that can draw 3D; everywhere else the same zones show as a list.
 (function () {
-  const EMOJI = { maths: "⛰️", story: "🌳", science: "🔬", code: "🏙️", creative: "🎨", life: "🏘️" };
+  const EMOJI = { maths: "⛰️", story: "🌳", science: "🔬", code: "🏙️", creative: "🎨", life: "🏘️", heritage: "🏰" };
   function el(tag, attrs = {}, kids = []) {
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) { if (k === "text") n.textContent = v; else n.setAttribute(k, v); }
