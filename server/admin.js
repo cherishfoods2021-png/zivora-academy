@@ -6,11 +6,15 @@
 // - Archive or restore a learner: the status change goes through the admin's
 //   own rights (migration 017); the server also stops or restarts the
 //   learner's own sign-in, which only the service key can do.
+// - Reset a learner's password: an owner or academic admin types the new
+//   password for a child's username login. The server sets it and never
+//   sends it back or keeps it. Only learner logins can be changed this way.
 // Every request first checks zivora_is_admin() as the signed-in user.
 import express from "express";
 import rateLimit from "express-rate-limit";
 import { curriculumView } from "./curriculum-view.js";
 import { buildReports, reportRange } from "./reports-core.js";
+import { checkPassword } from "./learner-logins.js";
 
 const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i;
 const NAME_MAX = 60;
@@ -253,6 +257,38 @@ export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = 
     const { error } = await adminClient.from("profiles").update({ admin_level: level }).eq("id", id);
     if (error) return res.status(409).json({ error: /owner/.test(error.message) ? "The academy needs at least one owner admin." : "Could not change the level. Please try again." });
     res.json({ id, level });
+  });
+
+  // Learner logins: owner and academic admins only (finance admins see no children).
+  async function requireLearnerAdmin(req, res, next) {
+    const { data, error } = await req.userDb.rpc("zivora_admin_level");
+    if (error || (data !== "owner" && data !== "academic")) return res.status(403).json({ error: "Only an owner or academic admin can manage learner logins." });
+    next();
+  }
+
+  // Which learners have a login, and the username they type. No passwords.
+  router.get("/learners/logins", requireUser, ready, requireAdmin, requireLearnerAdmin, async (_req, res) => {
+    const { data, error } = await adminClient.from("learner_logins").select("student_id,username");
+    if (error) return res.status(502).json({ error: "Could not load the learner logins. Please try again." });
+    res.json({ logins: data || [] });
+  });
+
+  // A new password for a learner's login, typed by the admin. The response
+  // carries the username only, never the password.
+  router.post("/learners/:studentId/password", requireUser, ready, requireAdmin, requireLearnerAdmin, limit, async (req, res) => {
+    const id = req.params.studentId;
+    if (!isUuid(id)) return res.status(400).json({ error: "Choose a learner." });
+    const p = checkPassword(req.body?.password);
+    if (p.error) return res.status(400).json({ error: p.error });
+    const { data: login, error } = await adminClient.from("learner_logins").select("profile_id,username").eq("student_id", id).maybeSingle();
+    if (error) return res.status(502).json({ error: "Could not check that learner's login. Please try again." });
+    if (!login) return res.status(404).json({ error: "This learner has no login yet. A parent makes one on the family dashboard." });
+    // Belt and braces: the account must be a learner's username login.
+    const { data: u } = await adminClient.auth.admin.getUserById(login.profile_id);
+    if (!(u?.user?.email || "").toLowerCase().endsWith(LEARNER_DOMAIN)) return res.status(409).json({ error: "That login isn't a learner's username login." });
+    const { error: upErr } = await adminClient.auth.admin.updateUserById(login.profile_id, { password: p.password });
+    if (upErr) return res.status(502).json({ error: "Could not change the password. Please try again." });
+    res.json({ username: login.username });
   });
 
   // Archive (withdrawn) or restore (active) a learner. Records are kept.

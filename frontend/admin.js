@@ -1,7 +1,8 @@
 // Zivora academy admin page: the admin login, which belongs to no family,
 // sees every family's learners and the academy's accounts; invites families
 // and teachers; links teachers to learners; adds a learner, sets a birth date,
-// and archives or restores a learner. Reads and simple changes go through the
+// archives or restores a learner, and resets a learner's password (the admin
+// types it; the server never sends it back). Reads and simple changes go through the
 // database's own rules (zivora_is_admin() in Row Level Security); account
 // changes go through the server (/api/admin), which checks the same thing.
 // A parent who opens this page reads nothing extra.
@@ -13,6 +14,7 @@
   const views = ["signInView", "noticeView", "adminView"];
   let sb = null;
   let teacherChoices = [];
+  let usernames = new Map();   // learner id -> username they sign in with
   const show = v => { for (const x of views) $(x).hidden = x !== v; };
   function notice(title, text) { $("noticeTitle").textContent = title; $("noticeText").textContent = text; show("noticeView"); }
   function el(tag, attrs = {}, kids = []) {
@@ -379,14 +381,16 @@
   }
 
   async function load() {
-    const [families, members, profiles, students, teachers, inv] = await Promise.all([
+    const [families, members, profiles, students, teachers, inv, logins] = await Promise.all([
       rows(sb.from("family_groups").select("id,name")),
       rows(sb.from("family_members").select("family_id,profile_id,member_role")),
       rows(sb.from("profiles").select("id,display_name,role")),
       rows(sb.from("students").select("id,family_id,display_name,date_of_birth,profile_id,enrolment_status")),
       rows(sb.from("teacher_assignments").select("teacher_profile_id,student_id")),
-      api("GET", "/invites").catch(() => ({ invites: [] }))
+      api("GET", "/invites").catch(() => ({ invites: [] })),
+      api("GET", "/learners/logins").catch(() => ({ logins: [] }))
     ]);
+    usernames = new Map((logins.logins || []).map(l => [l.student_id, l.username]));
     const all = { families, members, profiles, students, teachers };
     teacherChoices = core.teacherOptions(profiles);
     renderPending(core.pendingInvites(inv.invites));
@@ -482,14 +486,54 @@
       catch (err) { fail(err); statusBtn.disabled = false; }
     });
 
+    const loginCell = el("td", { "data-login": l.id });
+    if (l.hasLogin) {
+      const username = usernames.get(l.id);
+      loginCell.append(el("span", { text: username ? "Username: " + username + " " : "Yes " }));
+      if (username) loginCell.append(resetPassword(l, username));
+    } else loginCell.append(el("span", { text: "No" }));
+
     return el("tr", { "data-learner": l.id, class: l.archived ? "archived" : "" }, [
       el("td", { text: l.name }),
       el("td", {}, [date, " ", save, " ", msg]),
       el("td", { text: l.age == null ? "Not set" : String(l.age) }),
       teacherCell,
-      el("td", { text: l.hasLogin ? "Yes" : "No" }),
+      loginCell,
       el("td", {}, [el("span", { text: (l.archived ? "Archived" : "Active") + " " }), statusBtn])
     ]);
+  }
+
+  // Reset password: the admin types the new one twice. It is sent once to
+  // the server, cleared from the page and never shown back.
+  function resetPassword(l, username) {
+    const open = el("button", { type: "button", class: "light small", "data-action": "reset-password", text: "Reset password" });
+    const p1 = el("input", { type: "password", autocomplete: "new-password", "data-reset-new": l.id, "aria-label": "New password for " + l.name, maxlength: "72" });
+    const p2 = el("input", { type: "password", autocomplete: "new-password", "data-reset-again": l.id, "aria-label": "New password again for " + l.name, maxlength: "72" });
+    const save = el("button", { type: "submit", class: "small", "data-reset-save": l.id, text: "Save password" });
+    const cancel = el("button", { type: "button", class: "light small", text: "Cancel" });
+    const msg = el("p", { class: "sub", role: "alert", "data-reset-msg": l.id, style: "margin:4px 0 0" });
+    const form = el("form", { hidden: "", "data-reset-form": l.id, style: "margin-top:6px" }, [
+      el("label", { class: "sub", text: "New password for " + username + " (at least 6 characters)" }), p1,
+      el("label", { class: "sub", text: "Type it again" }), p2,
+      el("div", { style: "margin-top:4px" }, [save, " ", cancel])
+    ]);
+    const clear = () => { p1.value = ""; p2.value = ""; };
+    open.addEventListener("click", () => { form.hidden = false; open.hidden = true; msg.textContent = ""; p1.focus(); });
+    cancel.addEventListener("click", () => { clear(); form.hidden = true; open.hidden = false; });
+    form.addEventListener("submit", async e => {
+      e.preventDefault();
+      msg.textContent = "";
+      if (p1.value.length < 6) { msg.textContent = "Passwords need at least 6 characters."; return; }
+      if (p1.value !== p2.value) { msg.textContent = "The two passwords don't match."; return; }
+      save.disabled = true;
+      try {
+        const r = await api("POST", "/learners/" + l.id + "/password", { password: p1.value });
+        clear(); form.hidden = true; open.hidden = false;
+        msg.textContent = "Saved. " + l.name + " now signs in as " + r.username + " with the new password you typed." + (l.archived ? " Their login stays off until you restore them." : "");
+      } catch (err) { msg.textContent = err.message; }
+      save.disabled = false;
+    });
+    return el("span", {}, [open, form, msg]);
   }
 
   function addLearnerForm(f) {
