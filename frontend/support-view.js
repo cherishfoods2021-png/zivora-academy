@@ -6,7 +6,7 @@
 (function () {
   const AREAS = ["academic", "reasoning", "creativity", "communication", "collaboration", "responsibility", "practical life skills"];
   const STEP = { practice: "Practice", "re-check": "Re-check", review: "Review", note: "Note" };
-  const SUBJECTS = ["Mathematics", "English", "Science", "Logical reasoning", "Coding & technology", "Creativity", "Life skills", "Urdu", "Islamic studies"];
+  const SUBJECTS = ["Mathematics", "English", "Science", "Logical reasoning", "Coding & technology", "Creativity", "Life skills", "Urdu", "Pakistan Studies", "Islamic studies"];
   const tz = "Asia/Karachi";
   const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const day = d => (d ? new Date(String(d).length === 10 ? d + "T12:00:00" : d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");

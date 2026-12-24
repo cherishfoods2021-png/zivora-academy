@@ -7,7 +7,7 @@
 (function (root) {
   const ICONS = {
     "Mathematics": "🔢", "English": "📖", "Science": "🔬", "Logical reasoning": "🧩",
-    "Coding & technology": "💻", "Creativity": "🎨", "Life skills": "🧺", "Urdu": "✍️", "Islamic studies": "🌙"
+    "Coding & technology": "💻", "Creativity": "🎨", "Life skills": "🧺", "Urdu": "✍️", "Pakistan Studies": "🗺️", "Islamic studies": "🌙"
   };
   const SECTIONS = ["home", "learn", "checkins", "journal", "projects", "avatar", "island"];
   const icon = subject => ICONS[subject] || "⭐";

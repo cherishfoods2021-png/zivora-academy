@@ -11,7 +11,8 @@ export const ZONES = [
   { key: "science", name: "Science Valley", subject: "science", subjectName: "Science", colour: "#7FD6C8", about: "Experiments and discoveries." },
   { key: "code", name: "Code City", subject: "coding", subjectName: "Coding & technology", colour: "#8A5BD0", about: "Robots, code and clever machines." },
   { key: "creative", name: "Creative Cove", subject: "creativity", subjectName: "Creativity", colour: "#E46FA5", about: "Art, ideas and making things." },
-  { key: "life", name: "Life Skills Village", subject: "life", subjectName: "Life skills", colour: "#F4B740", about: "Shops, money and everyday skills." }
+  { key: "life", name: "Life Skills Village", subject: "life", subjectName: "Life skills", colour: "#F4B740", about: "Shops, money and everyday skills." },
+  { key: "heritage", name: "Heritage Hills", subject: "pakistan", subjectName: "Pakistan Studies", colour: "#1F8A4C", about: "Maps, history and the story of Pakistan." }
 ];
 export const RING = 5.6;        // how far the zones sit from the middle
 export const zoneAngle = i => (i / ZONES.length) * Math.PI * 2 + Math.PI / 6;
@@ -234,6 +235,22 @@ function landmark(key, g, mat, mesh, T) {
       for (let k = 0; k < 4; k++) g.add(mesh(new T.BoxGeometry(0.24, 0.05, 0.6), mat(k % 2 ? "#FFFFFF" : "#F4B740"), -0.16 + k * 0.24, 0.85, 1.2));
       for (const x of [-0.2, 0.6]) g.add(mesh(new T.CylinderGeometry(0.03, 0.03, 0.65, 6), mat("#9B6A3F"), x, 0.5, 1.4));
       for (const [x, c] of [[0, "#E4573D"], [0.2, "#F4CB45"], [0.4, "#3FA36B"]]) g.add(mesh(new T.SphereGeometry(0.08, 8, 6), mat(c), x, 0.48, 1.2));
+      break;
+    }
+    case "heritage": {
+      // Green hills with a small fort gate of Zivora's own design
+      for (const [x, z, r] of [[-0.9, -0.5, 0.9], [0.9, -0.6, 0.75]]) g.add(mesh(new T.SphereGeometry(r, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat("#5FB36B"), x, 0, z));
+      for (const x of [-0.55, 0.55]) {
+        g.add(mesh(new T.BoxGeometry(0.45, 1.0, 0.45), mat("#D9A066"), x, 0.5, 0.2));
+        for (const dx of [-0.13, 0.13]) g.add(mesh(new T.BoxGeometry(0.12, 0.14, 0.45), mat("#C48A52"), x + dx, 1.07, 0.2));
+      }
+      g.add(mesh(new T.BoxGeometry(0.7, 0.3, 0.45), mat("#D9A066"), 0, 0.85, 0.2));
+      g.add(mesh(new T.TorusGeometry(0.22, 0.05, 6, 16, Math.PI), mat("#8B5A3C"), 0, 0.5, 0.43));
+      // A flag on the hill: green with a white band
+      g.add(mesh(new T.CylinderGeometry(0.03, 0.03, 1.4, 6), mat("#5A4636"), -0.9, 1.4, -0.5));
+      g.add(mesh(new T.BoxGeometry(0.14, 0.36, 0.03), mat("#FFFFFF"), -0.8, 1.9, -0.5), mesh(new T.BoxGeometry(0.4, 0.36, 0.03), mat("#1F8A4C"), -0.53, 1.9, -0.5));
+      // A rolled map
+      const map = mesh(new T.CylinderGeometry(0.1, 0.1, 0.7, 10), mat("#FFF1C2"), 0.8, 0.12, 1.1); map.rotation.z = Math.PI / 2; g.add(map);
       break;
     }
   }

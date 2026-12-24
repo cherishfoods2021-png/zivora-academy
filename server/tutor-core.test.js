@@ -90,8 +90,8 @@ test("every check-in subject has the same name as a tutor subject, so evidence l
     assert.ok(tutorNames.includes(s.name), s.name);
     assert.ok(PLAN_SUBJECTS.includes(s.name), s.name);
   }
-  assert.equal(Object.keys(SUBJECTS).length, 9);
-  assert.equal(Object.keys(TUTOR_SUBJECTS).length, 9);
+  assert.equal(Object.keys(SUBJECTS).length, 10);
+  assert.equal(Object.keys(TUTOR_SUBJECTS).length, 10);
   // Every check-in subject is a Mastery Framework subject with the same key.
   const { SUBJECTS: FW } = await import("./mastery-framework.js");
   for (const [k, s] of Object.entries(SUBJECTS)) assert.equal(FW[k]?.name, s.name, k);

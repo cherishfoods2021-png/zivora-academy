@@ -463,7 +463,7 @@ r = await api("/" + checkInId + "/review", kidTok, { action: "approve" });
 const rB = await api("/" + checkInId + "/review", sB.access_token, { action: "approve" });
 check("Neither the child nor another family can approve it (403)", r.status === 403 && rB.status === 403, r.status + "," + rB.status);
 
-check("Check-ins cover the seven blueprint areas and Urdu (Islamic studies only when chosen)", mine.subjects.map(s => s.name).join() === "Mathematics,English,Logical reasoning,Science,Coding & technology,Creativity,Life skills,Urdu");
+check("Check-ins cover the seven blueprint areas, Urdu and Pakistan Studies (Islamic studies only when chosen)", mine.subjects.map(s => s.name).join() === "Mathematics,English,Logical reasoning,Science,Coding & technology,Creativity,Life skills,Urdu,Pakistan Studies");
 r = await api("/start", kidTok, { subject: "science" });
 const sciCi = await r.json();
 check("A child can start a Science check-in, guided by the Science brief", r.status === 201 && /Subject: Science \(Observing, explaining and testing ideas\)/.test(aiSeen.filter(x => x.name === "zivora_first_question").at(-1).instructions), String(r.status));
@@ -628,7 +628,7 @@ await d5.waitForSelector('#menu [data-go="learn"]', { visible: true, timeout: 15
 await d5.click('#menu [data-go="learn"]');
 await d5.waitForSelector('#tutorSubjects button[data-subject="maths"]:not([disabled])', { timeout: 15000 });
 check("The learner's note is not shown again after she pressed Got it", await d5.evaluate(() => document.getElementById("childNotice").hidden));
-check("The learner sees eight tutor subjects (Islamic studies only when chosen)", (await d5.$$eval("#tutorSubjects button", b => b.length)) === 8);
+check("The learner sees nine tutor subjects, Pakistan Studies included (Islamic studies only when chosen)", (await d5.$$eval("#tutorSubjects button", b => b.map(x => x.dataset.subject))).join() === "maths,english,science,logic,coding,creativity,life,urdu,pakistan");
 await d5.click('#tutorSubjects button[data-subject="maths"]');
 await d5.waitForFunction(() => document.querySelectorAll("#tutorMessages .bubble").length >= 1, { timeout: 15000 });
 async function tutorSay(text) {
@@ -798,7 +798,7 @@ check("The subject button shows the learner where she'll carry on", true);
   const tutorRows = await pg("select count(*) from public.tutor_sessions");
   await d5.click('#menu [data-go="island"]');
   await d5.waitForSelector('[data-island-zone="maths"]', { visible: true, timeout: 20000 });
-  check("Zivora Island shows six learning zones", (await d5.$$eval("[data-island-zone]", b => b.map(x => x.dataset.islandZone).join(","))) === "maths,story,science,code,creative,life",
+  check("Zivora Island shows seven learning zones, Heritage Hills for Pakistan Studies last", (await d5.$$eval("[data-island-zone]", b => b.map(x => x.dataset.islandZone).join(","))) === "maths,story,science,code,creative,life,heritage",
     await d5.evaluate(() => document.querySelector("#islandStage canvas") && !document.getElementById("islandStage").hidden ? "drawn in 3D" : "list (no WebGL 2 here)"));
   await d5.click('[data-island-zone="code"]');
   await d5.waitForFunction(() => !document.getElementById("islandCard").hidden && document.getElementById("islandCardName").textContent.includes("Code City"), { timeout: 15000 });
@@ -847,9 +847,9 @@ const halves = await pg("select status || '|' || independent_count || '|' || not
 check("Tutor attempts feed the learner's skills too, under the Mastery Framework objective id", halves === "Developing|1|1", halves);
 const lastMathsOpen = aiSeen.filter(x => x.name === "zivora_tutor_open" && /Subject: Mathematics/.test(x.instructions)).at(-1).instructions;
 check("The tutor is told which skills Zivora tracks, with their framework ids", /"tracked_skills":\[[^\]]*"id":"maths\.fractions\.1\.1"/.test(lastMathsOpen));
-check("The tutor gets the Mastery Framework for the subject around her age band", /"framework":\{"framework_version":"1\.2","subject":"Mathematics"/.test(lastMathsOpen) && /maths\.fractions\.1\.1/.test(lastMathsOpen) && !/maths\.fractions\.4\.1/.test(lastMathsOpen));
+check("The tutor gets the Mastery Framework for the subject around her age band", /"framework":\{"framework_version":"1\.3","subject":"Mathematics"/.test(lastMathsOpen) && /maths\.fractions\.1\.1/.test(lastMathsOpen) && !/maths\.fractions\.4\.1/.test(lastMathsOpen));
 const firstCheckIn = aiSeen.find(x => x.name === "zivora_first_question");
-check("Check-ins get the Mastery Framework for the subject and level", /"framework":\{"framework_version":"1\.2","subject":"Mathematics"/.test(firstCheckIn.input[0].content) && /next_objective_id/.test(firstCheckIn.instructions));
+check("Check-ins get the Mastery Framework for the subject and level", /"framework":\{"framework_version":"1\.3","subject":"Mathematics"/.test(firstCheckIn.input[0].content) && /next_objective_id/.test(firstCheckIn.instructions));
 check("An objective id from another subject is not stored on a check-in question", (await pg("select count(*) from public.ai_assessments a, jsonb_array_elements(a.items) i where a.id='" + checkInId + "' and i ? 'objective_id'")) === "0");
 const { data: kSp } = await kid.from("skill_progress").select("id");
 check("The child cannot read mastery statuses", kSp.length === 0);
@@ -1463,7 +1463,7 @@ check("The teacher page shows My timetable with the next holiday", (await dTT.$e
 await dTT.browserContext().close();
 // Curriculum and AI settings, view only.
 await dAdm.waitForSelector('#subjectRows [data-subject="Mathematics"]', { timeout: 20000 });
-check("The admin sees the nine framework subjects", (await dAdm.$$("#subjectRows [data-subject]")).length === 9);
+check("The admin sees the ten framework subjects", (await dAdm.$$("#subjectRows [data-subject]")).length === 10);
 check("The admin reads the AI tutor's instructions", (await dAdm.$eval("#tutorInstructions", p => p.textContent)).includes("You are Zivora"));
 check("The curriculum view has nothing to edit", (await dAdm.$$("#curriculumCard input, #curriculumCard textarea, #curriculumCard select, #curriculumCard button")).length === 0);
 rA = await fetch(APP + "/api/admin/curriculum", { headers: { Authorization: "Bearer " + tokB } });

@@ -120,7 +120,7 @@
 
   // ---------- classes, timetable and calendar (migration 019) ----------
   const DAYS = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-  const SUBJECT_NAMES = ["Mathematics", "English", "Science", "Logical reasoning", "Coding", "Creativity", "Life skills", "Urdu", "Islamic studies"];
+  const SUBJECT_NAMES = ["Mathematics", "English", "Science", "Logical reasoning", "Coding", "Creativity", "Life skills", "Urdu", "Pakistan Studies", "Islamic studies"];
   const hhmm = t => String(t || "").slice(0, 5);
   function endTime(start, minutes) {
     const [h, m] = hhmm(start).split(":").map(Number);
