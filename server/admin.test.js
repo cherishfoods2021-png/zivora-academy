@@ -138,3 +138,15 @@ test("only an owner admin manages admin logins", async () => {
   assert.equal(await call(app, "POST", "/api/admin/invites", "academic", { kind: "admin", email: "new@example.com", name: "New", level: "owner" }), 403);
   assert.ok(!calls.includes("generateLink") && !calls.includes("listUsers"), calls.join());
 });
+
+test("only an owner or academic admin resets a learner's password, and it is never sent back", async () => {
+  const calls = [];
+  const app = createApp(env, { createClient: fakeClient(calls), openai: null });
+  assert.equal(await call(app, "POST", `/api/admin/learners/${kid}/password`, "parent", { password: "Long-enough-1" }), 403);
+  assert.equal(await call(app, "GET", "/api/admin/learners/logins", "parent"), 403);
+  assert.ok(!calls.includes("updateUserById") && !calls.includes("from"), calls.join());
+  // An academic admin passes the checks but a bad id or short password stops it before any change.
+  assert.equal(await call(app, "POST", "/api/admin/learners/not-an-id/password", "academic", { password: "Long-enough-1" }), 400);
+  assert.equal(await call(app, "POST", `/api/admin/learners/${kid}/password`, "academic", { password: "abc" }), 400);
+  assert.ok(!calls.includes("updateUserById"), calls.join());
+});

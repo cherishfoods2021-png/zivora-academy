@@ -1374,6 +1374,39 @@ await dAdm.click('tr[data-learner="' + zaraId + '"] [data-action="restore"]');
 await dAdm.waitForSelector('tr[data-learner="' + zaraId + '"] [data-action="archive"]', { timeout: 15000 });
 check("The admin restores the learner", (await pg("select enrolment_status from public.students where id='" + zaraId + "'")) === "active");
 
+// Resetting a learner's password from the admin page (owner asked 24 Dec 2026).
+// The admin types the new password; the server never sends it back.
+rA = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokB }, body: JSON.stringify({ student_id: zaraId, username: "zara-b", password: "Zara-pass-1" }) });
+check("Family B's parent makes a login for Zara", rA.status === 201, String(rA.status));
+await dAdm.reload();
+await dAdm.waitForSelector('tr[data-learner="' + zaraId + '"] [data-action="reset-password"]', { timeout: 20000 });
+check("The admin page shows the username a learner signs in with", (await dAdm.$eval('[data-login="' + zaraId + '"]', c => c.innerText)).includes("Username: zara-b"));
+check("A learner with no login has no reset button", (await pg("select count(*) from public.learner_logins where student_id='" + anamta + "'")) === "0" && Boolean(await dAdm.$('tr[data-learner="' + anamta + '"]')) && !(await dAdm.$('tr[data-learner="' + anamta + '"] [data-action="reset-password"]')));
+await dAdm.click('tr[data-learner="' + zaraId + '"] [data-action="reset-password"]');
+await dAdm.type('[data-reset-new="' + zaraId + '"]', "Zara-new-2");
+await dAdm.type('[data-reset-again="' + zaraId + '"]', "Zara-new-3");
+await dAdm.click('[data-reset-save="' + zaraId + '"]');
+await dAdm.waitForFunction(id => document.querySelector('[data-reset-msg="' + id + '"]').textContent.includes("don't match"), { timeout: 15000 }, zaraId);
+const zaraSignIn = pw => createClient(URL_SB, ANON, { auth: { persistSession: false } }).auth.signInWithPassword({ email: "zara-b@learners.zivora.invalid", password: pw });
+check("Two passwords that don't match are refused on the page, and nothing changes", !(await zaraSignIn("Zara-pass-1")).error);
+await dAdm.$eval('[data-reset-again="' + zaraId + '"]', i => { i.value = ""; });
+await dAdm.type('[data-reset-again="' + zaraId + '"]', "Zara-new-2");
+await dAdm.click('[data-reset-save="' + zaraId + '"]');
+await dAdm.waitForFunction(id => document.querySelector('[data-reset-msg="' + id + '"]').textContent.startsWith("Saved."), { timeout: 15000 }, zaraId);
+const resetText = await dAdm.$eval('tr[data-learner="' + zaraId + '"]', r => r.innerText);
+check("The admin resets Zara's password: the new one works and the old one stops", !(await zaraSignIn("Zara-new-2")).error && Boolean((await zaraSignIn("Zara-pass-1")).error));
+check("The page says it is saved, names the username, and never shows the password",
+  resetText.includes("now signs in as zara-b") && !resetText.includes("Zara-new-2") && (await dAdm.$eval('[data-reset-new="' + zaraId + '"]', i => i.value)) === "", resetText);
+const admTok = (await createClient(URL_SB, ANON, { auth: { persistSession: false } }).auth.signInWithPassword({ email: "academy.admin@example.com", password: "Test-pass-123" })).data.session.access_token;
+rA = await fetch(APP + "/api/admin/learners/" + zaraId + "/password", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + admTok }, body: JSON.stringify({ password: "abc" }) });
+check("A password under 6 characters is refused (400)", rA.status === 400, String(rA.status));
+rA = await fetch(APP + "/api/admin/learners/" + zaraId + "/password", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokB }, body: JSON.stringify({ password: "Parent-try-1" }) });
+check("A parent cannot use the admin's reset (403), even for their own child", rA.status === 403 && !(await zaraSignIn("Zara-new-2")).error, String(rA.status));
+rA = await fetch(APP + "/api/admin/learners/logins", { headers: { Authorization: "Bearer " + tokB } });
+check("A parent cannot list learner usernames through the admin page (403)", rA.status === 403, String(rA.status));
+rA = await fetch(APP + "/api/admin/learners/" + famB + "/password", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + admTok }, body: JSON.stringify({ password: "Not-a-learner-1" }) });
+check("Only a learner's login can be reset (a non-learner id gets 404)", rA.status === 404, String(rA.status));
+
 // The admin dashboard (/api/admin/summary): totals, what waits for review, wellbeing alerts, AI use.
 await dAdm.reload();
 await dAdm.waitForSelector('[data-tile="families"]', { timeout: 20000 });
@@ -1536,6 +1569,8 @@ check("A finance admin reads no child's records", (finKids || []).length === 0);
 const finTok = (await finClient.auth.getSession()).data.session.access_token;
 rA = await fetch(APP + "/api/admin/summary", { headers: { Authorization: "Bearer " + finTok } });
 check("A finance admin cannot open the academy's admin numbers (403)", rA.status === 403, String(rA.status));
+rA = await fetch(APP + "/api/admin/learners/" + zaraId + "/password", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + finTok }, body: JSON.stringify({ password: "Finance-try-1" }) });
+check("A finance admin cannot reset a learner's password (403)", rA.status === 403 && !(await zaraSignIn("Zara-new-2")).error, String(rA.status));
 const dFin = await newDevice();
 await dFin.goto(APP + "/admin.html");
 await dFin.waitForSelector("#adminEmail", { timeout: 15000 });
