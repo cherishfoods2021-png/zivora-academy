@@ -56,14 +56,18 @@
   // ---------- the teacher's card ----------
   async function mountTeacher(host, sb, opts = {}) {
     const learners = (opts.learners || []).filter(l => l && l.id && l.canReview !== false);
+    // A Quran-only teacher (045) writes in one subject only, which the database also checks.
+    const fixed = typeof opts.subject === "string" && opts.subject ? opts.subject : null;
     const card = el("section", { class: "card", id: "learnerNotesCard" }, [
-      el("h2", { text: "Notes for learners" }),
-      el("p", { class: "sub", text: "A short note or a small task for one learner. They see it on their home screen and can tick a task; their family sees it too. They can't reply here." })]);
+      el("h2", { text: fixed ? `Feedback and tasks (${fixed})` : "Notes for learners" }),
+      el("p", { class: "sub", text: fixed
+        ? `Feedback or a small task (an assignment) for one child, about ${fixed}. They see it on their Zivora home and can tick a task done; their family and the Zivora admin see it too. They can't reply here.`
+        : "A short note or a small task for one learner. They see it on their home screen and can tick a task; their family sees it too. They can't reply here." })]);
     host.append(card);
     if (!learners.length) { card.append(el("p", { class: "empty", text: "No learners assigned to you yet." })); return; }
     const who = el("select", { class: "field", "aria-label": "For which learner", "data-note-who": true }, learners.map(l => el("option", { value: l.id, text: l.name || "A learner" })));
-    const kind = el("select", { class: "field", "aria-label": "Note or task", "data-note-kind": true }, [el("option", { value: "note", text: "A note" }), el("option", { value: "task", text: "A small task" })]);
-    const subject = el("input", { class: "field", maxlength: "60", "aria-label": "Subject (optional)", placeholder: "Subject (optional)" });
+    const kind = el("select", { class: "field", "aria-label": "Note or task", "data-note-kind": true }, [el("option", { value: "note", text: fixed ? "Feedback" : "A note" }), el("option", { value: "task", text: fixed ? "A task (assignment)" : "A small task" })]);
+    const subject = el("input", { class: "field", maxlength: "60", "aria-label": "Subject (optional)", placeholder: "Subject (optional)", hidden: Boolean(fixed) });
     const due = el("input", { class: "field", type: "date", "aria-label": "Due date (tasks only)", hidden: true });
     const body = el("textarea", { class: "field", maxlength: "1000", "aria-label": "What to say", "data-note-body": true, style: "width:100%;min-height:70px", placeholder: "Write it as you'd say it to the child." });
     const send = el("button", { type: "button", "data-note-send": true, text: "Send to the learner" });
@@ -77,7 +81,7 @@
       msg.textContent = "";
       const text = body.value.trim();
       if (!text) { msg.textContent = "Write the note first."; return; }
-      const row = { student_id: who.value, kind: kind.value, body: text.slice(0, 1000), subject: subject.value.trim().slice(0, 60) || null };
+      const row = { student_id: who.value, kind: kind.value, body: text.slice(0, 1000), subject: fixed || subject.value.trim().slice(0, 60) || null };
       if (kind.value === "task" && due.value) row.due_on = due.value;
       send.disabled = true;
       const { error } = await sb.from("learner_notes").insert(row);
@@ -89,8 +93,10 @@
     });
 
     async function load() {
-      const { data, error } = await sb.from("learner_notes").select("id,student_id,kind,body,subject,due_on,done_at,withdrawn,created_at")
-        .in("student_id", learners.map(l => l.id)).order("created_at", { ascending: false }).limit(100);
+      let q = sb.from("learner_notes").select("id,student_id,kind,body,subject,due_on,done_at,withdrawn,created_at")
+        .in("student_id", learners.map(l => l.id));
+      if (fixed) q = q.eq("subject", fixed);
+      const { data, error } = await q.order("created_at", { ascending: false }).limit(100);
       if (error) { list.replaceChildren(el("p", { class: "empty", text: "Notes couldn't load." })); return; }
       if (!data.length) { list.replaceChildren(el("p", { class: "empty", text: "No notes yet." })); return; }
       list.replaceChildren(...data.map(n => {

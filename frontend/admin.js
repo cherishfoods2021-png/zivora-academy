@@ -15,6 +15,7 @@
   let sb = null;
   let teacherChoices = [];
   let usernames = new Map();   // learner id -> username they sign in with
+  let quranLinks = [];   // Quran-only teacher links (045): { teacher_profile_id, student_id }
   const show = v => { for (const x of views) $(x).hidden = x !== v; };
   function notice(title, text) { $("noticeTitle").textContent = title; $("noticeText").textContent = text; show("noticeView"); }
   function el(tag, attrs = {}, kids = []) {
@@ -388,8 +389,10 @@
       rows(sb.from("students").select("id,family_id,display_name,date_of_birth,profile_id,enrolment_status")),
       rows(sb.from("teacher_assignments").select("teacher_profile_id,student_id")),
       api("GET", "/invites").catch(() => ({ invites: [] })),
-      api("GET", "/learners/logins").catch(() => ({ logins: [] }))
-    ]);
+      api("GET", "/learners/logins").catch(() => ({ logins: [] })),
+      // Quran-only teachers (045); before it is applied this read just returns nothing.
+      sb.from("quran_teachers").select("teacher_profile_id,student_id").then(r => (r.error ? [] : r.data || []))
+    ]).then(r => { quranLinks = r[7]; return r; });
     usernames = new Map((logins.logins || []).map(l => [l.student_id, l.username]));
     const all = { families, members, profiles, students, teachers };
     teacherChoices = core.teacherOptions(profiles);
@@ -405,6 +408,9 @@
     try { await loadRecords(all); } catch (err) { $("dashMsg").textContent = "Could not load the records: " + err.message; }
     if (window.ZivoraAdminTeachers) {
       try { await window.ZivoraAdminTeachers.load({ sb, el }); } catch { /* the teachers card stays empty */ }
+    }
+    if (window.ZivoraAdminQuran) {
+      try { await window.ZivoraAdminQuran.load({ sb, el, students }); } catch { /* the Quran card stays empty */ }
     }
     if (window.ZivoraAdminLeave) {
       try { await window.ZivoraAdminLeave.load({ sb, el }); } catch { /* the leave card stays empty */ }
@@ -466,7 +472,8 @@
       teacherCell.append(el("span", { class: "chip" }, [t.name, x]));
     }
     const pick = el("select", { "aria-label": "Add a teacher for " + l.name }, [el("option", { value: "", text: "Add teacher…" })]);
-    for (const o of teacherChoices) if (!l.teachers.some(t => t.id === o.id)) pick.append(el("option", { value: o.id, text: o.label }));
+    // A Quran-only teacher is never offered here for the same learner: a full link opens all their records.
+    for (const o of teacherChoices) if (!l.teachers.some(t => t.id === o.id) && !quranLinks.some(q => q.student_id === l.id && q.teacher_profile_id === o.id)) pick.append(el("option", { value: o.id, text: o.label }));
     pick.addEventListener("change", async () => {
       if (!pick.value) return;
       const { error } = await sb.from("teacher_assignments").insert({ teacher_profile_id: pick.value, student_id: l.id });
@@ -474,6 +481,29 @@
       await load();
     });
     teacherCell.append(pick);
+    // A Quran-only teacher (045): sees only Quran for this learner, never their other records.
+    const nameOf = new Map(teacherChoices.map(o => [o.id, o.label.replace(/ \([^)]*\)$/, "")]));
+    const quran = quranLinks.filter(q => q.student_id === l.id);
+    for (const q of quran) {
+      const name = nameOf.get(q.teacher_profile_id) || "A teacher";
+      const x = el("button", { type: "button", "data-remove-quran-teacher": q.teacher_profile_id, "aria-label": "Remove " + name + " as " + l.name + "'s Quran teacher", text: "×" });
+      x.addEventListener("click", async () => {
+        if (!confirm("Remove " + name + " as " + l.name + "'s Quran teacher? She will stop seeing " + l.name + "'s Quran notes.")) return;
+        const { error } = await sb.from("quran_teachers").delete().eq("teacher_profile_id", q.teacher_profile_id).eq("student_id", l.id);
+        if (error) return fail(error);
+        await load();
+      });
+      teacherCell.append(el("span", { class: "chip", "data-quran-teacher": q.teacher_profile_id }, [name + " (Quran only)", x]));
+    }
+    const quranPick = el("select", { "aria-label": "Add a Quran-only teacher for " + l.name }, [el("option", { value: "", text: "Add Quran-only teacher…" })]);
+    for (const o of teacherChoices) if (o.role === "teacher" && !quran.some(q => q.teacher_profile_id === o.id) && !l.teachers.some(t => t.id === o.id)) quranPick.append(el("option", { value: o.id, text: o.label }));
+    quranPick.addEventListener("change", async () => {
+      if (!quranPick.value) return;
+      const { error } = await sb.from("quran_teachers").insert({ teacher_profile_id: quranPick.value, student_id: l.id });
+      if (error) return fail(error);
+      await load();
+    });
+    if (quranPick.options.length > 1) teacherCell.append(quranPick);
 
     const statusBtn = el("button", { type: "button", class: "light small", "data-action": l.archived ? "restore" : "archive", text: l.archived ? "Restore" : "Archive" });
     statusBtn.addEventListener("click", async () => {
