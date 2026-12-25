@@ -14,9 +14,13 @@
     const msg = $("signInMsg"), btn = $("teacherSignIn");
     msg.textContent = "";
     btn.disabled = true;
-    const { error } = await sb.auth.signInWithPassword({ email: $("teacherEmail").value.trim(), password: $("teacherPassword").value });
+    // A teacher whose login the admin made with a username (no email) types
+    // just the username; it signs in with the made-up address behind it.
+    const typed = $("teacherEmail").value.trim();
+    const email = typed.includes("@") ? typed : typed.toLowerCase() + "@teachers.zivora.invalid";
+    const { error } = await sb.auth.signInWithPassword({ email, password: $("teacherPassword").value });
     btn.disabled = false;
-    if (error) { msg.textContent = "That email and password don't match."; return; }
+    if (error) { msg.textContent = typed.includes("@") ? "That email and password don't match." : "That username and password don't match."; return; }
     $("teacherPassword").value = "";
     start();
   });

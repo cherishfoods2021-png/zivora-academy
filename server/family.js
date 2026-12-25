@@ -22,6 +22,7 @@ export function checkGuardianInvite(body) {
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!EMAIL.test(email) || email.length > 200) return { error: "Type a full email address." };
   if (email.endsWith(LEARNER_DOMAIN)) return { error: "That address belongs to a learner login." };
+  if (email.endsWith("@teachers.zivora.invalid")) return { error: "That address belongs to a teacher's username login." };
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   if (!name) return { error: "Type their name." };
   if (name.length > NAME_MAX) return { error: "Keep the name under " + NAME_MAX + " letters." };

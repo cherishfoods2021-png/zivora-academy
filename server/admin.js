@@ -9,16 +9,36 @@
 // - Reset a learner's password: an owner or academic admin types the new
 //   password for a child's username login. The server sets it and never
 //   sends it back or keeps it. Only learner logins can be changed this way.
+// - Teacher logins without email (owner's ask, 25 Dec 2026): an owner or
+//   academic admin makes a teacher's login with a username and a password
+//   they type, the way children's logins work, and resets that password when
+//   it is forgotten. The server never sends the password back or keeps it.
 // Every request first checks zivora_is_admin() as the signed-in user.
 import express from "express";
 import rateLimit from "express-rate-limit";
 import { curriculumView } from "./curriculum-view.js";
 import { buildReports, reportRange } from "./reports-core.js";
-import { checkPassword } from "./learner-logins.js";
+import { checkPassword, cleanUsername } from "./learner-logins.js";
 
 const EMAIL = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i;
 const NAME_MAX = 60;
 const LEARNER_DOMAIN = "@learners.zivora.invalid";
+// Teacher username logins use a made-up address no mail can reach; the
+// teacher types only the username on the teacher sign-in page.
+export const TEACHER_DOMAIN = "@teachers.zivora.invalid";
+export const teacherLoginEmail = username => username + TEACHER_DOMAIN;
+
+// { name, username, password } typed by the admin for a teacher's login.
+export function checkTeacherLogin(body) {
+  const name = typeof body?.name === "string" ? body.name.trim() : "";
+  if (!name) return { error: "Type the teacher's name." };
+  if (name.length > NAME_MAX) return { error: "Keep the name under " + NAME_MAX + " letters." };
+  const u = cleanUsername(body?.username);
+  if (u.error) return { error: u.error };
+  const p = checkPassword(body?.password);
+  if (p.error) return { error: p.error };
+  return { name, username: u.username, password: p.password };
+}
 const BAN_FOREVER = "876000h"; // 100 years: GoTrue's way of turning a login off
 const isUuid = v => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
 
@@ -32,7 +52,7 @@ export function checkInvite(body) {
   if (kind === "admin" && !ADMIN_LEVELS.includes(level)) return { error: "Choose the admin's level." };
   const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
   if (!EMAIL.test(email) || email.length > 200) return { error: "Type a full email address." };
-  if (email.endsWith(LEARNER_DOMAIN)) return { error: "That address belongs to a learner login." };
+  if (email.endsWith(LEARNER_DOMAIN) || email.endsWith(TEACHER_DOMAIN)) return { error: "That address belongs to a username login." };
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   if (!name) return { error: kind === "family" ? "Type the family's name." : kind === "admin" ? "Type the admin's name." : "Type the teacher's name." };
   if (name.length > NAME_MAX) return { error: "Keep the name under " + NAME_MAX + " letters." };
@@ -262,7 +282,7 @@ export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = 
   // Learner logins: owner and academic admins only (finance admins see no children).
   async function requireLearnerAdmin(req, res, next) {
     const { data, error } = await req.userDb.rpc("zivora_admin_level");
-    if (error || (data !== "owner" && data !== "academic")) return res.status(403).json({ error: "Only an owner or academic admin can manage learner logins." });
+    if (error || (data !== "owner" && data !== "academic")) return res.status(403).json({ error: "Only an owner or academic admin can manage username logins." });
     next();
   }
 
@@ -289,6 +309,61 @@ export function adminRoutes({ requireUser, adminClient, appUrl = "", timeZone = 
     const { error: upErr } = await adminClient.auth.admin.updateUserById(login.profile_id, { password: p.password });
     if (upErr) return res.status(502).json({ error: "Could not change the password. Please try again." });
     res.json({ username: login.username });
+  });
+
+  // Teachers' username logins (no email): which teachers have one, by
+  // username. No passwords.
+  async function teacherLogins() {
+    const out = [];
+    for (let page = 1; page <= 20; page++) {
+      const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage: 200 });
+      if (error) throw error;
+      for (const u of data.users) {
+        const e = (u.email || "").toLowerCase();
+        if (e.endsWith(TEACHER_DOMAIN)) out.push({ profile_id: u.id, username: e.slice(0, -TEACHER_DOMAIN.length) });
+      }
+      if (data.users.length < 200) break;
+    }
+    return out;
+  }
+  router.get("/teachers/logins", requireUser, ready, requireAdmin, requireLearnerAdmin, async (_req, res) => {
+    try { res.json({ logins: await teacherLogins() }); }
+    catch (_) { res.status(502).json({ error: "Could not load the teacher logins. Please try again." }); }
+  });
+
+  // A teacher's login with a username and the password the admin typed. The
+  // response carries the username and the new account's id, never the password.
+  router.post("/teachers/logins", requireUser, ready, requireAdmin, requireLearnerAdmin, limit, async (req, res) => {
+    const c = checkTeacherLogin(req.body);
+    if (c.error) return res.status(400).json({ error: c.error });
+    const { data, error } = await adminClient.auth.admin.createUser({ email: teacherLoginEmail(c.username), password: c.password, email_confirm: true });
+    if (error || !data?.user) {
+      return res.status(/already|exists|registered/i.test(error?.message || "") ? 409 : 502)
+        .json({ error: /already|exists|registered/i.test(error?.message || "") ? "That username is taken. Choose another." : "Could not make the login. Please try again." });
+    }
+    const { data: me } = await adminClient.from("profiles").select("organisation_id").eq("id", req.user.id).maybeSingle();
+    const { error: profErr } = await adminClient.from("profiles").insert({ id: data.user.id, display_name: c.name, role: "teacher", organisation_id: me?.organisation_id ?? null });
+    if (profErr) {
+      await adminClient.auth.admin.deleteUser(data.user.id);
+      return res.status(400).json({ error: "Could not add the teacher. Please try again." });
+    }
+    res.status(201).json({ profile_id: data.user.id, username: c.username, name: c.name });
+  });
+
+  // A new password for a teacher's username login, typed by the admin.
+  router.post("/teachers/:profileId/password", requireUser, ready, requireAdmin, requireLearnerAdmin, limit, async (req, res) => {
+    const id = req.params.profileId;
+    if (!isUuid(id)) return res.status(400).json({ error: "Choose a teacher." });
+    const p = checkPassword(req.body?.password);
+    if (p.error) return res.status(400).json({ error: p.error });
+    const { data: u, error } = await adminClient.auth.admin.getUserById(id);
+    const email = (u?.user?.email || "").toLowerCase();
+    if (error || !email.endsWith(TEACHER_DOMAIN)) return res.status(409).json({ error: "That login isn't a teacher's username login." });
+    const { data: prof } = await adminClient.from("profiles").select("role").eq("id", id).maybeSingle();
+    if (prof?.role !== "teacher") return res.status(409).json({ error: "That login isn't a teacher's username login." });
+    const { error: upErr } = await adminClient.auth.admin.updateUserById(id, { password: p.password });
+    if (upErr) return res.status(502).json({ error: "Could not change the password. Please try again." });
+    res.json({ username: email.slice(0, -TEACHER_DOMAIN.length) });
   });
 
   // Archive (withdrawn) or restore (active) a learner. Records are kept.
