@@ -51,9 +51,14 @@ export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/K
         adminClient.from("learner_notes").select("kind,body,due_on,done_at,withdrawn").eq("student_id", s.id).eq("kind", "task").is("done_at", null).eq("withdrawn", false).limit(20)
       ]);
       const groups = (members.data || []).map(m => m.group_id);
-      const slots = groups.length
-        ? (await adminClient.from("timetable_slots").select("subject,weekday,starts_at,minutes").in("group_id", groups)).data || []
-        : [];
+      const [slotRows, links] = groups.length
+        ? await Promise.all([
+            adminClient.from("timetable_slots").select("group_id,subject,weekday,starts_at,minutes").in("group_id", groups),
+            // A class's join link (043); before it is applied this read just fails and no button shows.
+            adminClient.from("class_groups").select("id,join_url").in("id", groups)])
+        : [{ data: [] }, { data: [] }];
+      const linkOf = new Map(((links && !links.error && links.data) || []).map(g => [g.id, g.join_url]));
+      const slots = ((slotRows && slotRows.data) || []).map(t => ({ subject: t.subject, weekday: t.weekday, starts_at: t.starts_at, minutes: t.minutes, join_url: linkOf.get(t.group_id) || null }));
       const usedToday = (sessions.data || []).filter(r => localDay(r.started_at, timeZone) === day).length;
       const today = todayList({
         day,

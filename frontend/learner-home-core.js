@@ -14,7 +14,7 @@
 
   function until(at, minutes) {
     const [h, m] = String(at || "0:0").split(":").map(Number);
-    const t = h * 60 + m + (Number(minutes) || 0);
+    const t = (((h * 60 + m + (Number(minutes) || 0)) % 1440) + 1440) % 1440;
     return String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
   }
 
@@ -30,12 +30,25 @@
       case "task":
         return { text: `📝 ${young ? "From your teacher: " : "Task from your teacher: "}${item.body}${item.due && !young ? (item.late ? " (it was for " + item.due + ")" : " (by " + item.due + ")") : ""}`, go: { section: "home", subject: null, notes: true } };
       case "lesson":
-        return { text: `🕘 ${item.at}${older && item.minutes ? " to " + until(item.at, item.minutes) : ""}: ${s}${young ? "" : " lesson"}`, go: null };
+        return { text: `🕘 ${item.at}${older && item.minutes ? " to " + until(item.at, item.minutes) : ""}: ${s}${young ? "" : " lesson"}`, go: null,
+          ...(item.join ? { join: { url: item.join, label: `🎥 Join ${s} class`, at: item.at, minutes: item.minutes } } : {}) };
       case "next":
         return { text: `${icon(s)} ${young ? s + ": " + item.unit : older ? `Next in ${s}: ${item.unit}` : `In ${s} you're learning ${item.unit}`}`, go: { section: "learn", subject: item.key || null } };
       default:
         return null;
     }
+  }
+
+  // An online class's Join button (migration 043): open from 15 minutes
+  // before the start until it ends; before that it says when it opens.
+  // `now` is the time of day in Pakistan, "HH:MM".
+  const JOIN_EARLY = 15;
+  function joinState(at, minutes, now) {
+    const mins = t => { const [h, m] = String(t || "0:0").split(":").map(Number); return h * 60 + m; };
+    const start = mins(at), n = mins(now), end = start + (Number(minutes) || 0);
+    if (n < start - JOIN_EARLY) return { open: false, over: false, opensAt: until(at, -JOIN_EARLY) };
+    if (n > end) return { open: false, over: true, opensAt: null };
+    return { open: true, over: false, opensAt: null };
   }
 
   // Everything the Today card shows, in the server's order.
@@ -59,7 +72,7 @@
     return part + "! Here's what's on today. Tap anything to start.";
   }
 
-  const api = { ICONS, SECTIONS, icon, until, lineFor, todayLines, welcome };
+  const api = { ICONS, SECTIONS, JOIN_EARLY, icon, until, lineFor, joinState, todayLines, welcome };
   root.ZivoraLearnerHomeCore = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

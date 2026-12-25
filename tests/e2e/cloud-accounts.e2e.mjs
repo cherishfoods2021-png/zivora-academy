@@ -1466,6 +1466,18 @@ await dAdm.$eval(slotForm + ' input[aria-label="Start time"]', i => { i.value = 
 await dAdm.click(slotForm + ' button[type=submit]');
 await dAdm.waitForFunction(() => document.getElementById("classMsg").textContent.includes("already has a session"), { timeout: 15000 });
 check("A clashing session for the same class is refused", (await pg("select count(*) from public.timetable_slots where group_id='" + classId + "'")) === "1");
+// A join link for an online class (043): only an https Zoom or Google Meet link.
+await dAdm.type('[data-join-url="' + classId + '"]', "https://zoom.us.example.com/j/1");
+await dAdm.click('[data-join-form="' + classId + '"] button[type=submit]');
+await dAdm.waitForFunction(() => document.getElementById("classMsg").textContent.includes("Zoom or Google Meet link"), { timeout: 15000 });
+check("A look-alike join link is refused on the admin page", (await pg("select coalesce(join_url, '') from public.class_groups where id='" + classId + "'")) === "");
+await dAdm.$eval('[data-join-url="' + classId + '"]', i => { i.value = ""; });
+await dAdm.type('[data-join-url="' + classId + '"]', "https://meet.google.com/abc-defg-hij");
+await dAdm.click('[data-join-form="' + classId + '"] button[type=submit]');
+await dAdm.waitForFunction(id => document.querySelector('[data-join-url="' + id + '"]')?.value === "https://meet.google.com/abc-defg-hij" && document.querySelector('[data-join-form="' + id + '"] button')?.textContent === "Save link", { timeout: 15000 }, classId);
+check("The admin adds the class's Google Meet link", (await pg("select join_url from public.class_groups where id='" + classId + "'")) === "https://meet.google.com/abc-defg-hij");
+const { error: bJoin } = await userB.from("class_groups").update({ join_url: "https://meet.google.com/zzz-zzzz-zzz" }).eq("id", classId).select();
+check("A parent cannot change a class's join link", (await pg("select join_url from public.class_groups where id='" + classId + "'")) === "https://meet.google.com/abc-defg-hij", String(bJoin && bJoin.message));
 const hForm = "#holidayForm";
 await dAdm.type(hForm + ' input[type=text]', "Winter break");
 await dAdm.$eval(hForm + ' input[aria-label="From"]', i => { i.value = "2030-12-24"; });
@@ -1983,6 +1995,8 @@ check("My children shows the meeting with the teacher and what was agreed", libT
   check("The same surah isn't added twice", (await pg("select count(*) from public.quran_memorised where student_id='" + anamta + "'")) === "1");
 }
 r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokPA }, body: JSON.stringify({ student_id: anamta, username: "anamta-lib", password: "Kid-pass-9" }) });
+// An online class happening now (043): a session of Anamta's class that started 5 minutes ago.
+await pg("insert into public.timetable_slots(group_id,subject,weekday,starts_at,minutes) values ('" + classId + "','Quran',extract(isodow from now() at time zone 'Asia/Karachi')::int,((now() at time zone 'Asia/Karachi') - interval '5 minutes')::time,30)");
 const dKL = await newDevice();
 await dKL.goto(APP + "/learner.html");
 await dKL.waitForSelector("#learnerUsername", { visible: true, timeout: 15000 });
@@ -1992,6 +2006,9 @@ await dKL.click("#learnerSignIn");
 await dKL.waitForSelector('#sharedResources [data-shared-resource]', { timeout: 20000 });
 const kLib = await dKL.$eval("#sharedResourcesCard", d => d.innerText);
 check("Anamta sees the worksheet her teacher shared in her own space", r.ok && kLib.includes("Halves with paper strips") && kLib.includes("Try the first page"), kLib.slice(0, 200));
+await dKL.waitForSelector('#todayList [data-join="open"]', { timeout: 15000 });
+const joinHref = await dKL.$eval('#todayList [data-join="open"]', a => a.href + "|" + a.target + "|" + a.rel + "|" + a.textContent);
+check("Anamta's Today has a Join button for her online class now, opening the class's Meet link in a new tab", joinHref === "https://meet.google.com/abc-defg-hij|_blank|noopener noreferrer|🎥 Join Quran class", joinHref);
 await dKL.browserContext().close();
 
 // Family settings: a second guardian with their own login. (A first sign-in on
