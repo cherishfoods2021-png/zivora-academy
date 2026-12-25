@@ -133,7 +133,7 @@
     const learner = new Map(students.map(s => [s.id, s.display_name]));
     const person = new Map(profiles.map(p => [p.id, p.display_name]));
     return groups.slice().sort((a, b) => byName(a.name, b.name)).map(g => ({
-      id: g.id, name: g.name, joinUrl: g.join_url || "",
+      id: g.id, name: g.name, joinUrl: g.join_url || "", joinDays: (g.join_days || []).map(Number).filter(d => d >= 1 && d <= 7).sort((a, b) => a - b),
       learners: members.filter(m => m.group_id === g.id)
         .map(m => ({ id: m.student_id, name: learner.get(m.student_id) || "A learner" })).sort((a, b) => byName(a.name, b.name)),
       slots: slots.filter(t => t.group_id === g.id)
@@ -145,11 +145,13 @@
   // A class's join link typed by the admin (migration 043): empty takes it
   // off; otherwise only an https Zoom or Google Meet link, as the database checks.
   const JOIN_URL = /^https:\/\/(([a-z0-9-]+\.)*zoom\.us|meet\.google\.com)\/[A-Za-z0-9._~:/?#@!$&'()*+,;=%-]*$/;
-  function checkJoinUrl(input) {
+  function checkJoinUrl(input, days = []) {
     const url = String(input || "").trim();
-    if (!url) return { url: null };
+    const d = [...new Set((days || []).map(Number).filter(n => n >= 1 && n <= 7))].sort((a, b) => a - b);
+    if (!url) return { url: null, days: d };
     if (url.length > 300 || !JOIN_URL.test(url)) return { error: "Paste the class's Zoom or Google Meet link: it starts with https://zoom.us/, https://…zoom.us/ or https://meet.google.com/." };
-    return { url };
+    if (!d.length) return { error: "Tick the days the class can happen, so learners see the Join button on those days." };
+    return { url, days: d };
   }
   // A slot typed by the admin -> the row to insert, or an error. Clashes with
   // the same class or the same teacher at an overlapping time are refused.

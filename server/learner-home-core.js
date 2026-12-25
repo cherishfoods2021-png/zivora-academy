@@ -53,7 +53,7 @@ export function unitsBySubject(pathways = [], lessons = []) {
 // doing): carry on an open tutor chat, check-ins the teacher asked for, the
 // teacher's small tasks, today's
 // timetable, then the next thing in each subject that has an approved pathway.
-export function todayList({ day, open = null, requests = [], tasks = [], slots = [], holiday = null, units = {}, left = 0, subjects = [] }) {
+export function todayList({ day, open = null, requests = [], tasks = [], slots = [], classes = [], holiday = null, units = {}, left = 0, subjects = [] }) {
   const items = [];
   const known = new Set((subjects || []).map(s => s.name));
   const keyOf = name => (subjects || []).find(s => s.name === name)?.key || null;
@@ -71,8 +71,14 @@ export function todayList({ day, open = null, requests = [], tasks = [], slots =
     items.push({ kind: "task", body: clip(t.body, 200), due: t.due_on || null, late: Boolean(t.due_on && t.due_on < day) });
   if (!holiday) {
     const wd = weekdayOf(day);
+    // Online classes (043, 044): on the class's Join days, a Join line all
+    // day, because the teacher's time can move. Only with a checked link.
+    for (const c of (classes || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)))) {
+      const url = joinLink(c.join_url);
+      if (url && Array.isArray(c.join_days) && c.join_days.map(Number).includes(wd)) items.push({ kind: "join", name: clip(c.name, 60), join: url });
+    }
     for (const s of (slots || []).filter(s => s.weekday === wd).sort((a, b) => hhmm(a.starts_at).localeCompare(hhmm(b.starts_at))))
-      items.push({ kind: "lesson", subject: clip(s.subject, 60), at: hhmm(s.starts_at), minutes: s.minutes, ...(joinLink(s.join_url) ? { join: joinLink(s.join_url) } : {}) });
+      items.push({ kind: "lesson", subject: clip(s.subject, 60), at: hhmm(s.starts_at), minutes: s.minutes });
   }
   for (const [subject, unit] of Object.entries(units || {})) {
     if (known.size && !known.has(subject)) continue;
