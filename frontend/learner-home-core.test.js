@@ -48,3 +48,14 @@ test("a teacher's task shows its own words, with the date for older children", (
   assert.equal(h.lineFor({ kind: "task", body: "Count coins", due: "2027-01-05", late: true }, "older").text, "📝 Task from your teacher: Count coins (it was for 2027-01-05)");
   assert.equal(h.lineFor({ kind: "task", body: "Count coins", due: "2027-01-05" }, "young").text, "📝 From your teacher: Count coins");
 });
+
+test("an online class gets a Join button that opens 15 minutes before and closes at the end", () => {
+  const l = h.lineFor({ kind: "lesson", subject: "Quran", at: "16:00", minutes: 30, join: "https://meet.google.com/abc-defg-hij" }, "young");
+  assert.deepEqual(l.join, { url: "https://meet.google.com/abc-defg-hij", label: "🎥 Join Quran class", at: "16:00", minutes: 30 });
+  assert.equal(h.lineFor({ kind: "lesson", subject: "Mathematics", at: "09:30", minutes: 45 }, "older").join, undefined);
+  assert.deepEqual(h.joinState("16:00", 30, "15:30"), { open: false, over: false, opensAt: "15:45" });
+  assert.equal(h.joinState("16:00", 30, "15:45").open, true);
+  assert.equal(h.joinState("16:00", 30, "16:30").open, true);
+  assert.deepEqual(h.joinState("16:00", 30, "16:31"), { open: false, over: true, opensAt: null });
+  assert.equal(h.until("00:05", -15), "23:50");
+});

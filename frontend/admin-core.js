@@ -133,7 +133,7 @@
     const learner = new Map(students.map(s => [s.id, s.display_name]));
     const person = new Map(profiles.map(p => [p.id, p.display_name]));
     return groups.slice().sort((a, b) => byName(a.name, b.name)).map(g => ({
-      id: g.id, name: g.name,
+      id: g.id, name: g.name, joinUrl: g.join_url || "",
       learners: members.filter(m => m.group_id === g.id)
         .map(m => ({ id: m.student_id, name: learner.get(m.student_id) || "A learner" })).sort((a, b) => byName(a.name, b.name)),
       slots: slots.filter(t => t.group_id === g.id)
@@ -141,6 +141,15 @@
         .map(t => ({ id: t.id, day: DAYS[t.weekday], weekday: t.weekday, subject: t.subject, from: hhmm(t.starts_at), to: endTime(t.starts_at, t.minutes),
           teacher: t.teacher_profile_id ? (person.get(t.teacher_profile_id) || "A teacher") : "No teacher" }))
     }));
+  }
+  // A class's join link typed by the admin (migration 043): empty takes it
+  // off; otherwise only an https Zoom or Google Meet link, as the database checks.
+  const JOIN_URL = /^https:\/\/(([a-z0-9-]+\.)*zoom\.us|meet\.google\.com)\/[A-Za-z0-9._~:/?#@!$&'()*+,;=%-]*$/;
+  function checkJoinUrl(input) {
+    const url = String(input || "").trim();
+    if (!url) return { url: null };
+    if (url.length > 300 || !JOIN_URL.test(url)) return { error: "Paste the class's Zoom or Google Meet link: it starts with https://zoom.us/, https://…zoom.us/ or https://meet.google.com/." };
+    return { url };
   }
   // A slot typed by the admin -> the row to insert, or an error. Clashes with
   // the same class or the same teacher at an overlapping time are refused.
@@ -228,7 +237,7 @@
   }
   const rupees = n => "Rs " + Number(n || 0).toLocaleString("en-PK", { maximumFractionDigits: 2 });
 
-  const api = { checkFee, feeTotals, rupees, checkAnnouncement, AUDIENCES, isAdmin, ageFrom, familySummaries, accountList, teacherOptions, pendingInvites, changeRows, consentRows, classSummaries, checkSlot, checkDates, endTime, DAYS, SUBJECT_NAMES, checkNewLearner, NAME_MAX };
+  const api = { checkFee, feeTotals, rupees, checkAnnouncement, AUDIENCES, isAdmin, ageFrom, familySummaries, accountList, teacherOptions, pendingInvites, changeRows, consentRows, classSummaries, checkSlot, checkDates, endTime, DAYS, SUBJECT_NAMES, checkNewLearner, NAME_MAX, checkJoinUrl };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ZivoraAdminCore = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -9,6 +9,12 @@ import { nextUnit } from "./plans-core.js";
 const clip = (v, n) => String(v ?? "").trim().slice(0, n);
 const hhmm = t => String(t || "").slice(0, 5);
 
+// The fixed Zoom or Google Meet link of an online class (migration 043). The
+// database already checks it; the same check here means a child is only ever
+// sent to one of those two sites.
+export const JOIN_URL = /^https:\/\/(([a-z0-9-]+\.)*zoom\.us|meet\.google\.com)\/[A-Za-z0-9._~:/?#@!$&'()*+,;=%-]*$/;
+export const joinLink = u => (typeof u === "string" && u.length <= 300 && JOIN_URL.test(u) ? u : null);
+
 // A look for the page by age, never shown as a number: "young" (up to 7),
 // "middle" (8 to 10), "older" (11 and up). Unknown age gets the middle look.
 export function ageBand(age) {
@@ -66,7 +72,7 @@ export function todayList({ day, open = null, requests = [], tasks = [], slots =
   if (!holiday) {
     const wd = weekdayOf(day);
     for (const s of (slots || []).filter(s => s.weekday === wd).sort((a, b) => hhmm(a.starts_at).localeCompare(hhmm(b.starts_at))))
-      items.push({ kind: "lesson", subject: clip(s.subject, 60), at: hhmm(s.starts_at), minutes: s.minutes });
+      items.push({ kind: "lesson", subject: clip(s.subject, 60), at: hhmm(s.starts_at), minutes: s.minutes, ...(joinLink(s.join_url) ? { join: joinLink(s.join_url) } : {}) });
   }
   for (const [subject, unit] of Object.entries(units || {})) {
     if (known.size && !known.has(subject)) continue;

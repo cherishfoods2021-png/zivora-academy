@@ -146,3 +146,15 @@ test("my learning week counts the last seven days of chats, check-ins and journa
   assert.equal(w[6].weekday, 5);
   assert.ok(!/mark|result|level|correct/i.test(JSON.stringify(w)));
 });
+
+test("today's online class carries its Zoom or Meet link, and nothing else gets a link", async () => {
+  const { joinLink } = await import("./learner-home-core.js");
+  const t = todayList({ day: DAY, slots: [
+    { subject: "Quran", weekday: 3, starts_at: "16:00:00", minutes: 30, join_url: "https://us05web.zoom.us/j/123?pwd=x" },
+    { subject: "Quran reading", weekday: 3, starts_at: "17:00:00", minutes: 30, join_url: "https://zoom.us.example.com/j/1" },
+    { subject: "Mathematics", weekday: 3, starts_at: "09:00:00", minutes: 30 }], subjects });
+  assert.deepEqual(t.items.map(i => i.subject + "|" + (i.join || "")), ["Mathematics|", "Quran|https://us05web.zoom.us/j/123?pwd=x", "Quran reading|"]);
+  assert.equal(joinLink("https://meet.google.com/abc-defg-hij"), "https://meet.google.com/abc-defg-hij");
+  for (const bad of ["http://zoom.us/j/1", "https://meet.google.com.evil.com/x", "javascript:alert(1)", "https://example.com/", "https://meet.google.com/a b", null])
+    assert.equal(joinLink(bad), null, String(bad));
+});

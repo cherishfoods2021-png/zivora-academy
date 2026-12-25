@@ -172,3 +172,12 @@ test("a fee is checked before it is added, and the totals add up", () => {
   assert.deepEqual(plain(t), { due: 20000, dueCount: 2, overdue: 15000, overdueCount: 1, paidThisMonth: 15000 });
   assert.equal(core.rupees(15000), "Rs 15,000");
 });
+
+test("a class's join link is an https Zoom or Google Meet link, or nothing", () => {
+  const c = { checkJoinUrl: v => plain(core.checkJoinUrl(v)) };
+  assert.deepEqual(c.checkJoinUrl(" https://us05web.zoom.us/j/123?pwd=AbC "), { url: "https://us05web.zoom.us/j/123?pwd=AbC" });
+  assert.deepEqual(c.checkJoinUrl("https://meet.google.com/abc-defg-hij"), { url: "https://meet.google.com/abc-defg-hij" });
+  assert.deepEqual(c.checkJoinUrl(""), { url: null });
+  for (const bad of ["http://zoom.us/j/1", "https://zoom.us.example.com/j/1", "https://example.com/x", "javascript:alert(1)", "https://meet.google.com/a b"])
+    assert.ok(c.checkJoinUrl(bad).error, bad);
+});
