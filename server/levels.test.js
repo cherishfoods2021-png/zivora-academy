@@ -25,6 +25,7 @@ function fake(state) {
         if (name === "mastery_decisions") return [];
         if (name === "learner_stages") return state.stages;
         if (name === "profiles") return [{ display_name: token === "admin" ? "Admin A" : "Teacher T" }];
+        if (name === "assessment_records") return state.baselines || [];
         return [];
       };
       const chain = {
@@ -32,7 +33,7 @@ function fake(state) {
         maybeSingle: async () => ({ data: data()[0] || null }),
         single: async () => ({ data: q.rows ? { id: "new", ...q.rows } : data()[0] || null, error: null }),
         insert: row => { q.rows = row; state.inserts.push({ table: name, row }); return chain; },
-        then: (ok, bad) => Promise.resolve({ data: data(), error: null }).then(ok, bad)
+        then: (ok, bad) => Promise.resolve({ data: q.rows ? [].concat(q.rows).map((r, i) => ({ id: "new" + i, ...r })) : data(), error: null }).then(ok, bad)
       };
       return chain;
     };
@@ -43,9 +44,10 @@ function fake(state) {
     };
   };
 }
-function setup({ skills = [], stages = [] } = {}) {
-  const state = { student: { id: SID, display_name: "Learner Z", optional_subjects: [], enrolment_status: "active" }, skills, stages, inserts: [] };
-  const app = createApp({ SUPABASE_URL: "https://sb.test", SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "service" }, { createClient: fake(state), aiProvider: null });
+function setup({ skills = [], stages = [], baselines = [], ai = null } = {}) {
+  const state = { student: { id: SID, display_name: "Learner Z", optional_subjects: [], enrolment_status: "active" }, skills, stages, baselines, inserts: [], aiCalls: [] };
+  const aiProvider = ai && { name: "fake", generateJson: async args => { state.aiCalls.push(args); return ai(args); } };
+  const app = createApp({ SUPABASE_URL: "https://sb.test", SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "service" }, { createClient: fake(state), aiProvider });
   return { app, state };
 }
 async function call(app, method, path, token, body) {
@@ -110,13 +112,59 @@ test("moving up is refused until the stage's goals are 80% secure, then the admi
   assert.equal(row.evidence.secure, stage2.length);
 });
 
-test("the child gets only stage names and progress bars", async () => {
+test("Zivora suggests stages from the baseline reports; nothing is set until the teacher approves", async () => {
+  const baselines = [{ subject: "Mathematics", topic: "Multiplication, fractions", assessment_type: "Baseline diagnostic", assessed_on: "2026-12-20", confidence: "Mostly independent", teacher_notes: "PROVISIONAL: multiplies on her own; fractions need support", extra: { evidence_status: "provisional" } }];
+  const ai = () => ({ suggestions: [{ subject: "Mathematics", stage: 2, confidence: "medium", reason: "Multiplies on her own; fractions not yet.", check_next: "Fractions of amounts", sources: ["Baseline 20 Dec"] },
+    { subject: "Science", stage: 4, confidence: "high", reason: "No evidence was given.", check_next: "", sources: [] }] });
+  const t = setup({ baselines, ai });
+  assert.equal((await call(t.app, "POST", `/api/levels/${SID}/suggest`, "parent")).status, 403);
+  const r = await call(t.app, "POST", `/api/levels/${SID}/suggest`, "teacher");
+  assert.equal(r.status, 201);
+  const saved = t.state.inserts.find(i => i.table === "learner_stages").row;
+  assert.equal(saved.length, 1, "only subjects with evidence");
+  assert.deepEqual([saved[0].subject, saved[0].stage, saved[0].kind], ["Mathematics", 2, "suggested"]);
+  assert.equal(t.state.aiCalls[0].schemaName, "zivora_stage_suggestion");
+  assert.match(t.state.aiCalls[0].input, /PROVISIONAL/);
+  assert.match(t.state.aiCalls[0].instructions, /Never place a learner by age alone/);
+
+  const sug = [{ id: "sg1", subject: "Mathematics", stage: 2, kind: "suggested", reason: "Multiplies on her own; fractions not yet.", evidence: { confidence: "medium" }, created_at: "2026-12-25T10:00:00Z" }];
+  const a = setup({ stages: sug });
+  const view = await call(a.app, "GET", `/api/levels/${SID}`, "parent");
+  const m = view.body.subjects.find(s => s.subject === "Mathematics");
+  assert.equal(m.stage, null);
+  assert.equal(m.zivora_suggestion.stage, 2);
+  const ok = await call(a.app, "POST", `/api/levels/${SID}/stages`, "admin", { subject: "Mathematics", action: "approve", suggestion_id: "sg1" });
+  assert.equal(ok.status, 201);
+  const row = a.state.inserts.find(i => i.table === "learner_stages").row;
+  assert.deepEqual([row.kind, row.stage, row.suggestion_id], ["placed", 2, "sg1"]);
+});
+
+test("no assessments: Zivora asks for a check-in first", async () => {
+  const t = setup({ ai: () => ({ suggestions: [] }) });
+  const r = await call(t.app, "POST", `/api/levels/${SID}/suggest`, "teacher");
+  assert.equal(r.status, 409);
+  assert.equal(t.state.aiCalls.length, 0);
+});
+
+test("the child gets her stage, bar and goals, with no mastery labels", async () => {
   const { app } = setup({ skills: secure(2), stages: placed });
   const r = await call(app, "GET", "/api/learner/levels", "kid");
   assert.equal(r.status, 200);
   const maths = r.body.subjects.find(s => s.subject === "Mathematics");
-  assert.deepEqual(Object.keys(maths).sort(), ["percent", "stage", "stage_name", "subject"]);
+  assert.deepEqual(Object.keys(maths).sort(), ["done", "goals", "percent", "stage", "stage_name", "subject", "to_move_up", "total"]);
   assert.equal(maths.stage_name, "Building");
+  assert.equal(maths.done, 2);
+  assert.equal(maths.goals.filter(g => g.done).length, 2);
   assert.ok(!JSON.stringify(r.body).includes("Secure mastery"));
   assert.equal((await call(app, "GET", `/api/levels/${SID}`, "kid")).status, 403, "the child can't open the adults' view");
+});
+
+test("pathways and check-ins start from the approved stage, never from a suggestion", async () => {
+  const { approvedLevel } = await import("./levels.js");
+  const db = rows => ({ from: () => { const c = { select: () => c, eq: () => c, order: () => c, limit: async () => ({ data: rows, error: null }) }; return c; } });
+  const sug = { subject: "Mathematics", stage: 3, kind: "suggested", created_at: "2026-12-25T10:00:00Z" };
+  assert.equal(await approvedLevel(db([sug]), SID, "Mathematics"), null);
+  assert.equal(await approvedLevel(db([sug, { subject: "Mathematics", stage: 3, kind: "placed", created_at: "2026-12-25T11:00:00Z" }]), SID, "Mathematics"), "E");
+  assert.equal(await approvedLevel(db([{ subject: "Mathematics", stage: 6, kind: "moved_up", created_at: "2026-12-25T11:00:00Z" }]), SID, "Mathematics"), "I");
+  assert.equal(await approvedLevel({ from: () => { throw new Error("no table"); } }, SID, "Mathematics"), null);
 });

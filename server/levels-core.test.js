@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { objectives } from "./mastery-framework.js";
-import { READY_SHARE, stageStats, suggestedStage, levelFor, levelsFor, childView, cleanMove, oLevel, schoolMatch, subjectsFor, latestRecord, statusesFor, EXAM_NOTE } from "./levels-core.js";
+import { READY_SHARE, stageStats, suggestedStage, levelFor, levelsFor, childView, cleanMove, oLevel, schoolMatch, subjectsFor, latestRecord, statusesFor, EXAM_NOTE, levelForStage, suggestionEvidence, cleanSuggestions } from "./levels-core.js";
 
 const goals = (key, n) => objectives(key).filter(o => o.stage === n);
 const rowsAt = (key, n, count, status = "Secure mastery") => goals(key, n).slice(0, count)
@@ -98,11 +98,71 @@ test("optional subjects only when chosen", () => {
   assert.equal(levelsFor({}, [], []).length, subjectsFor({}).length);
 });
 
-test("the child sees only the stage and the bar", () => {
+test("the child sees the stage, the bar and the stage's goals as done or still growing, never labels", () => {
   const records = [rec("Mathematics", 2)];
-  const c = childView(levelFor("maths", rowsAt("maths", 2, 2), records));
-  assert.deepEqual(Object.keys(c).sort(), ["percent", "stage", "stage_name", "subject"]);
+  const rows = [...rowsAt("maths", 2, 2), { subject: "Mathematics", skill_key: goals("maths", 2)[2].id, status: "Demonstrated independently" }];
+  const c = childView(levelFor("maths", rows, records), rows);
+  assert.deepEqual(Object.keys(c).sort(), ["done", "goals", "percent", "stage", "stage_name", "subject", "to_move_up", "total"]);
   assert.equal(c.stage, 2);
-  assert.ok(c.percent > 0);
+  assert.equal(c.done, 2);
+  assert.equal(c.goals.length, goals("maths", 2).length);
+  assert.equal(c.goals.filter(g => g.done).length, 2);
+  assert.equal(c.to_move_up, Math.ceil(c.total * READY_SHARE) - 2);
+  assert.ok(!JSON.stringify(c).includes("Demonstrated"));
   assert.equal(childView(levelFor("maths", [], [])).stage, null);
+  assert.deepEqual(childView(levelFor("maths", [], [])).goals, []);
+});
+
+test("Zivora's suggestion waits for approval and never sets the stage itself", () => {
+  const sug = { id: "s1", subject: "Mathematics", stage: 3, kind: "suggested", reason: "Multiplies on her own; fractions not yet.", created_at: "2026-12-25T10:00:00Z", evidence: { confidence: "medium" } };
+  const l = levelFor("maths", [], [sug]);
+  assert.equal(l.stage, null);
+  assert.equal(l.zivora_suggestion.stage, 3);
+  assert.equal(l.zivora_suggestion.confidence, "medium");
+  const ok = cleanMove({ action: "approve" }, l);
+  assert.deepEqual([ok.kind, ok.stage, ok.suggestion_id], ["placed", 3, "s1"]);
+  assert.match(ok.reason, /^Approved Zivora's suggestion/);
+  assert.match(cleanMove({ action: "approve", suggestion_id: "other" }, l).error, /no suggestion/);
+  const other = cleanMove({ action: "place", stage: 2, reason: "Fractions need Stage 2 first" }, l);
+  assert.equal(other.suggestion_id, "s1", "placing elsewhere answers the suggestion too");
+  // Once placed, the suggestion is no longer waiting.
+  const placed = levelFor("maths", [], [sug, { ...rec("Mathematics", 2, "placed", "2026-12-25T11:00:00Z") }]);
+  assert.equal(placed.stage, 2);
+  assert.equal(placed.zivora_suggestion, null);
+  assert.match(cleanMove({ action: "approve" }, levelFor("maths", [], [])).error, /no suggestion/);
+});
+
+test("a stage sets where check-ins and pathways start", () => {
+  assert.equal(levelForStage(1), "A");
+  assert.equal(levelForStage(3), "E");
+  assert.equal(levelForStage(5), "I");
+  assert.equal(levelForStage(6), null);
+});
+
+test("the suggestion's evidence: baselines under older subject names, approved check-ins, skills, and nothing for subjects without any", () => {
+  const ev = suggestionEvidence({ optional_subjects: [] }, {
+    baselines: [{ subject: "Coding", topic: "Loops", assessment_type: "Baseline diagnostic", assessed_on: "2026-12-20", confidence: "Independent", teacher_notes: "PROVISIONAL: from a summary", extra: { evidence_status: "provisional" } },
+      { subject: "Practical life skills", topic: "Safety", teacher_notes: "ok", extra: {} }],
+    checkins: [{ subject: "Mathematics", status: "approved", current_level: "C", started_at: "2026-12-22T10:00:00Z", result: { report: { current_level: "Secure at Level C" } } }],
+    rows: rowsAt("science", 1, 1), age: 9
+  });
+  const names = ev.subjects.map(s => s.subject).sort();
+  assert.deepEqual(names, ["Coding & technology", "Life skills", "Mathematics", "Science"]);
+  const coding = ev.subjects.find(s => s.subject === "Coding & technology");
+  assert.equal(coding.baseline_reports[0].provisional, true);
+  assert.equal(coding.stages.length, 5);
+  assert.equal(ev.subjects.find(s => s.subject === "Mathematics").zivora_checkins[0].stage_of_that_level, 2);
+  assert.equal(ev.age_for_context_only, 9);
+});
+
+test("only valid suggestions for subjects with evidence are kept", () => {
+  const ev = { subjects: [{ subject: "Mathematics" }, { subject: "English" }] };
+  const out = cleanSuggestions({ suggestions: [
+    { subject: "Mathematics", stage: 3, confidence: "high", reason: "Secure at Level E.", check_next: "Fractions", sources: ["Check-in 22 Dec"] },
+    { subject: "Mathematics", stage: 2, confidence: "low", reason: "dup", check_next: "", sources: [] },
+    { subject: "Science", stage: 2, confidence: "low", reason: "no evidence given", check_next: "", sources: [] },
+    { subject: "English", stage: 7, confidence: "low", reason: "too high", check_next: "", sources: [] },
+    { subject: "english", stage: 2, confidence: "odd", reason: "Reads short passages.", check_next: "", sources: [] }
+  ] }, ev);
+  assert.deepEqual(out.map(x => [x.subject, x.stage, x.confidence]), [["Mathematics", 3, "high"], ["English", 2, "low"]]);
 });

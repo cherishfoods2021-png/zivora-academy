@@ -228,10 +228,18 @@ Besides the strand-by-strand view, every learner has **one stage per subject**,
 so a parent, the teacher, an admin and the child can all see where they are
 (`server/levels-core.js`, migration 046):
 
-- **Setting it.** The learner's teacher or an owner or academic admin places
-  the learner at a starting stage (1 to 5) with a reason, for example earlier
-  school work. Zivora suggests one from the evidence (the first stage, from the
-  lowest with any evidence, that isn't yet 80% secure), but never sets it alone.
+- **Setting it.** Zivora assesses and suggests, as agreed when the project
+  started: it reads the learner's assessments in each subject (baseline
+  reports, approved check-ins and the level they reached, skill evidence by
+  stage) and suggests a starting stage (1 to 5) with its reason, how sure it
+  is and what to check first (one AI call per learner, asked for by the
+  teacher or an admin). Age is context only, never the reason. The learner's
+  teacher or an owner or academic admin then approves the suggestion, or
+  chooses another stage with a reason. A suggestion never sets the stage by
+  itself.
+- **The syllabus follows the stage.** Once a stage is approved, new pathway
+  drafts (the syllabus, which the teacher still approves) and check-ins in
+  that subject start from that stage's level instead of the age band.
 - **Progress in a stage** is how many of that stage's goals (every objective of
   the subject at that stage, all strands) are at Secure mastery or Retention
   confirmed, after the teacher's mastery decisions.
@@ -249,10 +257,12 @@ so a parent, the teacher, an admin and the child can all see where they are
   there is no age limit (British Council Pakistan pages, checked 25 Dec 2026).
   Logical reasoning, Creativity and Life skills have no O Level of their own.
 - **Who sees what.** Parents, the learner's teacher and admins see every
-  subject's stage, the progress, the match, the goals still to secure (nearest
-  first) and the O Level route. The child sees only their stage name and a
-  progress bar per subject, no goals and no mastery labels. A Quran-only
-  teacher sees none of it. Learners are never compared.
+  subject's stage, Zivora's suggestion and its reason, the progress, the match,
+  the goals still to secure (nearest first) and the O Level route. The child
+  sees their stage, a progress bar, how many goals are done and how many more
+  to move up, and the stage's goals each marked done (✅) or still growing (🌱),
+  never the mastery labels. A Quran-only teacher sees none of it. Learners are
+  never compared, and adults see counts rather than percentages.
 
 ## 9. The learning cycle
 
@@ -283,4 +293,4 @@ reply (about 17% of the instructions) for the curriculum and resource list.
 ## Changes
 - v1.0 (23 Dec 2026): first version, option C on a Cambridge spine.
 - v1.1 (24 Dec 2026): Pakistan Studies added as a subject (Mastery Framework v1.3).
-- v1.2 (25 Dec 2026): one stage per learner per subject, moving up at 80% secure with the teacher's confirmation, and O Level readiness (section 8).
+- v1.2 (25 Dec 2026): one stage per learner per subject, suggested by Zivora from the assessments and approved by the teacher or an admin, moving up at 80% secure with the teacher's confirmation, and O Level readiness (section 8).

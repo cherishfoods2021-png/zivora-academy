@@ -101,12 +101,12 @@ export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/K
     }
   });
 
-  // The child's own stage in each subject and how far through it (046): the
-  // stage name and a progress bar only, never goals or mastery labels.
+  // The child's own stage in each subject (046): the stage, a progress bar and
+  // the stage's goals as done or still growing, never mastery labels.
   router.get("/levels", requireUser, ready, limit, learner, async (req, res) => {
     try {
       const { rows, records } = await loadLevels(adminClient, req.student);
-      res.json({ subjects: levelsFor(req.student, rows, records).map(childView) });
+      res.json({ subjects: levelsFor(req.student, rows, records).map(l => childView(l, rows)) });
     } catch (e) {
       console.error("Loading the learner's levels failed:", e?.message || e);
       res.status(500).json({ error: "Your stages couldn't load. Please try again." });

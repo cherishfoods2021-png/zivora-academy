@@ -1,10 +1,12 @@
 -- 046: stage levels and O Level readiness (owner's decision of 25 Dec 2026).
 -- Each learner has a stage per subject (the Mastery Framework's Stages 1-5,
--- and Stage 6 for "ready for the O Level course"). The stage is never set by
--- the computer alone: the learner's teacher or an owner or academic admin
--- places the learner at a starting stage with a reason, and later confirms
--- each move up, which the server allows only once at least 80% of the
--- stage's goals are at Secure mastery or better (server/levels-core.js).
+-- and Stage 6 for "ready for the O Level course"). Zivora reads the learner's
+-- assessments and suggests a starting stage ('suggested', with its reason);
+-- the learner's teacher or an owner or academic admin approves it or places
+-- the learner elsewhere with a reason ('placed'), and later confirms each
+-- move up ('moved_up'), which the server allows only once at least 80% of
+-- the stage's goals are at Secure mastery or better (server/levels-core.js).
+-- A suggestion never sets the stage by itself.
 -- Records are kept as history: never changed or deleted (a later record
 -- replaces an earlier one). Only the server writes them, after checking who
 -- asks. The learner's guardians and teacher, and admins, read them. The child
@@ -18,14 +20,16 @@ create table public.learner_stages (
   subject text not null check (length(subject) between 1 and 60),
   stage smallint not null check (stage between 1 and 6),
   from_stage smallint check (from_stage between 1 and 6),
-  kind text not null check (kind in ('placed', 'moved_up')),
+  kind text not null check (kind in ('suggested', 'placed', 'moved_up')),
+  suggestion_id uuid references public.learner_stages(id) on delete set null,
   reason text check (length(reason) <= 500),
   evidence jsonb not null default '{}'::jsonb check (jsonb_typeof(evidence) = 'object'),
   decided_by uuid references public.profiles(id) on delete set null,
   decided_by_name text check (length(decided_by_name) <= 120),
   created_at timestamptz not null default now(),
-  -- A starting stage is a judgement, so it needs a reason; it is never Stage 6.
-  check (kind <> 'placed' or (stage <= 5 and length(trim(coalesce(reason, ''))) > 0)),
+  -- A suggestion or a starting stage needs a reason; neither is ever Stage 6.
+  check (kind not in ('suggested', 'placed') or (stage <= 5 and length(trim(coalesce(reason, ''))) > 0)),
+  check (suggestion_id is null or kind = 'placed'),
   -- Moving up is one stage at a time.
   check (kind <> 'moved_up' or (from_stage is not null and stage = from_stage + 1))
 );

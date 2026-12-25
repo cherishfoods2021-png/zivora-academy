@@ -8,6 +8,7 @@
 // approves each result; parents can read results but not approve them.
 import { messageMode } from "./voice-core.js";
 import { notifyWellbeing } from "./mailer.js";
+import { approvedLevel } from "./levels.js";
 import express from "express";
 import { refreshQuietly, withDecisions } from "./mastery.js";
 import { skillsForAi } from "./mastery-core.js";
@@ -189,7 +190,8 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
         return res.status(429).json({ error: "You've done this check-in today. Come back tomorrow!" });
       }
       const age = ageFrom(req.student.date_of_birth, now());
-      const level = startLevel(age);
+      // A check-in starts at the learner's approved stage (046), else a little below their age band.
+      const level = (await approvedLevel(adminClient, req.student.id, subject.name)) || startLevel(age);
       const usage = {};
       const context = { ...(await contextFor(req.student.id, subject.name) || {}), framework: frameworkForAi(key, level) };
       const first = await ai.generateJson({

@@ -3,10 +3,11 @@
 //   and admins (admin page): each subject's stage, how many of the stage's
 //   goals are secure, the rough school-year match, the goals still to secure
 //   and the way to the O Level course. The learner's teacher or an owner or
-//   academic admin sets the starting stage (with a reason) and confirms a
-//   move up once the server allows it.
-// - mountLearner(): for the child: their stage in each subject and a
-//   progress bar. No goals, no mastery labels.
+//   academic admin asks Zivora to suggest starting stages from the learner's
+//   assessments, approves each suggestion (or chooses another stage, with a
+//   reason) and confirms a move up once the server allows it.
+// - mountLearner(): for the child: their stage in each subject, a progress
+//   bar and the stage's goals as done or still growing. No mastery labels.
 // One learner at a time; learners are never compared; adults see counts, not
 // percentages (owner's decision of 23 Dec 2026). Text is set with textContent.
 (function (root) {
@@ -45,7 +46,8 @@
 
   // Pure: the headline for one subject, for adults.
   function headline(s) {
-    if (!s.stage) return s.suggested ? `Stage not set yet. The evidence so far points to Stage ${s.suggested} (${s.suggested_name}).` : "Stage not set yet. There is no evidence in this subject yet.";
+    if (!s.stage && s.zivora_suggestion) return `Zivora suggests Stage ${s.zivora_suggestion.stage} (${s.zivora_suggestion.stage_name}). Waiting for the teacher or an admin to approve it.`;
+    if (!s.stage) return s.suggested ? "No stage yet. Ask Zivora to suggest one from the assessments." : "No stage yet, and no assessment in this subject yet. A check-in gives Zivora something to go on.";
     if (s.stage >= 6) return "Stage 6: ready for the O Level course.";
     return `Stage ${s.stage} ${s.stage_name}: ${s.secure} of ${s.total} goals secure.`;
   }
@@ -62,7 +64,21 @@
     card.replaceChildren(
       el("h3", { style: "margin:0 0 4px;font-size:16px", text: "📈 Stages and the way to O Level" }),
       el("p", { class: "sub", style: "margin:0 0 8px", text: `Each subject has a stage from 1 to 5 on Zivora's Cambridge-style path. A stage's progress is how many of its goals are at Secure mastery or better. Moving up is offered once at least ${share} are secure, and the teacher or an admin confirms it. After Stage 5 comes the O Level course.` }));
-    for (const s of d.subjects) card.append(subjectRow(s, d, { getToken, studentId, name, reload: () => mount(host, { getToken, studentId, name }) }));
+    const reload = () => mount(host, { getToken, studentId, name });
+    if (d.can_suggest) {
+      const ask = el("button", { type: "button", "data-level-suggest": name, text: d.subjects.some(s => s.zivora_suggestion || s.stage) ? "Ask Zivora to suggest stages again" : "Ask Zivora to suggest stages" });
+      const said = el("p", { class: "sub", style: "margin:4px 0;min-height:1em", "data-level-suggest-msg": name });
+      ask.addEventListener("click", async () => {
+        ask.disabled = true; said.textContent = "Zivora is reading the assessments…";
+        try {
+          const r = await api(getToken, "POST", `/api/levels/${encodeURIComponent(studentId)}/suggest`);
+          said.textContent = `Zivora suggested a stage for ${r.suggestions.length} subject${r.suggestions.length === 1 ? "" : "s"}.`;
+          await reload();
+        } catch (e) { said.textContent = e.message; ask.disabled = false; }
+      });
+      card.append(el("p", { class: "sub", style: "margin:0 0 4px", text: "Zivora reads the baseline reports, approved check-ins and skills, and suggests where to start in each subject. Nothing changes until you approve it. Pathways and check-ins then start from the approved stage." }), ask, said);
+    }
+    for (const s of d.subjects) card.append(subjectRow(s, d, { getToken, studentId, name, reload }));
     card.append(el("p", { class: "sub", style: "margin:10px 0 0", "data-exam-note": "", text: d.exam_note }));
   }
 
@@ -76,6 +92,14 @@
     if (s.o_level.has_o_level) facts.push(`O Level: ${s.o_level.text} (${s.o_level.courses.join(", ")})`);
     else facts.push(s.o_level.note + ".");
     if (s.ready && s.stage < 6) facts.push(s.stage === 5 ? "Ready to move up: Stage 5 is secure, so the O Level course can start once the teacher confirms." : `Ready to move up to Stage ${s.stage + 1} once the teacher confirms.`);
+    if (s.zivora_suggestion) {
+      const z = s.zivora_suggestion;
+      row.append(el("div", { "data-level-suggestion": s.subject, style: "margin:6px 0;padding:8px;border-radius:8px;background:#f3f7fd" }, [
+        el("strong", { text: `Zivora suggests Stage ${z.stage} ${z.stage_name}${z.confidence ? " (" + z.confidence + " confidence)" : ""}` }),
+        el("p", { style: "margin:3px 0", text: z.reason }),
+        z.check_next ? el("p", { class: "sub", style: "margin:3px 0", text: "To check first: " + z.check_next }) : null,
+        z.sources && z.sources.length ? el("p", { class: "sub", style: "margin:3px 0", text: "From: " + z.sources.join("; ") }) : null]));
+    }
     if (s.set_by) facts.push(`${s.set_by.kind === "placed" ? "Starting stage set" : "Moved up"} ${day(s.set_by.at)}${s.set_by.by ? " by " + s.set_by.by : ""}${s.set_by.reason ? ": " + s.set_by.reason : ""}.`);
     for (const f of facts) row.append(el("p", { class: "sub", style: "margin:3px 0", text: f }));
     if (s.holding.length) {
@@ -96,15 +120,20 @@
       try { await api(ctx.getToken, "POST", `/api/levels/${encodeURIComponent(ctx.studentId)}/stages`, { subject: s.subject, ...body }); await ctx.reload(); }
       catch (e) { msg.textContent = e.message; button.disabled = false; }
     }
+    if (s.zivora_suggestion) {
+      const ok = el("button", { type: "button", "data-level-approve": s.subject, text: `Approve Stage ${s.zivora_suggestion.stage}` });
+      ok.addEventListener("click", () => send({ action: "approve", suggestion_id: s.zivora_suggestion.id }, ok));
+      box.append(ok);
+    }
     if (s.stage && s.stage < 6 && s.ready) {
       const up = el("button", { type: "button", "data-level-move-up": s.subject, text: s.stage === 5 ? "Confirm: ready for the O Level course" : `Confirm move up to Stage ${s.stage + 1}` });
       up.addEventListener("click", () => send({ action: "move_up" }, up));
       box.append(up);
     }
-    const open = el("button", { type: "button", class: "light secondary", "data-level-place-open": s.subject, text: s.stage ? "Change the starting stage" : "Set the starting stage" });
+    const open = el("button", { type: "button", class: "light secondary", "data-level-place-open": s.subject, text: s.zivora_suggestion ? "Choose another stage" : s.stage ? "Change the starting stage" : "Set a stage myself" });
     open.addEventListener("click", () => {
       const pick = el("select", { class: "field", "aria-label": "Stage", "data-level-place-stage": s.subject },
-        [1, 2, 3, 4, 5].map(n => el("option", { value: String(n), text: `Stage ${n}`, selected: n === (s.suggested && s.suggested <= 5 ? s.suggested : s.stage || 1) })));
+        [1, 2, 3, 4, 5].map(n => el("option", { value: String(n), text: `Stage ${n}`, selected: n === (s.zivora_suggestion ? s.zivora_suggestion.stage : s.stage || 1) })));
       const why = el("input", { class: "field", maxlength: "500", "aria-label": "Why this stage", placeholder: "Why this stage (for example school report or what you've seen)", "data-level-place-reason": s.subject });
       const save = el("button", { type: "button", "data-level-place-save": s.subject, text: "Save stage" });
       save.addEventListener("click", () => send({ action: "place", stage: Number(pick.value), reason: why.value }, save));
@@ -122,12 +151,19 @@
     catch { host.replaceChildren(); return; }
     const card = el("section", { class: "card", id: "myStages", "data-my-stages": "" }, [
       el("h2", { text: "🌟 My stages" }),
-      el("p", { class: "sub", text: "Each bar fills up as you get things right on your own, again and again. When it's nearly full, your teacher helps you move up!" })]);
+      el("p", { class: "sub", text: "Each goal gets a ✅ when you can do it on your own, again and again on different days. Fill your bar and your teacher helps you move up to the next stage!" })]);
     for (const s of d.subjects) {
-      const row = el("div", { "data-my-stage": s.subject, style: "margin:8px 0" });
+      const row = el("div", { "data-my-stage": s.subject, style: "margin:10px 0" });
       const label = !s.stage ? "Your teacher will choose your stage soon" : s.stage >= 6 ? "Ready for O Level! 🎓" : `Stage ${s.stage} · ${s.stage_name}`;
       row.append(el("div", { style: "display:flex;justify-content:space-between;gap:8px" }, [el("strong", { text: s.subject }), el("span", { text: label })]));
-      if (s.stage && s.stage <= 5) row.append(bar(s.percent || 0, 100, `${s.subject}, Stage ${s.stage}`, "#f4b740"));
+      if (s.stage && s.stage <= 5) {
+        row.append(bar(s.done || 0, s.total || 0, `${s.subject}, Stage ${s.stage}: ${s.done} of ${s.total} goals done`, "#f4b740"));
+        row.append(el("p", { class: "sub", style: "margin:2px 0", "data-my-stage-count": s.subject,
+          text: `${s.done} of ${s.total} goals done` + (s.to_move_up > 0 ? ` · ${s.to_move_up} more to move up` : " · ready to move up when your teacher says so! 🎉") }));
+        const det = el("details", { "data-my-goals": s.subject }, [el("summary", { text: "My goals in this stage" })]);
+        for (const g of s.goals || []) det.append(el("p", { style: "margin:2px 0", "data-my-goal": g.done ? "done" : "growing", text: (g.done ? "✅ " : "🌱 ") + g.text }));
+        row.append(det);
+      }
       card.append(row);
     }
     host.replaceChildren(card);

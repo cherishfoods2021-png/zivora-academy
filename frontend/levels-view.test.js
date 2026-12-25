@@ -9,9 +9,10 @@ test("adults read the stage as counts, never percentages", () => {
   assert.equal(h, "Stage 3 Extending: 6 of 15 goals secure.");
   assert.ok(!h.includes("%"));
 });
-test("no stage yet: the evidence's suggestion, or no evidence", () => {
-  assert.match(headline({ stage: null, suggested: 4, suggested_name: "Advanced" }), /points to Stage 4 \(Advanced\)/);
-  assert.match(headline({ stage: null, suggested: null }), /no evidence/);
+test("no stage yet: Zivora's suggestion waiting, or no assessment yet", () => {
+  assert.match(headline({ stage: null, zivora_suggestion: { stage: 4, stage_name: "Advanced" } }), /Zivora suggests Stage 4 \(Advanced\)/);
+  assert.match(headline({ stage: null, suggested: 2 }), /Ask Zivora/);
+  assert.match(headline({ stage: null, suggested: null }), /no assessment in this subject yet/);
 });
 test("after Stage 5: ready for the O Level course", () => {
   assert.match(headline({ stage: 6 }), /ready for the O Level course/);
