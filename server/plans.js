@@ -4,6 +4,7 @@
 // the learner's teacher (or an admin) approves it; earlier versions are kept.
 // Parents read every version and can ask for a new draft, but do not approve.
 // Only this server writes these tables (service_role key).
+import { approvedLevel } from "./levels.js";
 import express from "express";
 import rateLimit from "express-rate-limit";
 import {
@@ -102,6 +103,8 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
     try {
       const s = await student(studentId);
       if (!offered(request.subject, s)) return res.status(409).json({ error: `${request.subject} is optional. Turn it on for this learner first (Assessments page).` });
+      // The syllabus starts from the learner's approved stage (046), else from their age band.
+      const planLevel = (await approvedLevel(adminClient, studentId, request.subject)) || startLevel(ageFrom(s?.date_of_birth, now()));
       const [a, sp, ts, mr, prev, last] = await Promise.all([
         adminClient.from("assessment_records").select("assessment_type,assessed_on,assessed_at,teacher_notes,confidence,extra").eq("student_id", studentId).eq("subject", request.subject).order("assessed_at", { ascending: false }).limit(5),
         adminClient.from("skill_progress").select("subject,skill_key,skill,status,independent_count,supported_count,not_yet_count,last_checked,next_review").eq("student_id", studentId).eq("subject", request.subject).limit(60)
@@ -118,9 +121,9 @@ export function planRoutes({ requireUser, adminClient, ai, timeZone = "Asia/Kara
         parent_skill_notes: (mr.data || []).map(x => ({ skill: clip(x.skill, 150), status: clip(x.status, 60), evidence: clip(x.evidence, 300), date: x.observed_on })),
         // Mastery Framework: where the learner is in each strand, and the objectives to plan from.
         framework_strands: strandsFromProgress(sp.data || [])[0]?.strands.map(x => ({ strand: x.strand, working_stage: x.working_stage, secure_stages: x.secure_stages, evidence: x.evidence })) || null,
-        framework: frameworkForAi(subjectKeyByName(request.subject), startLevel(ageFrom(s?.date_of_birth, now())), { all: true, below: 2, above: 1 }),
+        framework: frameworkForAi(subjectKeyByName(request.subject), planLevel, { all: true, below: 2, above: 1 }),
         // Curriculum Map: what comes next from the evidence, prerequisites and resources.
-        curriculum: curriculumForPlanner(subjectKeyByName(request.subject), sp.data || [], { level: startLevel(ageFrom(s?.date_of_birth, now())) })
+        curriculum: curriculumForPlanner(subjectKeyByName(request.subject), sp.data || [], { level: planLevel })
       };
       const usage = {};
       const content = await ai.generateJson({

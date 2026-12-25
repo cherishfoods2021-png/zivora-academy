@@ -22,7 +22,7 @@ If two of these conflict, say so and ask. Do not quietly pick one.
 - Record the support level for every answer (independent, prompt, hint, explanation or worked example, not yet able). A right answer after help is supported, never independent.
 - Do not compare or rank siblings.
 - Parents cannot change child details, add or delete children; only the learner's teacher or an admin can (migration 013).
-- Children never see assessment records, check-in results or mastery labels. Assessments are run by the AI and approved by the learner's assigned teacher, not by parents.
+- Children never see assessment records, check-in results or mastery labels. The one exception (owner's decision, 25 Dec 2026) is their own stage per subject, a progress bar and the stage's goals marked done or still growing, never the labels themselves (`server/levels-core.js` `childView`). Assessments are run by the AI and approved by the learner's assigned teacher, not by parents.
 - Use only made-up test data in tests, fixtures, docs and examples. Never use real children's records.
 
 ## Security

@@ -445,6 +445,18 @@
     if (window.ZivoraAdminTeachers) {
       try { await window.ZivoraAdminTeachers.load({ sb, el }); } catch { /* the teachers card stays empty */ }
     }
+    if (window.ZivoraLevels && $("levelsAdminPick")) {
+      // Stages (046), one learner at a time.
+      const pick = $("levelsAdminPick"), was = pick.value;
+      const active = students.filter(s => s.enrolment_status !== "withdrawn");
+      pick.replaceChildren(el("option", { value: "", text: "Choose a learner" }), ...active.map(s => el("option", { value: s.id, text: s.display_name })));
+      if (active.some(s => s.id === was)) pick.value = was;
+      const showLevels = () => pick.value
+        ? window.ZivoraLevels.mount($("levelsAdminHost"), { getToken: async () => (await sb.auth.getSession()).data.session?.access_token, studentId: pick.value, name: pick.selectedOptions[0]?.textContent || "" }).catch(() => {})
+        : $("levelsAdminHost").replaceChildren();
+      pick.onchange = showLevels;
+      showLevels();
+    }
     if (window.ZivoraAdminQuran) {
       try { await window.ZivoraAdminQuran.load({ sb, el, students }); } catch { /* the Quran card stays empty */ }
     }

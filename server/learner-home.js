@@ -10,6 +10,8 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import { ageFrom, localDay, offered } from "./assessment-core.js";
 import { TUTOR_SUBJECTS, TUTOR_LIMITS } from "./tutor-core.js";
+import { loadLevels } from "./levels.js";
+import { levelsFor, childView } from "./levels-core.js";
 import { ageBand, holidayOn, todayList, unitsBySubject, effortCounts, achievements, effortWeek } from "./learner-home-core.js";
 
 export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/Karachi", now = () => new Date() }) {
@@ -96,6 +98,18 @@ export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/K
     } catch (e) {
       console.error("Loading achievements failed:", e?.message || e);
       res.status(500).json({ error: "Your achievements couldn't load. Please try again." });
+    }
+  });
+
+  // The child's own stage in each subject (046): the stage, a progress bar and
+  // the stage's goals as done or still growing, never mastery labels.
+  router.get("/levels", requireUser, ready, limit, learner, async (req, res) => {
+    try {
+      const { rows, records } = await loadLevels(adminClient, req.student);
+      res.json({ subjects: levelsFor(req.student, rows, records).map(l => childView(l, rows)) });
+    } catch (e) {
+      console.error("Loading the learner's levels failed:", e?.message || e);
+      res.status(500).json({ error: "Your stages couldn't load. Please try again." });
     }
   });
 

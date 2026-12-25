@@ -92,6 +92,13 @@
       el("p", { class: "sub", text: "Levels come from approved check-ins, tutor sessions and observations: just started, developing, right with help, right on their own, secure (right on their own over several days), and remembered over time (still right three weeks or more later). No percentages, and no comparison with other children." }),
       go("See skills and evidence", "assessments")]));
 
+    // Stages and the way to O Level (046), from the server.
+    if (window.ZivoraLevels && sbRef) {
+      const lh = el("div", { "data-levels-host": child.display_name });
+      parts.push(lh);
+      window.ZivoraLevels.mount(lh, { getToken: async () => (await sbRef.auth.getSession()).data.session?.access_token, studentId: child.id, name: child.display_name }).catch(() => {});
+    }
+
     // Ask Zivora (037): shown only when the academy has switched it on.
     if (window.ZivoraParentAssistant && sbRef) {
       const ah = el("div", { "data-assistant-host": child.display_name });
