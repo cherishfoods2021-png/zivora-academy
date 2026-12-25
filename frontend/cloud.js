@@ -548,11 +548,11 @@
     window.addEventListener("pagehide", syncNow);
     window.dispatchEvent(new Event("zivora-cloud-ready"));
     // One after another, each added at the top: What's new, announcements, fees, then My children,
-    // with the Quran card (042) just under My children.
+    // with the Quran card (042) placed just under My children.
     (async () => {
       const home = document.getElementById("overview");
-      if (window.ZivoraQuran) await window.ZivoraQuran.mountParent(home, sb, familyId).catch(() => {});
       if (window.ZivoraChildren) await window.ZivoraChildren.mount(home, sb, familyId).catch(() => {});
+      if (window.ZivoraQuran) await window.ZivoraQuran.mountParent(home, sb, familyId).catch(() => {});
       if (window.ZivoraFees) await window.ZivoraFees.mount(home, sb).catch(() => {});
       if (window.ZivoraAnnouncements) await window.ZivoraAnnouncements.mount(home, sb).catch(() => {});
       if (window.ZivoraNotices) await window.ZivoraNotices.mount(home, sb, familyId).catch(() => {});
