@@ -1362,10 +1362,42 @@ await dAdm.waitForFunction(id => ![...document.querySelectorAll('[data-teachers=
 check("The admin removes the link", (await pg("select count(*) from public.teacher_assignments where teacher_profile_id='" + newTid + "'")) === "0");
 const { error: bLink } = await userB.from("teacher_assignments").insert({ teacher_profile_id: newTid, student_id: zaraId });
 check("A parent cannot link a teacher", Boolean(bLink));
+// A teacher login without email: the admin makes it with a username and a password.
+await dAdm.type("#tlName", "Ms Quran");
+await dAdm.type("#tlUsername", "ms.quran");
+await dAdm.type("#tlPassword", "Quran-pass-1");
+await dAdm.type("#tlPassword2", "Quran-pass-1");
+await dAdm.click("#makeTeacherLogin");
+await dAdm.waitForSelector('#teacherLoginList [data-teacher-login="ms.quran"]', { timeout: 20000 });
+const qtId = await pg("select id from auth.users where email='ms.quran@teachers.zivora.invalid'");
+check("The admin makes a teacher login with a username, no email, and the password is never shown back",
+  (await pg("select role || '|' || display_name from public.profiles where id='" + qtId + "'")) === "teacher|Ms Quran"
+  && !(await dAdm.$eval("#adminView", d => d.innerText)).includes("Quran-pass-1"));
+await dAdm.type("#tlName", "Someone");
+await dAdm.type("#tlUsername", "ms.quran");
+await dAdm.type("#tlPassword", "Other-pass-1");
+await dAdm.type("#tlPassword2", "Other-pass-1");
+await dAdm.click("#makeTeacherLogin");
+await dAdm.waitForFunction(() => document.getElementById("inviteMsg").textContent.includes("taken"), { timeout: 15000 });
+check("A username that's taken is refused", (await pg("select count(*) from auth.users where email='ms.quran@teachers.zivora.invalid'")) === "1");
+await dAdm.$eval("#tlName", i => { i.value = ""; });
+await dAdm.$eval("#tlUsername", i => { i.value = ""; });
+await dAdm.$eval("#tlPassword", i => { i.value = ""; });
+await dAdm.$eval("#tlPassword2", i => { i.value = ""; });
+await dAdm.click('#teacherLoginList [data-teacher-login="ms.quran"] [data-action="reset-password"]');
+await dAdm.type('[data-reset-new="' + qtId + '"]', "Quran-pass-2");
+await dAdm.type('[data-reset-again="' + qtId + '"]', "Quran-pass-2");
+await dAdm.click('[data-reset-save="' + qtId + '"]');
+await dAdm.waitForFunction(id => document.querySelector('[data-reset-msg="' + id + '"]')?.textContent.includes("Saved"), { timeout: 15000 }, qtId);
+{
+  const t1 = createClient(URL_SB, ANON, { auth: { persistSession: false } });
+  const oldPw = await t1.auth.signInWithPassword({ email: "ms.quran@teachers.zivora.invalid", password: "Quran-pass-1" });
+  const newPw = await createClient(URL_SB, ANON, { auth: { persistSession: false } }).auth.signInWithPassword({ email: "ms.quran@teachers.zivora.invalid", password: "Quran-pass-2" });
+  check("The admin resets the teacher's password: the new one works and the old one stops", Boolean(oldPw.error) && !newPw.error);
+  const rT = await fetch(APP + "/api/admin/teachers/logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokB }, body: JSON.stringify({ name: "X", username: "sneaky", password: "Sneaky-pass-1" }) });
+  check("A parent can't make a teacher login (403)", rT.status === 403 && (await pg("select count(*) from auth.users where email='sneaky@teachers.zivora.invalid'")) === "0", String(rT.status));
+}
 // A Quran-only teacher (045): the admin links her to Anamta for Quran only.
-const qtId = await mkUser("quran.teacher@example.com");
-await pg("insert into public.profiles(id,display_name,role,organisation_id) select '" + qtId + "','Ms Quran','teacher',organisation_id from public.profiles where id='" + aId + "'");
-await dAdm.reload();
 await dAdm.waitForSelector('tr[data-learner="' + anamta + '"] select[aria-label^="Add a Quran-only teacher"]', { timeout: 20000 });
 await dAdm.select('tr[data-learner="' + anamta + '"] select[aria-label^="Add a Quran-only teacher"]', qtId);
 await dAdm.waitForSelector('[data-teachers="' + anamta + '"] [data-quran-teacher="' + qtId + '"]', { timeout: 15000 });
@@ -2018,8 +2050,8 @@ check("My children shows the meeting with the teacher and what was agreed", libT
   const dQT = await newDevice();
   await dQT.goto(APP + "/teacher.html");
   await dQT.waitForSelector("#teacherEmail", { timeout: 15000 });
-  await dQT.type("#teacherEmail", "quran.teacher@example.com");
-  await dQT.type("#teacherPassword", "Test-pass-123");
+  await dQT.type("#teacherEmail", "ms.quran");   // the username, no email
+  await dQT.type("#teacherPassword", "Quran-pass-2");
   await dQT.click("#teacherSignIn");
   await dQT.waitForSelector('#learnerNotesCard [data-note-body]', { visible: true, timeout: 20000 });
   await dQT.waitForSelector('#quranCard [data-quran-tab="Anamta"]', { timeout: 15000 });
@@ -2033,7 +2065,7 @@ check("My children shows the meeting with the teacher and what was agreed", libT
   await dQT.waitForSelector('#learnerNotesCard [data-teacher-note]', { timeout: 15000 });
   check("The Quran teacher sends Anamta a Quran task, stamped as hers", (await pg("select kind || '|' || subject || '|' || (author_id='" + qtId + "') from public.learner_notes where body='Revise Surah An-Nas three times'")) === "task|Quran|true");
   const qtc = createClient(URL_SB, ANON, { auth: { persistSession: false } });
-  await qtc.auth.signInWithPassword({ email: "quran.teacher@example.com", password: "Test-pass-123" });
+  await qtc.auth.signInWithPassword({ email: "ms.quran@teachers.zivora.invalid", password: "Quran-pass-2" });
   const [{ data: qtKids }, { data: qtNotes }, { data: qtSkills }, { error: qtMaths }] = await Promise.all([
     qtc.from("students").select("id,date_of_birth"), qtc.from("learner_notes").select("subject"), qtc.from("skill_progress").select("id"),
     qtc.from("learner_notes").insert({ student_id: anamta, kind: "note", body: "x", subject: "Mathematics" })]);

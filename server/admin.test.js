@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkInvite, summarise, monthStartIn } from "./admin.js";
+import { checkInvite, summarise, monthStartIn, checkTeacherLogin, teacherLoginEmail } from "./admin.js";
 import { createApp } from "./server.js";
 
 test("an invitation needs a kind, a full email and a name", () => {
@@ -149,4 +149,13 @@ test("only an owner or academic admin resets a learner's password, and it is nev
   assert.equal(await call(app, "POST", "/api/admin/learners/not-an-id/password", "academic", { password: "Long-enough-1" }), 400);
   assert.equal(await call(app, "POST", `/api/admin/learners/${kid}/password`, "academic", { password: "abc" }), 400);
   assert.ok(!calls.includes("updateUserById"), calls.join());
+});
+
+test("a teacher's username login needs a name, a username and a password of 6 or more", () => {
+  assert.deepEqual(checkTeacherLogin({ name: " Ms Quran ", username: " Quran.Teacher ", password: "Secret-1" }), { name: "Ms Quran", username: "quran.teacher", password: "Secret-1" });
+  assert.equal(teacherLoginEmail("quran.teacher"), "quran.teacher@teachers.zivora.invalid");
+  assert.match(checkTeacherLogin({ name: "", username: "abc", password: "Secret-1" }).error, /name/);
+  assert.match(checkTeacherLogin({ name: "Ms Q", username: "1ab", password: "Secret-1" }).error, /Usernames/);
+  assert.match(checkTeacherLogin({ name: "Ms Q", username: "msq", password: "short" }).error, /6 characters/);
+  assert.match(checkInvite({ kind: "teacher", email: "msq@teachers.zivora.invalid", name: "Ms Q" }).error, /username login/);
 });

@@ -85,6 +85,41 @@
   inviteForm("inviteFamilyForm", "inviteFamily", "family", "familyEmail", "familyName");
   inviteForm("addTeacherForm", "addTeacher", "teacher", "teacherEmail", "teacherName");
 
+  // A teacher's login without email: a username and a password the admin
+  // types (like a child's login). The server never sends the password back.
+  $("teacherLoginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    $("inviteMsg").textContent = "";
+    $("linkBox").hidden = true;
+    const name = $("tlName").value.trim(), username = $("tlUsername").value.trim().toLowerCase();
+    const p1 = $("tlPassword").value, p2 = $("tlPassword2").value;
+    if (p1.length < 6) { $("inviteMsg").textContent = "Passwords need at least 6 characters."; return; }
+    if (p1 !== p2) { $("inviteMsg").textContent = "The two passwords don't match."; return; }
+    $("makeTeacherLogin").disabled = true;
+    try {
+      const r = await api("POST", "/teachers/logins", { name, username, password: p1 });
+      for (const id of ["tlName", "tlUsername", "tlPassword", "tlPassword2"]) $(id).value = "";
+      $("inviteMsg").textContent = r.name + " can now sign in at the teacher sign-in with the username " + r.username + " and the password you typed. Link them to learners under each learner's Teachers.";
+      await load();
+    } catch (err) { $("inviteMsg").textContent = err.message; }
+    $("makeTeacherLogin").disabled = false;
+  });
+  async function renderTeacherLogins(profiles) {
+    const host = $("teacherLoginList");
+    if (!host) return;
+    const r = await api("GET", "/teachers/logins").catch(() => null);
+    host.replaceChildren();
+    if (!r || !r.logins.length) return;
+    const nameOf = new Map(profiles.map(p => [p.id, p.display_name]));
+    host.append(el("h3", { class: "minor", style: "margin:6px 0 2px", text: "Teacher logins without email" }));
+    for (const t of r.logins.slice().sort((a, b) => a.username.localeCompare(b.username))) {
+      const who = { id: t.profile_id, name: nameOf.get(t.profile_id) || t.username };
+      host.append(el("p", { "data-teacher-login": t.username, style: "margin:4px 0" }, [
+        el("span", { text: who.name + " · username " + t.username + " " }),
+        resetPassword(who, t.username, "/teachers/" + t.profile_id + "/password")]));
+    }
+  }
+
   function renderPending(list) {
     const host = $("pendingList");
     host.replaceChildren();
@@ -399,6 +434,7 @@
     renderPending(core.pendingInvites(inv.invites));
     renderFamilies(core.familySummaries(all));
     renderAccounts(core.accountList(all));
+    await renderTeacherLogins(profiles);
     await loadSummary();
     await loadCurriculum();
     await loadReports();
@@ -535,7 +571,7 @@
 
   // Reset password: the admin types the new one twice. It is sent once to
   // the server, cleared from the page and never shown back.
-  function resetPassword(l, username) {
+  function resetPassword(l, username, path = "/learners/" + l.id + "/password") {
     const open = el("button", { type: "button", class: "light small", "data-action": "reset-password", text: "Reset password" });
     const p1 = el("input", { type: "password", autocomplete: "new-password", "data-reset-new": l.id, "aria-label": "New password for " + l.name, maxlength: "72" });
     const p2 = el("input", { type: "password", autocomplete: "new-password", "data-reset-again": l.id, "aria-label": "New password again for " + l.name, maxlength: "72" });
@@ -557,7 +593,7 @@
       if (p1.value !== p2.value) { msg.textContent = "The two passwords don't match."; return; }
       save.disabled = true;
       try {
-        const r = await api("POST", "/learners/" + l.id + "/password", { password: p1.value });
+        const r = await api("POST", path, { password: p1.value });
         clear(); form.hidden = true; open.hidden = false;
         msg.textContent = "Saved. " + l.name + " now signs in as " + r.username + " with the new password you typed." + (l.archived ? " Their login stays off until you restore them." : "");
       } catch (err) { msg.textContent = err.message; }
