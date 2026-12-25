@@ -133,7 +133,10 @@
       el("p", { class: "sub", style: "margin:0", text: who === "teacher"
         ? "Weekly Quran notes for the learners you teach: the together class (Namaz, duas), their reading and what they recite at home. Parents write here too. Children don't see this page, and it never changes a mastery level."
         : "A short note each week from the Quran classes: the together class (Namaz, duas), each child's reading, and what they recite to you on Friday. You or the teacher write it. Children don't see this page." })]);
-    if (who === "teacher") host.append(card); else host.prepend(card);
+    // On the parent dashboard it goes straight after My children, wherever other
+    // cards (wellbeing alerts, notices) were added; without My children, at the top.
+    const anchor = who === "teacher" ? null : host.querySelector("#myChildren");
+    if (who === "teacher") host.append(card); else if (anchor) anchor.after(card); else host.prepend(card);
     if (!learners.length) { card.append(empty(who === "teacher" ? "No learners assigned to you yet." : "No children yet.")); return; }
     let picked = learners[0].id;
     let notes = [], memorised = [];
