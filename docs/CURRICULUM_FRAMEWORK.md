@@ -217,10 +217,10 @@ teacher's approval, as before.
 ## 8. From primary to secondary and beyond
 
 Learners move through Zivora stages 1 to 5 strand by strand, which follow
-Cambridge Primary and Lower Secondary. Stage 5 starts O Level work. Before a
-learner reaches Stage 5, Zivora adds Stage 6 (O Level) objectives for each
-O Level subject in the table above, in Zivora's own words, and the exam entries
-are planned with the family. A Level (Stage 7) follows the same way.
+Cambridge Primary and Lower Secondary. The O Level course starts after Stage 4:
+Stage 5 is its first year. Before a learner reaches Stage 5, Zivora adds
+Stage 6 (O Level year 2) objectives for each O Level subject in the table
+above, in Zivora's own words, and the exam entries are planned with the family. A Level (Stage 7) follows the same way.
 
 ### Each learner's stage per subject (v1.2, owner's decision of 25 Dec 2026)
 
@@ -249,9 +249,14 @@ so a parent, the teacher, an admin and the child can all see where they are
 - **School-year match**: each stage shows its row of the spine table above
   (for example Stage 3 = Cambridge Primary Stages 5-6, Class 5-6). A guide
   only: the evidence decides.
-- **O Level readiness**: moving up from Stage 5 (Lower Secondary Stage 9) means
-  the learner is ready to start the O Level course in that subject (shown as
-  Stage 6). The course usually takes about two years. A child learning at home
+- **O Level readiness** (owner's choice "Start after Stage 4", 25 Dec 2026, to
+  match Pakistani schools where O Level runs from Class 9): moving up from
+  Stage 4 (Lower Secondary Stages 7-8) means the learner is ready to start the
+  O Level course in that subject. Stage 5 (Secondary, Class 9) is O Level
+  year 1, and moving up from it starts Stage 6, O Level year 2, the exam year
+  (its goals are not written in Zivora yet; migration 046's comments still
+  call Stage 6 "ready for the O Level course"). The course usually takes about
+  two years. A child learning at home
   sits the exams as a private candidate through the British Council in the
   May/June or October/November series; a parent registers a child under 18, and
   there is no age limit (British Council Pakistan pages, checked 25 Dec 2026).

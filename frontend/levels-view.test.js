@@ -14,6 +14,6 @@ test("no stage yet: Zivora's suggestion waiting, or no assessment yet", () => {
   assert.match(headline({ stage: null, suggested: 2 }), /Ask Zivora/);
   assert.match(headline({ stage: null, suggested: null }), /no assessment in this subject yet/);
 });
-test("after Stage 5: ready for the O Level course", () => {
-  assert.match(headline({ stage: 6 }), /ready for the O Level course/);
+test("Stage 6 is O Level year 2, the exam year", () => {
+  assert.match(headline({ stage: 6 }), /O Level year 2, the exam year/);
 });

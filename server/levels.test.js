@@ -71,7 +71,7 @@ test("a parent sees each subject's stage, progress and O Level route; only the t
   assert.equal(maths.stage, 2);
   assert.equal(maths.secure, 2);
   assert.equal(maths.match.pakistan_class, "Class 3-4");
-  assert.equal(maths.o_level.stages_to_go, 4);
+  assert.equal(maths.o_level.stages_to_go, 3);
   assert.ok(maths.holding.length > 0);
   assert.equal(r.body.can_set, false);
   assert.ok(!r.body.subjects.some(s => s.subject === "Islamic studies"), "optional subjects only when chosen");

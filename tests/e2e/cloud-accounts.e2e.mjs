@@ -2100,7 +2100,7 @@ check("My children shows the meeting with the teacher and what was agreed", libT
   const mine = await (await lv("GET", "", tokPA)).json();
   const lm = (mine.subjects || []).find(x => x.subject === "Mathematics") || {};
   check("Her teacher sees Stage 1 with its progress, the class match and the way to O Level, and may set stages",
-    mine.can_set === true && lm.stage === 1 && lm.total > 0 && lm.match?.pakistan_class === "Class 1-2" && lm.o_level?.stages_to_go === 5, JSON.stringify(lm).slice(0, 300));
+    mine.can_set === true && lm.stage === 1 && lm.total > 0 && lm.match?.pakistan_class === "Class 1-2" && lm.o_level?.stages_to_go === 4, JSON.stringify(lm).slice(0, 300));
   lr = await lv("GET", "", tokB);
   check("Another family can't read Anamta's stages (404)", lr.status === 404, String(lr.status));
   lr = await lv("POST", "/stages", tokB, { subject: "Mathematics", action: "place", stage: 3, reason: "x" });

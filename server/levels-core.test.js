@@ -52,7 +52,7 @@ test("the latest record decides the stage", () => {
   assert.equal(l.stage, 3);
   assert.equal(l.stage_name, "Extending");
   assert.equal(l.match.pakistan_class, "Class 5-6");
-  assert.equal(l.o_level.stages_to_go, 3);
+  assert.equal(l.o_level.stages_to_go, 2, "Stage 3: Stages 3 and 4 before the O Level course");
 });
 
 test("placing needs a stage 1 to 5 and a reason", () => {
@@ -72,21 +72,31 @@ test("moving up needs the evidence, then goes one stage", () => {
   assert.match(cleanMove({ action: "jump" }, ready).error, /move up/);
 });
 
-test("moving up from Stage 5 means ready for the O Level course", () => {
-  const records = [rec("Mathematics", 5)];
-  const ready = levelFor("maths", rowsAt("maths", 5, goals("maths", 5).length), records);
-  assert.equal(cleanMove({ action: "move_up" }, ready).stage, 6);
+test("the O Level course starts after Stage 4: Stage 5 is year 1, Stage 6 year 2", () => {
+  const at4 = levelFor("maths", rowsAt("maths", 4, goals("maths", 4).length), [rec("Mathematics", 4)]);
+  assert.equal(at4.o_level.stages_to_go, 1);
+  assert.match(at4.o_level.text, /One stage to go: once Stage 4 is secure/);
+  assert.equal(cleanMove({ action: "move_up" }, at4).stage, 5);
+  const at5 = levelFor("maths", rowsAt("maths", 5, goals("maths", 5).length), [rec("Mathematics", 5)]);
+  assert.equal(at5.stage_name, "Secondary, O Level year 1");
+  assert.equal(at5.o_level.status, "in_course");
+  assert.equal(at5.match.cambridge, "Cambridge O Level, year 1 (with Lower Secondary Stage 9 work)");
+  assert.equal(at5.match.pakistan_class, "Class 9");
+  assert.equal(cleanMove({ action: "move_up" }, at5).stage, 6);
   const at6 = levelFor("maths", [], [rec("Mathematics", 6, "moved_up")]);
-  assert.equal(at6.stage_name, "O Level course");
+  assert.equal(at6.stage_name, "O Level year 2");
   assert.equal(at6.percent, null);
-  assert.equal(at6.o_level.status, "ready");
+  assert.equal(at6.o_level.status, "in_course");
+  assert.match(at6.o_level.text, /exam year/);
+  assert.equal(at6.match.pakistan_class, "Class 10-11");
   assert.match(cleanMove({ action: "move_up" }, at6).error, /already/);
 });
 
 test("subjects without an O Level say so", () => {
   assert.equal(oLevel("logic", 3).has_o_level, false);
-  assert.equal(oLevel("maths", 5).stages_to_go, 1);
-  assert.match(oLevel("maths", 5).text, /One stage to go/);
+  assert.equal(oLevel("maths", 4).stages_to_go, 1);
+  assert.match(oLevel("maths", 4).text, /One stage to go/);
+  assert.equal(oLevel("maths", 1).stages_to_go, 4);
   assert.ok(oLevel("science", 2).courses.length >= 3);
   assert.equal(schoolMatch(1).pakistan_class, "Class 1-2");
   assert.match(EXAM_NOTE, /May\/June or October\/November/);

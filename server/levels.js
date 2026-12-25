@@ -13,7 +13,7 @@
 // The child's own view is GET /api/learner/levels (learner-home.js).
 import express from "express";
 import rateLimit from "express-rate-limit";
-import { levelsFor, levelFor, cleanMove, subjectsFor, latestRecord, levelForStage, suggestionEvidence, suggestionInstructions, suggestionInput, cleanSuggestions, SUGGESTION_SCHEMA, READY_SHARE, EXAM_NOTE, STAGE_NAMES, OLEVEL_STAGE } from "./levels-core.js";
+import { levelsFor, levelFor, cleanMove, subjectsFor, latestRecord, levelForStage, suggestionEvidence, suggestionInstructions, suggestionInput, cleanSuggestions, SUGGESTION_SCHEMA, READY_SHARE, EXAM_NOTE, STAGE_NAMES, OLEVEL_START } from "./levels-core.js";
 import { ageFrom } from "./assessment-core.js";
 import { applyDecisions } from "./mastery-core.js";
 import { SUBJECTS } from "./mastery-framework.js";
@@ -80,7 +80,7 @@ export function levelRoutes({ requireUser, adminClient, ai = null, now = () => n
         learner: { id: student.id, name: student.display_name },
         can_set: can && stagesReady && Boolean(adminClient),
         can_suggest: can && stagesReady && Boolean(adminClient && ai),
-        ready_share: READY_SHARE, exam_note: EXAM_NOTE, stages: STAGE_NAMES, o_level_stage: OLEVEL_STAGE,
+        ready_share: READY_SHARE, exam_note: EXAM_NOTE, stages: STAGE_NAMES, o_level_start: OLEVEL_START,
         subjects: levelsFor(student, rows, records),
         history: records.slice(0, 50)
       });

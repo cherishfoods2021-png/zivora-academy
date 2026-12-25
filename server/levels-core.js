@@ -2,7 +2,11 @@
 // no network or database code.
 //
 // Each learner has one stage per subject on the Mastery Framework's five
-// stages, plus Stage 6, "ready for the O Level course":
+// stages, plus Stage 6. The O Level course starts after Stage 4 (owner's
+// choice "Start after Stage 4", 25 Dec 2026), as in Pakistani schools where
+// O Level runs from Class 9: Stage 5 (Secondary, Class 9) is O Level year 1,
+// and Stage 6 is O Level year 2, the exam year (its goals are not written in
+// Zivora yet).
 //   - The starting stage comes from Zivora's own assessment (owner's decision,
 //     25 Dec 2026, as agreed when the project started): Zivora reads the
 //     learner's assessments (baseline reports, approved check-ins and their
@@ -16,21 +20,22 @@
 //     the teacher's mastery decisions (027) are applied.
 //   - Moving up is offered once at least 80% of the stage's goals are secure
 //     (READY_SHARE). The teacher still decides.
-//   - Moving up from Stage 5 (Cambridge Lower Secondary Stage 9) means the
-//     learner is ready to start the O Level course in that subject. Stage 6
-//     has no goals in Zivora yet.
+//   - Moving up from Stage 4 (Cambridge Lower Secondary Stages 7-8) means the
+//     learner is ready to start the O Level course in that subject, with
+//     Stage 5 as O Level year 1. Moving up from Stage 5 starts O Level year 2.
 // Children see their stage, a progress bar and their stage's goals, each as
 // done (secure) or still growing, never the mastery labels (owner's decision,
 // 25 Dec 2026). Siblings are never compared: every result is for one learner.
 
 import { SUBJECTS, STAGES, STATUSES, objectives } from "./mastery-framework.js";
-import { SPINE, LATER_STAGES, ALIGNMENT } from "./curriculum-map.js";
+import { SPINE, ALIGNMENT } from "./curriculum-map.js";
 
 export const READY_SHARE = 0.8;
 export const SECURE = ["Secure mastery", "Retention confirmed"];
-export const OLEVEL_STAGE = 6;
+export const OLEVEL_START = 5;   // the first O Level year
+export const TOP_STAGE = 6;      // O Level year 2, the exam year
 export const KINDS = ["suggested", "placed", "moved_up"];
-export const STAGE_NAMES = { ...Object.fromEntries(STAGES.map(s => [s.n, s.name])), [OLEVEL_STAGE]: "O Level course" };
+export const STAGE_NAMES = { ...Object.fromEntries(STAGES.map(s => [s.n, s.name])), [OLEVEL_START]: "Secondary, O Level year 1", [TOP_STAGE]: "O Level year 2" };
 
 // Checked on the British Council Pakistan pages, 25 Dec 2026. The course
 // length is the usual guide, not a rule.
@@ -73,7 +78,7 @@ export function suggestedStage(subjectKey, statuses) {
   const first = stats.findIndex(s => s.assessed > 0);
   if (first < 0) return null;
   const open = stats.slice(first).find(s => !s.ready);
-  return open ? open.stage : OLEVEL_STAGE;
+  return open ? open.stage : TOP_STAGE;
 }
 
 const newestFirst = (a, b) => String(b.created_at).localeCompare(String(a.created_at));
@@ -99,8 +104,9 @@ export function levelForStage(n) {
 
 // Rough school-year match for a stage.
 export function schoolMatch(n) {
+  if (n === OLEVEL_START) return { cambridge: "Cambridge O Level, year 1 (with Lower Secondary Stage 9 work)", pakistan_class: "Class 9", ages: "14-15" };
   if (n >= 1 && n <= SPINE.length) { const s = SPINE[n - 1]; return { cambridge: s.cambridge, pakistan_class: s.pakistan_class, ages: s.ages }; }
-  if (n === OLEVEL_STAGE) { const s = LATER_STAGES[0]; return { cambridge: s.cambridge, pakistan_class: "Class 9-10", ages: s.ages }; }
+  if (n === TOP_STAGE) return { cambridge: "Cambridge O Level, year 2 (the exam year)", pakistan_class: "Class 10-11", ages: "15-16" };
   return null;
 }
 
@@ -110,13 +116,14 @@ export function oLevel(subjectKey, stage) {
   if (!list.length || /^No O Level/.test(list[0])) return { has_o_level: false, note: list[0] || "No O Level for this subject." };
   const base = { has_o_level: true, courses: list };
   if (!stage) return { ...base, status: "not_set", text: "Set a starting stage first." };
-  if (stage >= OLEVEL_STAGE) return { ...base, status: "ready", stages_to_go: 0, text: "Ready to start the O Level course." };
-  const togo = OLEVEL_STAGE - stage;
+  if (stage >= TOP_STAGE) return { ...base, status: "in_course", stages_to_go: 0, text: "In O Level year 2, the exam year." };
+  if (stage === OLEVEL_START) return { ...base, status: "in_course", stages_to_go: 0, text: "In the O Level course, year 1 (Stage 5). Year 2, the exam year, follows once Stage 5 is secure and the teacher confirms." };
+  const togo = OLEVEL_START - stage;
   return {
     ...base, status: "on_the_way", stages_to_go: togo,
     text: togo === 1
-      ? "One stage to go: once Stage 5 (Lower Secondary Stage 9) is secure and the teacher confirms, the O Level course can start."
-      : `${togo} stages to go before the O Level course (it starts once Stage 5, Lower Secondary Stage 9, is secure).`
+      ? "One stage to go: once Stage 4 is secure and the teacher confirms, the O Level course starts with Stage 5 (year 1)."
+      : `${togo} stages to go before the O Level course (it starts with Stage 5, once Stage 4 is secure).`
   };
 }
 
@@ -193,7 +200,7 @@ export function cleanMove(body, level) {
   }
   if (action === "move_up") {
     if (!level.stage) return { error: "Set a starting stage first." };
-    if (level.stage >= OLEVEL_STAGE) return { error: "This subject is already at the O Level course." };
+    if (level.stage >= TOP_STAGE) return { error: "This subject is already in O Level year 2, the last stage." };
     if (!level.ready) return { error: `Moving up needs at least ${level.needed} of the ${level.total} goals in Stage ${level.stage} at Secure mastery or better; ${level.secure} are so far.` };
     return { kind: "moved_up", stage: level.stage + 1, reason: reason || null };
   }
