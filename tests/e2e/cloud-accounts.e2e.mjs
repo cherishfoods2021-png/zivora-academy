@@ -2073,6 +2073,25 @@ check("My children shows the meeting with the teacher and what was agreed", libT
     (qtKids || []).length === 0 && (qtNotes || []).every(n => n.subject === "Quran") && (qtSkills || []).length === 0 && Boolean(qtMaths));
   await dQT.browserContext().close();
 }
+// Stage levels (046): Anamta's teacher (Parent A) sets her starting stage in Mathematics.
+{
+  const lv = (method, path, tok, body) => fetch(APP + "/api/levels/" + anamta + path, { method, headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok }, body: body ? JSON.stringify(body) : undefined });
+  let lr = await lv("POST", "/stages", tokPA, { subject: "Mathematics", action: "place", stage: 1 });
+  check("A starting stage needs a reason (400)", lr.status === 400, String(lr.status));
+  lr = await lv("POST", "/stages", tokPA, { subject: "Mathematics", action: "place", stage: 1, reason: "Starting point for the test" });
+  check("Anamta's teacher sets her starting stage in Mathematics, kept with who set it", lr.status === 201
+    && (await pg("select stage || '|' || kind || '|' || reason from public.learner_stages where student_id='" + anamta + "' and subject='Mathematics'")) === "1|placed|Starting point for the test", String(lr.status));
+  lr = await lv("POST", "/stages", tokPA, { subject: "Mathematics", action: "move_up" });
+  check("Moving up is refused while too few of the stage's goals are secure (400)", lr.status === 400 && (await pg("select count(*) from public.learner_stages where student_id='" + anamta + "'")) === "1", String(lr.status));
+  const mine = await (await lv("GET", "", tokPA)).json();
+  const lm = (mine.subjects || []).find(x => x.subject === "Mathematics") || {};
+  check("Her teacher sees Stage 1 with its progress, the class match and the way to O Level, and may set stages",
+    mine.can_set === true && lm.stage === 1 && lm.total > 0 && lm.match?.pakistan_class === "Class 1-2" && lm.o_level?.stages_to_go === 5, JSON.stringify(lm).slice(0, 300));
+  lr = await lv("GET", "", tokB);
+  check("Another family can't read Anamta's stages (404)", lr.status === 404, String(lr.status));
+  lr = await lv("POST", "/stages", tokB, { subject: "Mathematics", action: "place", stage: 3, reason: "x" });
+  check("Another family can't set her stage", lr.status === 404 && (await pg("select count(*) from public.learner_stages where student_id='" + anamta + "'")) === "1", String(lr.status));
+}
 r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokPA }, body: JSON.stringify({ student_id: anamta, username: "anamta-lib", password: "Kid-pass-9" }) });
 const dKL = await newDevice();
 await dKL.goto(APP + "/learner.html");
@@ -2084,6 +2103,10 @@ await dKL.waitForSelector('#sharedResources [data-shared-resource]', { timeout: 
 const kLib = await dKL.$eval("#sharedResourcesCard", d => d.innerText);
 check("Anamta sees the worksheet her teacher shared in her own space", r.ok && kLib.includes("Halves with paper strips") && kLib.includes("Try the first page"), kLib.slice(0, 200));
 check("Anamta sees the Quran teacher's task on her home", (await dKL.$eval("#todayList", d => d.innerText)).includes("Revise Surah An-Nas three times"));
+await dKL.waitForSelector('#myStages [data-my-stage="Mathematics"]', { timeout: 15000 });
+const kStages = await dKL.$eval("#myStages", d => d.innerText);
+check("Anamta sees her stage and a bar in My stages, with no goals or mastery labels", kStages.includes("Stage 1 · Foundation") && kStages.includes("Your teacher will choose your stage soon")
+  && !/Secure mastery|Developing|Supported|goals/i.test(kStages), kStages.slice(0, 300));
 await dKL.waitForSelector('#todayList [data-join="open"]', { timeout: 15000 });
 const joinHref = await dKL.$eval('#todayList [data-join="open"]', a => a.href + "|" + a.target + "|" + a.rel + "|" + a.textContent);
 check("Anamta's Today has a Join button for her online class all day on its day, opening the class's Meet link in a new tab", joinHref === "https://meet.google.com/abc-defg-hij|_blank|noopener noreferrer|🎥 Join Juniors", joinHref);
@@ -2096,6 +2119,12 @@ await dKL.browserContext().close();
   await dAQ.waitForFunction(() => document.getElementById("quranAdminList")?.innerText.includes("Revise Surah An-Nas"), { timeout: 20000 });
   const aq = await dAQ.$eval("#quranAdminList", d => d.innerText);
   check("The admin page shows the Quran teacher's task for Anamta and her reading", aq.includes("Anamta · Task") && aq.includes("Ms Quran") && aq.includes("Anamta: Qaida page 14"), aq.slice(0, 300));
+  // Stages and O Level on the admin page (046), one learner at a time.
+  await dAQ.select("#levelsAdminPick", anamta);
+  await dAQ.waitForSelector('#levelsAdminHost [data-level-subject="Mathematics"] [data-level-stage="1"]', { timeout: 20000 });
+  const al = await dAQ.$eval("#levelsAdminHost", d => d.innerText);
+  check("The admin sees Anamta's stages, the class match, the O Level route and the exam note, and can set a stage",
+    al.includes("Stage 1 Foundation") && al.includes("Class 1-2") && al.includes("O Level") && al.includes("May/June or October/November") && Boolean(await dAQ.$('#levelsAdminHost [data-level-place-open="English"]')), al.slice(0, 300));
   await dAQ.browserContext().close();
 }
 

@@ -208,6 +208,12 @@
       const rows = k.subjectRows(p.skills, p.optional).map(r => el("div", { "data-student-subject": r.subject, style: "display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid var(--line);flex-wrap:wrap" },
         [el("strong", { text: r.subject }), el("span", { class: r.skills ? "" : "sub", text: r.label + (r.help ? " · " + r.help : "") })]));
       wrap.append(block("Progress by subject", rows));
+      // Stages and the way to O Level (046): the teacher sets and confirms stages here.
+      if (window.ZivoraLevels) {
+        const lh = el("div", { "data-levels-host": p.name });
+        wrap.append(lh);
+        window.ZivoraLevels.mount(lh, { getToken, studentId: p.id, name: p.name }).catch(() => {});
+      }
       const look = k.attention(p.skills, data.today);
       wrap.append(block("Skills worth a look", look.length ? look.map(x => line(`${x.subject}: ${x.skill}. ${x.why}.`)) : [empty("Nothing flagged.")]));
     }

@@ -276,6 +276,12 @@
     notes = await window.ZivoraNotes.mountLearner($("notesHost"), sb, student, { onChange: loadHome }).catch(() => null);
   }
 
+  // My stages (046): the stage in each subject and a progress bar, nothing more.
+  async function loadStages() {
+    if (!window.ZivoraLevels) return;
+    await window.ZivoraLevels.mountLearner($("stagesHost"), async () => (await sb.auth.getSession()).data.session?.access_token).catch(() => {});
+  }
+
   // Effort badges (part two): earned for trying, exploring and reflecting.
   async function loadAchievements() {
     const list = $("badgeList"), next = $("badgeNext");
@@ -589,7 +595,7 @@
     show("spaceView");
     showChildNotice(uid);
     showSection(sectionFromHash());
-    await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns(), loadAchievements(), loadProjects(), loadNotes(), loadShared(), loadAvatar()]);
+    await Promise.all([loadHome(), loadTutor(), loadReflections(), loadCheckIns(), loadAchievements(), loadProjects(), loadNotes(), loadShared(), loadAvatar(), loadStages()]);
     loadIsland();
   }
 

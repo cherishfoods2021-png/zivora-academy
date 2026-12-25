@@ -16,6 +16,7 @@ import { assessmentRoutes } from "./assessments.js";
 import { tutorSessionRoutes } from "./tutor-sessions.js";
 import { mailerFromEnv } from "./mailer.js";
 import { masteryRoutes } from "./mastery.js";
+import { levelRoutes } from "./levels.js";
 import { planRoutes } from "./plans.js";
 import { providerFromEnv } from "./ai-provider.js";
 import { voiceRoutes } from "./voice.js";
@@ -163,6 +164,7 @@ export function createApp(env = process.env, deps = {}) {
 
   app.use("/api/family", familyRoutes({ requireUser, adminClient, appUrl: env.ZIVORA_APP_URL || "" }));
   app.use("/api/mastery", masteryRoutes({ requireUser, adminClient }));
+  app.use("/api/levels", levelRoutes({ requireUser, adminClient }));
   app.use("/api/curriculum", curriculumRoutes({ requireUser }));
   app.use("/api/resources", resourceRoutes({ requireUser, adminClient }));
   app.use("/api/projects", projectPhotoRoutes({ requireUser, adminClient }));
