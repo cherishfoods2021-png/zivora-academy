@@ -30,11 +30,17 @@ select zt_blocked('A link with spaces or quotes is refused', $q$update class_gro
 update class_groups set join_url=null where id='9c430000-0000-0000-0000-000000000001';
 select zt('The admin can take the link off', (select join_url is null from class_groups where id='9c430000-0000-0000-0000-000000000001'));
 update class_groups set join_url='https://meet.google.com/abc-defg-hij' where id='9c430000-0000-0000-0000-000000000001';
+-- 044: the days its Join button shows.
+select zt('A class has no Join days until the admin sets them', (select join_days='{}' from class_groups where id='9c430000-0000-0000-0000-000000000001'));
+update class_groups set join_days='{1,3,5}' where id='9c430000-0000-0000-0000-000000000001';
+select zt('The admin sets the class''s Join days', (select join_days='{1,3,5}'::smallint[] from class_groups where id='9c430000-0000-0000-0000-000000000001'));
+select zt_blocked('A day that isn''t Monday to Sunday is refused', $q$update class_groups set join_days='{0,8}' where id='9c430000-0000-0000-0000-000000000001'$q$);
 commit;
 
 begin; select set_config('request.jwt.claim.sub','a4300000-0000-0000-0000-000000000001',true); set local role authenticated;
 select zt('The parent reads the link of their child''s class', (select join_url from class_groups)='https://meet.google.com/abc-defg-hij');
 select zt_blocked('The parent cannot change the link', $q$update class_groups set join_url='https://meet.google.com/zzz-zzzz-zzz' where id='9c430000-0000-0000-0000-000000000001'$q$);
+select zt_blocked('The parent cannot change the Join days', $q$update class_groups set join_days='{1,2,3,4,5,6,7}' where id='9c430000-0000-0000-0000-000000000001'$q$);
 rollback;
 begin; select set_config('request.jwt.claim.sub','b4300000-0000-0000-0000-000000000001',true); set local role authenticated;
 select zt('Another family reads no link', (select count(*) from class_groups where join_url is not null)=0);

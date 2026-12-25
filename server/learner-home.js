@@ -54,11 +54,11 @@ export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/K
       const [slotRows, links] = groups.length
         ? await Promise.all([
             adminClient.from("timetable_slots").select("group_id,subject,weekday,starts_at,minutes").in("group_id", groups),
-            // A class's join link (043); before it is applied this read just fails and no button shows.
-            adminClient.from("class_groups").select("id,join_url").in("id", groups)])
+            // A class's join link and days (043, 044); before they are applied this read just fails and no button shows.
+            adminClient.from("class_groups").select("id,name,join_url,join_days").in("id", groups)])
         : [{ data: [] }, { data: [] }];
-      const linkOf = new Map(((links && !links.error && links.data) || []).map(g => [g.id, g.join_url]));
-      const slots = ((slotRows && slotRows.data) || []).map(t => ({ subject: t.subject, weekday: t.weekday, starts_at: t.starts_at, minutes: t.minutes, join_url: linkOf.get(t.group_id) || null }));
+      const classes = ((links && !links.error && links.data) || []).map(g => ({ name: g.name, join_url: g.join_url, join_days: g.join_days || [] }));
+      const slots = ((slotRows && slotRows.data) || []).map(t => ({ subject: t.subject, weekday: t.weekday, starts_at: t.starts_at, minutes: t.minutes }));
       const usedToday = (sessions.data || []).filter(r => localDay(r.started_at, timeZone) === day).length;
       const today = todayList({
         day,
@@ -66,6 +66,7 @@ export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/K
         requests: (requests.data || []).filter(r => offered(r.subject, s)),
         tasks: tasks.data || [],
         slots,
+        classes,
         holiday: holidayOn(holidays.data || [], day),
         units: unitsBySubject((pathways.data || []).filter(p => offered(p.subject, s)), lessons.data || []),
         left: TUTOR_LIMITS.sessionsPerDay - usedToday,

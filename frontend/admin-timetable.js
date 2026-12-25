@@ -8,7 +8,7 @@
     const rows = async q => { const { data, error } = await q; if (error) throw error; return data || []; };
     const [groups, members, slots, terms, holidays] = await Promise.all([
       // join_url is migration 043; until it is applied the plain read keeps working.
-      sb.from("class_groups").select("id,name,join_url").then(r => (r.error ? rows(sb.from("class_groups").select("id,name")) : r.data || [])),
+      sb.from("class_groups").select("id,name,join_url,join_days").then(r => (r.error ? rows(sb.from("class_groups").select("id,name")) : r.data || [])),
       rows(sb.from("class_group_members").select("group_id,student_id")),
       rows(sb.from("timetable_slots").select("id,group_id,subject,weekday,starts_at,minutes,teacher_profile_id")),
       rows(sb.from("academic_terms").select("id,name,starts_on,ends_on").order("starts_on")),
@@ -57,15 +57,24 @@
       // uses every time. Learners in the class get a Join button on their Today.
       const link = el("input", { type: "url", "aria-label": "Join link for " + c.name, placeholder: "Zoom or Google Meet link (optional)", maxlength: "300", value: c.joinUrl, "data-join-url": c.id });
       const saveLink = el("button", { type: "submit", class: "small", text: c.joinUrl ? "Save link" : "Add link" });
+      // The days the Join button shows (044): all day, because the teacher's time can move.
+      const ticks = core.DAYS.slice(1).map((d, i) => {
+        const t = el("input", { type: "checkbox", "aria-label": "Join button on " + d, "data-join-day": String(i + 1) });
+        t.checked = c.joinDays.includes(i + 1);
+        return el("label", { style: "display:inline-flex;gap:3px;align-items:center;margin-right:8px" }, [t, d.slice(0, 3)]);
+      });
       const linkForm = el("form", { class: "row", "data-join-form": c.id, style: "align-items:flex-end;margin-top:4px" },
         [el("div", { style: "flex:1;min-width:220px" }, [link]), el("div", { style: "flex:0" }, [saveLink])]);
+      const dayRow = el("p", { "data-join-days": c.id, style: "margin:4px 0" }, [el("span", { class: "sub", text: "Join button on: " }), ...ticks]);
       linkForm.onsubmit = async e => {
         e.preventDefault();
-        const check = core.checkJoinUrl(link.value);
+        const days = [...dayRow.querySelectorAll("[data-join-day]")].filter(t => t.checked).map(t => Number(t.dataset.joinDay));
+        const check = core.checkJoinUrl(link.value, days);
         if (check.error) { msg.textContent = check.error; return; }
-        await run(sb.from("class_groups").update({ join_url: check.url }).eq("id", c.id));
+        await run(sb.from("class_groups").update({ join_url: check.url, join_days: check.url ? check.days : [] }).eq("id", c.id));
       };
-      box.append(el("p", { class: "sub", style: "margin:6px 0 0", text: c.joinUrl ? "Online class: learners in this class see a Join button on their Today, from 15 minutes before each session." : "For an online class, add its Zoom or Google Meet link and learners get a Join button on their Today." }), linkForm);
+      const on = c.joinDays.map(n => core.DAYS[n]).join(", ");
+      box.append(el("p", { class: "sub", style: "margin:6px 0 0", text: c.joinUrl && on ? `Online class: learners in this class see a Join button on their Today all day on ${on}.` : "For an online class, add its Zoom or Google Meet link and tick its days: learners get a Join button on their Today all day on those days." }), linkForm, dayRow);
 
       const list = el("div", { "data-slots": c.id });
       if (!c.slots.length) list.append(el("p", { class: "empty", style: "margin:2px 0", text: "No sessions yet." }));

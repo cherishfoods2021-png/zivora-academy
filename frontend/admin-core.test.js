@@ -174,10 +174,11 @@ test("a fee is checked before it is added, and the totals add up", () => {
 });
 
 test("a class's join link is an https Zoom or Google Meet link, or nothing", () => {
-  const c = { checkJoinUrl: v => plain(core.checkJoinUrl(v)) };
-  assert.deepEqual(c.checkJoinUrl(" https://us05web.zoom.us/j/123?pwd=AbC "), { url: "https://us05web.zoom.us/j/123?pwd=AbC" });
-  assert.deepEqual(c.checkJoinUrl("https://meet.google.com/abc-defg-hij"), { url: "https://meet.google.com/abc-defg-hij" });
-  assert.deepEqual(c.checkJoinUrl(""), { url: null });
+  const c = { checkJoinUrl: (v, d = [1]) => plain(core.checkJoinUrl(v, d)) };
+  assert.deepEqual(c.checkJoinUrl(" https://us05web.zoom.us/j/123?pwd=AbC ", [5, 1, 1, 9]), { url: "https://us05web.zoom.us/j/123?pwd=AbC", days: [1, 5] });
+  assert.deepEqual(c.checkJoinUrl("https://meet.google.com/abc-defg-hij"), { url: "https://meet.google.com/abc-defg-hij", days: [1] });
+  assert.deepEqual(c.checkJoinUrl("", []), { url: null, days: [] });
+  assert.ok(c.checkJoinUrl("https://meet.google.com/abc-defg-hij", []).error.includes("Tick the days"));
   for (const bad of ["http://zoom.us/j/1", "https://zoom.us.example.com/j/1", "https://example.com/x", "javascript:alert(1)", "https://meet.google.com/a b"])
     assert.ok(c.checkJoinUrl(bad).error, bad);
 });

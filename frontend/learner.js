@@ -203,38 +203,20 @@
       if (b && !b.disabled) b.click();
     }
   }
-  // An online class (migration 043): its line, and a Join button from 15
-  // minutes before the start until the end, checked every 30 seconds by the
-  // clock in Pakistan. The link is the class's Zoom or Google Meet link,
+  // An online class on one of its days (migrations 043, 044): its line and a
+  // Join button, all day. The link is the class's Zoom or Google Meet link,
   // already checked by the database and the server; it opens in a new tab.
-  const pkNow = () => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Karachi", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
-  let joinTimer = null;
-  const joinBoxes = new Set();
   function joinLine(l) {
     const box = el("div", "line");
     box.style.cssText = "padding:12px 18px;border-radius:11px;background:var(--sun);font-weight:550";
     box.dataset.joinClass = l.join.label;
     const text = el("p", null, l.text);
     text.style.margin = "0";
-    const slot = el("div");
-    box.append(text, slot);
-    box.refresh = () => {
-      const st = H.joinState(l.join.at, l.join.minutes, pkNow());
-      if (st.open) {
-        if (slot.dataset.state === "open") return;
-        const a = el("a", "joinbtn", l.join.label);
-        a.href = l.join.url; a.target = "_blank"; a.rel = "noopener noreferrer";
-        a.dataset.join = "open";
-        a.style.cssText = "display:inline-block;margin-top:6px;padding:10px 16px;border-radius:12px;background:var(--c1, #2b63c6);color:#fff;font-weight:700;text-decoration:none";
-        slot.replaceChildren(a);
-      } else {
-        slot.replaceChildren(el("p", "muted", st.over ? "This class has finished for today." : `The Join button opens at ${st.opensAt}.`));
-      }
-      slot.dataset.state = st.open ? "open" : st.over ? "over" : "soon";
-    };
-    box.refresh();
-    joinBoxes.add(box);
-    if (!joinTimer) joinTimer = setInterval(() => { for (const b of joinBoxes) b.isConnected ? b.refresh() : joinBoxes.delete(b); }, 30000);
+    const a = el("a", "joinbtn", "🎥 " + l.join.label);
+    a.href = l.join.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.dataset.join = "open";
+    a.style.cssText = "display:inline-block;margin-top:6px;padding:10px 16px;border-radius:12px;background:var(--c1, #2b63c6);color:#fff;font-weight:700;text-decoration:none";
+    box.append(text, a);
     return box;
   }
   async function loadHome() {
