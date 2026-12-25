@@ -1362,6 +1362,19 @@ await dAdm.waitForFunction(id => ![...document.querySelectorAll('[data-teachers=
 check("The admin removes the link", (await pg("select count(*) from public.teacher_assignments where teacher_profile_id='" + newTid + "'")) === "0");
 const { error: bLink } = await userB.from("teacher_assignments").insert({ teacher_profile_id: newTid, student_id: zaraId });
 check("A parent cannot link a teacher", Boolean(bLink));
+// A Quran-only teacher (045): the admin links her to Anamta for Quran only.
+const qtId = await mkUser("quran.teacher@example.com");
+await pg("insert into public.profiles(id,display_name,role,organisation_id) select '" + qtId + "','Ms Quran','teacher',organisation_id from public.profiles where id='" + aId + "'");
+await dAdm.reload();
+await dAdm.waitForSelector('tr[data-learner="' + anamta + '"] select[aria-label^="Add a Quran-only teacher"]', { timeout: 20000 });
+await dAdm.select('tr[data-learner="' + anamta + '"] select[aria-label^="Add a Quran-only teacher"]', qtId);
+await dAdm.waitForSelector('[data-teachers="' + anamta + '"] [data-quran-teacher="' + qtId + '"]', { timeout: 15000 });
+check("The admin makes Ms Quran Anamta's Quran-only teacher, shown as Quran only", (await pg("select count(*) from public.quran_teachers where teacher_profile_id='" + qtId + "' and student_id='" + anamta + "'")) === "1"
+  && (await dAdm.$eval('[data-teachers="' + anamta + '"] [data-quran-teacher="' + qtId + '"]', c => c.textContent)).includes("Ms Quran (Quran only)")
+  && !(await dAdm.$eval('tr[data-learner="' + anamta + '"] select[aria-label^="Add a teacher"]', s => [...s.options].map(o => o.value))).includes(qtId)
+  && (await pg("select count(*) from public.teacher_assignments where teacher_profile_id='" + qtId + "'")) === "0");
+const { error: bQuranLink } = await userB.from("quran_teachers").insert({ teacher_profile_id: qtId, student_id: zaraId });
+check("A parent cannot link a Quran teacher", Boolean(bQuranLink));
 
 await dAdm.click('tr[data-learner="' + zaraId + '"] [data-action="archive"]');
 await dAdm.waitForSelector('tr[data-learner="' + zaraId + '"] [data-action="restore"]', { timeout: 15000 });
@@ -2000,6 +2013,34 @@ check("My children shows the meeting with the teacher and what was agreed", libT
   await dPM.waitForFunction(() => document.querySelector('#quranCard [role="status"]')?.textContent.includes("already in"), { timeout: 15000 });
   check("The same surah isn't added twice", (await pg("select count(*) from public.quran_memorised where student_id='" + anamta + "'")) === "1");
 }
+// The Quran-only teacher (045): signs in, sees only Quran for Anamta, and sends her a task.
+{
+  const dQT = await newDevice();
+  await dQT.goto(APP + "/teacher.html");
+  await dQT.waitForSelector("#teacherEmail", { timeout: 15000 });
+  await dQT.type("#teacherEmail", "quran.teacher@example.com");
+  await dQT.type("#teacherPassword", "Test-pass-123");
+  await dQT.click("#teacherSignIn");
+  await dQT.waitForSelector('#learnerNotesCard [data-note-body]', { visible: true, timeout: 20000 });
+  await dQT.waitForSelector('#quranCard [data-quran-tab="Anamta"]', { timeout: 15000 });
+  const qtPage = await dQT.$eval("#reviewHost", d => d.innerText);
+  check("The Quran teacher's page has only Quran for Anamta: no check-ins, tutor sessions, skills, other children or other notes",
+    qtPage.includes("Feedback and tasks (Quran)") && qtPage.includes("Qaida page 14") && !(await dQT.$("#aiCheckInsCard")) && !(await dQT.$("#tutorSessionsCard")) && !(await dQT.$("#masteryCard"))
+    && !/Mayeda|Hoorab/.test(qtPage) && !qtPage.includes("Count the coins"), qtPage.slice(0, 300));
+  await dQT.select('#learnerNotesCard select[aria-label="Note or task"]', "task");
+  await dQT.type('#learnerNotesCard [data-note-body]', "Revise Surah An-Nas three times");
+  await dQT.click('#learnerNotesCard [data-note-send]');
+  await dQT.waitForSelector('#learnerNotesCard [data-teacher-note]', { timeout: 15000 });
+  check("The Quran teacher sends Anamta a Quran task, stamped as hers", (await pg("select kind || '|' || subject || '|' || (author_id='" + qtId + "') from public.learner_notes where body='Revise Surah An-Nas three times'")) === "task|Quran|true");
+  const qtc = createClient(URL_SB, ANON, { auth: { persistSession: false } });
+  await qtc.auth.signInWithPassword({ email: "quran.teacher@example.com", password: "Test-pass-123" });
+  const [{ data: qtKids }, { data: qtNotes }, { data: qtSkills }, { error: qtMaths }] = await Promise.all([
+    qtc.from("students").select("id,date_of_birth"), qtc.from("learner_notes").select("subject"), qtc.from("skill_progress").select("id"),
+    qtc.from("learner_notes").insert({ student_id: anamta, kind: "note", body: "x", subject: "Mathematics" })]);
+  check("Directly, the Quran teacher reads no child details, skills or non-Quran notes, and can't write in other subjects",
+    (qtKids || []).length === 0 && (qtNotes || []).every(n => n.subject === "Quran") && (qtSkills || []).length === 0 && Boolean(qtMaths));
+  await dQT.browserContext().close();
+}
 r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokPA }, body: JSON.stringify({ student_id: anamta, username: "anamta-lib", password: "Kid-pass-9" }) });
 const dKL = await newDevice();
 await dKL.goto(APP + "/learner.html");
@@ -2010,10 +2051,21 @@ await dKL.click("#learnerSignIn");
 await dKL.waitForSelector('#sharedResources [data-shared-resource]', { timeout: 20000 });
 const kLib = await dKL.$eval("#sharedResourcesCard", d => d.innerText);
 check("Anamta sees the worksheet her teacher shared in her own space", r.ok && kLib.includes("Halves with paper strips") && kLib.includes("Try the first page"), kLib.slice(0, 200));
+check("Anamta sees the Quran teacher's task on her home", (await dKL.$eval("#todayList", d => d.innerText)).includes("Revise Surah An-Nas three times"));
 await dKL.waitForSelector('#todayList [data-join="open"]', { timeout: 15000 });
 const joinHref = await dKL.$eval('#todayList [data-join="open"]', a => a.href + "|" + a.target + "|" + a.rel + "|" + a.textContent);
 check("Anamta's Today has a Join button for her online class all day on its day, opening the class's Meet link in a new tab", joinHref === "https://meet.google.com/abc-defg-hij|_blank|noopener noreferrer|🎥 Join Juniors", joinHref);
 await dKL.browserContext().close();
+// The admin page shows the Quran teacher's task and where Anamta is in her reading (045).
+{
+  const dAQ = await newDevice();
+  await dAQ.goto(APP);
+  await signIn(dAQ, "academy.admin@example.com");
+  await dAQ.waitForFunction(() => document.getElementById("quranAdminList")?.innerText.includes("Revise Surah An-Nas"), { timeout: 20000 });
+  const aq = await dAQ.$eval("#quranAdminList", d => d.innerText);
+  check("The admin page shows the Quran teacher's task for Anamta and her reading", aq.includes("Anamta · Task") && aq.includes("Ms Quran") && aq.includes("Anamta: Qaida page 14"), aq.slice(0, 300));
+  await dAQ.browserContext().close();
+}
 
 // Family settings: a second guardian with their own login. (A first sign-in on
 // a new device reloads the page once to load the family's records, so open

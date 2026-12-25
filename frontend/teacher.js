@@ -37,6 +37,18 @@
     ]);
     if (self && self.length) { location.replace("/learner.html"); return; }
     if (!(taught && taught.length) && isAdmin !== true) {
+      // A Quran-only teacher (045): only Quran for the learners linked to her,
+      // with their first names from the database, and nothing else of theirs.
+      const { data: quranKids, error: qErr } = await sb.rpc("zivora_quran_learners");
+      if (!qErr && quranKids && quranKids.length) {
+        $("toDashboard").hidden = !(fam && fam.length);
+        show("reviewView");
+        const learners = quranKids.map(k => ({ id: k.id, name: k.display_name }));
+        if (window.ZivoraAnnouncements) await window.ZivoraAnnouncements.mount($("reviewHost"), sb).catch(() => {});
+        if (window.ZivoraNotes) await window.ZivoraNotes.mountTeacher($("reviewHost"), sb, { learners, subject: "Quran" }).catch(() => {});
+        if (window.ZivoraQuran) await window.ZivoraQuran.mountTeacher($("reviewHost"), sb, { learners }).catch(() => {});
+        return;
+      }
       // A teacher with timetable sessions but no linked learners yet still sees their timetable.
       const { data: mySlots } = await sb.from("timetable_slots").select("id").eq("teacher_profile_id", uid).limit(1);
       if (!(mySlots && mySlots.length) || !window.ZivoraTimetable) {
