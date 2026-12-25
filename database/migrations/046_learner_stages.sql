@@ -10,8 +10,9 @@
 -- Records are kept as history: never changed or deleted (a later record
 -- replaces an earlier one). Only the server writes them, after checking who
 -- asks. The learner's guardians and teacher, and admins, read them. The child
--- reads none here: the server shows the child only the stage name and a
--- progress bar. A Quran-only teacher (045) reads none.
+-- reads none here: the server shows the child their stage, a progress bar
+-- and the stage's goals as done or still growing, never the mastery labels.
+-- A Quran-only teacher (045) reads none.
 -- Nothing existing changes.
 
 create table public.learner_stages (
