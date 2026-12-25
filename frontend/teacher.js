@@ -73,6 +73,8 @@
       if (window.ZivoraNotes) await window.ZivoraNotes.mountTeacher($("reviewHost"), sb, { learners: a?.learners || [] }).catch(() => {});
       // Attendance (migration 035).
       if (window.ZivoraAttendance) await window.ZivoraAttendance.mountTeacher($("reviewHost"), sb, { learners: a?.learners || [] }).catch(() => {});
+      // Quran notes (migration 042): the together class, reading and Friday at home.
+      if (window.ZivoraQuran) await window.ZivoraQuran.mountTeacher($("reviewHost"), sb, { learners: a?.learners || [] }).catch(() => {});
       // The resource library (033): share with the learners this teacher teaches.
       if (window.ZivoraResources) await window.ZivoraResources.mount($("reviewHost"), sb, token, { learners: a?.learners || [] }).catch(() => {});
       // My workload (034): the week, meetings, leave and teaching hours.
