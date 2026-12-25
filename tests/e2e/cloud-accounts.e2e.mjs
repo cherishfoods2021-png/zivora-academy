@@ -1852,6 +1852,21 @@ await dTM.waitForFunction(() => document.querySelector('#attendanceCard [data-at
 check("The teacher marks attendance on the teacher page, stamped as theirs", (await pg("select a.status || '|' || a.note || '|' || (a.marked_by=u.id) from public.attendance_records a, auth.users u where u.email='teacher@example.com' and a.student_id='" + anamta + "'")) === "late|Bus was late|true");
 const { error: attKid } = await userB.from("attendance_records").insert({ student_id: anamta, on_date: new Date().toISOString().slice(0, 10), subject: "Day", status: "absent" });
 check("Another family can't mark or read her attendance", Boolean(attKid) && ((await userB.from("attendance_records").select("id")).data || []).length === 0);
+// Quran (042): the teacher writes Anamta's reading note for this week.
+await dTM.click('[data-menu="quran"]');
+await dTM.waitForSelector('#quranCard [data-quran-write]', { visible: true, timeout: 15000 });
+await dTM.click('#quranCard [data-quran-write]');
+await dTM.waitForSelector('#quranCard [data-quran-reading="Anamta|read"]', { visible: true, timeout: 15000 });
+check("The teacher's Quran form has only the learner they teach", !(await dTM.$('#quranCard [data-quran-reading^="Mayeda|"]')) && !(await dTM.$('#quranCard [data-quran-reading^="Hoorab|"]')));
+await dTM.type('#quranCard [data-quran-reading="Anamta|read"]', "Qaida page 14");
+await dTM.type('#quranCard [data-quran-reading="Anamta|mistakes"]', "Mixing up seen and saad");
+await dTM.type('#quranCard [data-quran-reading="Anamta|next"]', "Qaida page 15");
+await dTM.click('#quranCard [data-quran-save]');
+await dTM.waitForSelector('#quranCard [data-quran-now]', { timeout: 15000 });
+check("The teacher writes Anamta's Quran reading note, stamped as theirs, and nothing for the empty parts",
+  (await pg("select string_agg(q.session || '|' || q.read_text || '|' || q.mistakes || '|' || q.next_target || '|' || (q.written_by=u.id), ',') from public.quran_notes q, auth.users u where u.email='teacher@example.com' and q.student_id='" + anamta + "'")) === "reading|Qaida page 14|Mixing up seen and saad|Qaida page 15|true");
+const { error: qKid } = await userB.from("quran_notes").insert({ student_id: anamta, week_start: await pg("select date_trunc('week', now() at time zone 'Asia/Karachi')::date"), session: "family", read_text: "x" });
+check("Another family can't write or read her Quran notes", Boolean(qKid) && ((await userB.from("quran_notes").select("id")).data || []).length === 0);
 
 // --- AI teaching assistant (038): answers from Anamta's records only.
 await dTM.click('[data-menu="assistant"]');
@@ -1933,6 +1948,40 @@ check("My children shows her attendance for the last 30 days, with the late day 
 check("My children shows her project with the teacher's comment, the ticked task (not the note taken back) and her journal", libText.includes("Projects and portfolio") && libText.includes("⭐ Growing beans") && libText.includes("Lovely careful notes")
   && libText.includes("Count the coins in your money box") && libText.includes("ticked done") && !libText.includes("Super coin counting") && libText.includes("Proud of: I kept trying") && libText.includes("Wants to explore: Dividing pizzas"), libText.slice(0, 400));
 check("My children shows the meeting with the teacher and what was agreed", libText.includes("Meetings with the teacher") && libText.includes("Fractions progress") && libText.includes("Agreed: Ten minutes of halves a day"));
+// Quran (042): the parent sees the teacher's note under My children, writes the
+// together class once for all three children, and adds a surah learned by heart.
+{
+  await dPM.waitForSelector('#quranCard [data-quran-tab="Anamta"]', { timeout: 15000 });
+  check("The Quran card sits just under My children", (await dPM.evaluate(() => document.getElementById("myChildren")?.nextElementSibling?.id)) === "quranCard");
+  await dPM.click('#quranCard [data-quran-tab="Anamta"]');
+  await dPM.waitForSelector('#quranCard [data-quran-now]', { timeout: 15000 });
+  const qText = await dPM.$eval("#quranCard", d => d.innerText);
+  check("The parent sees Anamta's reading, mistakes and next target from the teacher", qText.includes("Reading: Qaida page 14. Next target: Qaida page 15") && qText.includes("Main mistakes: Mixing up seen and saad") && qText.includes("Written by"), qText.slice(0, 300));
+  await dPM.click('#quranCard [data-quran-write]');
+  await dPM.waitForSelector('#quranCard [data-quran-together="read"]', { visible: true, timeout: 15000 });
+  check("The week's form opens with Anamta's saved note filled in", (await dPM.$eval('#quranCard [data-quran-reading="Anamta|read"]', t => t.value)) === "Qaida page 14");
+  await dPM.type('#quranCard [data-quran-together="read"]', "Namaz steps and Dua Qunoot");
+  await dPM.type('#quranCard [data-quran-reading="Mayeda|read"]', "Surah Al-Mulk ayat 1 to 10");
+  await dPM.type('#quranCard [data-quran-family="Hoorab"]', "Recited An-Nas well");
+  await dPM.click('#quranCard [data-quran-save]');
+  await dPM.waitForFunction(() => document.querySelector('#quranCard [role="status"]')?.textContent.includes("Saved the Quran notes"), { timeout: 15000 });
+  check("The together class is saved once for each of the three children, stamped as the parent's",
+    (await pg("select count(*) from public.quran_notes q join public.students s on s.id=q.student_id join auth.users u on u.id=q.written_by where s.family_id='" + famA + "' and q.session='together' and q.read_text='Namaz steps and Dua Qunoot' and u.email<>'teacher@example.com'")) === "3");
+  check("Mayeda's reading and Hoorab's Friday recitation are saved, and the teacher's note for Anamta stays as theirs",
+    (await pg("select count(*) from public.quran_notes q join public.students s on s.id=q.student_id where (s.display_name='Mayeda' and q.session='reading' and q.read_text='Surah Al-Mulk ayat 1 to 10') or (s.display_name='Hoorab' and q.session='family' and q.read_text='Recited An-Nas well')")) === "2"
+    && (await pg("select count(*) from public.quran_notes q, auth.users u where u.email='teacher@example.com' and q.written_by=u.id and q.student_id='" + anamta + "'")) === "1");
+  await dPM.waitForSelector('#quranCard [data-quran-name]', { visible: true, timeout: 15000 });
+  await dPM.type('#quranCard [data-quran-name]', "Al-Ikhlas");
+  await dPM.click('#quranCard [data-quran-new-meaning]');
+  await dPM.click('#quranCard [data-quran-add]');
+  await dPM.waitForSelector('#quranCard [data-quran-memorised="surah|Al-Ikhlas"]', { timeout: 15000 });
+  check("The parent adds a surah Anamta learned by heart, with the meaning", (await pg("select kind || '|' || name || '|' || with_meaning from public.quran_memorised where student_id='" + anamta + "'")) === "surah|Al-Ikhlas|true"
+    && (await dPM.$eval('#quranCard [data-quran-counts]', d => d.innerText)).includes("Surahs: 1, 1 with the meaning"));
+  await dPM.type('#quranCard [data-quran-name]', "al-ikhlas");
+  await dPM.click('#quranCard [data-quran-add]');
+  await dPM.waitForFunction(() => document.querySelector('#quranCard [role="status"]')?.textContent.includes("already in"), { timeout: 15000 });
+  check("The same surah isn't added twice", (await pg("select count(*) from public.quran_memorised where student_id='" + anamta + "'")) === "1");
+}
 r = await fetch(APP + "/api/learner-logins", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tokPA }, body: JSON.stringify({ student_id: anamta, username: "anamta-lib", password: "Kid-pass-9" }) });
 const dKL = await newDevice();
 await dKL.goto(APP + "/learner.html");
