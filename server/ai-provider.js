@@ -8,6 +8,8 @@ import { aiOutOfCredits } from "./ai-errors.js";
 
 import { OLD_SPEECH_MODEL, OLD_TRANSCRIBE_MODEL, chooseSpeechModel, chooseTranscribeModel } from "./voice-models.js";
 let realtimeLogged = false;
+// OPENAI_BASE_URL (a stand-in in tests, or a proxy) applies to the Realtime voice too.
+export const realtimeUrl = base => base.replace(/^http/, "ws").replace(/\/+$/, "") + "/realtime";
 
 // OpenAI Responses API with structured output.
 export function openAiProvider({ apiKey, model, baseURL, client, transcribeModel, speechModel, speechVoice, realtime = realtimeSpeak, log = console } = {}) {
@@ -54,7 +56,7 @@ export function openAiProvider({ apiKey, model, baseURL, client, transcribeModel
       const instructions = "You are Zivora, a warm, friendly and playful tutor talking to a child. Speak clearly and a little slowly, with a kind, encouraging tone." +
         (language === "ur" ? " The text is in Urdu: speak natural Pakistani Urdu; read any English words in English." : " Read any Urdu words with natural Pakistani Urdu pronunciation.");
       try {
-        const { audio, transcript } = await realtime({ apiKey, model: ttsModel, voice, text, instructions });
+        const { audio, transcript } = await realtime({ apiKey, model: ttsModel, voice, text, instructions, ...(baseURL ? { url: realtimeUrl(baseURL) } : {}) });
         if (!realtimeLogged) { realtimeLogged = true; log.log?.(`Read-aloud is using ${ttsModel} (voice ${voice}).`); }
         if (!readFaithfully(text, transcript)) log.warn?.("Read-aloud may not match the text it was given (word check failed).");
         return audio;
