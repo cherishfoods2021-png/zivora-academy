@@ -719,6 +719,11 @@ check("The subject button shows the learner where she'll carry on", true);
   await d5.click('#menu [data-go="home"]');
   await d5.waitForSelector('#badgeList [data-badge="first-chat"]', { timeout: 15000 });
   check("My home shows her badges and what's coming up", (await d5.evaluate(() => document.getElementById("achievementsCard").innerText)).includes("Coming up"));
+  const want = aj.counts.chats * 10 + aj.counts.checkins * 15 + aj.counts.reflections * 5 + aj.counts.days * 5;
+  await d5.waitForFunction(() => !document.getElementById("pointsBox").hidden, { timeout: 15000 });
+  const shown = await d5.evaluate(() => [Number(document.getElementById("pointsTotal").textContent), document.getElementById("pointsBox").textContent]);
+  check("My home shows her learning points, counted from effort only (chats, check-ins, journal, days), with how she earns them", aj.points && aj.points.total === want && shown[0] === want && shown[0] > 0
+    && /Each chat you finish/.test(shown[1]) && !/score|level|mark|secure|correct answers|faster than/i.test(shown[1].replace("getting answers right", "")), String(shown[0]) + " vs " + want);
   check("My learning week counts her effort on each of the last seven days, today included, with no marks", Array.isArray(aj.week) && aj.week.length === 7 && aj.week[6].count >= 1
     && aj.next.every(b => b.need > 0 && b.have <= b.need), JSON.stringify({ week: aj.week, next: aj.next }));
   await d5.waitForSelector("#weekCard:not([hidden]) #weekChart svg", { timeout: 15000 });

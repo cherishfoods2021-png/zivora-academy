@@ -134,6 +134,29 @@ export function effortCounts({ sessions = [], checkins = [], reflections = [], d
   };
 }
 
+// Learning points (owner's ask, 26 Dec 2026): one running total a child can
+// check on My home. Effort only: points for finishing a chat or a check-in,
+// writing in the journal and each day of learning. Never for marks, right
+// answers or speed, never taken away, and never compared with anyone.
+export const POINTS = { chats: 10, checkins: 15, reflections: 5, days: 5 };
+export function pointsOf(counts) {
+  const c = counts || {};
+  const parts = Object.fromEntries(Object.entries(POINTS).map(([k, per]) => [k, (Math.max(0, Math.floor(Number(c[k]) || 0))) * per]));
+  return { total: Object.values(parts).reduce((a, b) => a + b, 0), parts };
+}
+// The same counts over only the last seven days (ending today), for "+N this week".
+export function weekRows({ sessions = [], checkins = [], reflections = [], dayOf = t => String(t).slice(0, 10), today }) {
+  const end = String(today).slice(0, 10);
+  const start = new Date(new Date(end + "T12:00:00Z").getTime() - 6 * 86400000).toISOString().slice(0, 10);
+  const inWeek = d => d && d >= start && d <= end;
+  return {
+    sessions: (sessions || []).filter(s => inWeek(dayOf(s.started_at))),
+    checkins: (checkins || []).filter(a => inWeek(dayOf(a.started_at))),
+    reflections: (reflections || []).filter(r => inWeek(r.reflected_on || dayOf(r.created_at))),
+    dayOf
+  };
+}
+
 export function achievements(counts, week = null) {
   const out = {
     counts,
