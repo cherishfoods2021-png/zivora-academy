@@ -6,6 +6,7 @@
 // Only this server writes check-ins and AI results (with the service_role key),
 // so a child cannot change their own marks. The learner's assigned teacher
 // approves each result; parents can read results but not approve them.
+import { aiOutOfCredits, AI_RESTING_MESSAGE } from "./ai-errors.js";
 import { messageMode } from "./voice-core.js";
 import { notifyWellbeing } from "./mailer.js";
 import { approvedLevel } from "./levels.js";
@@ -218,6 +219,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       res.status(201).json(forChild(created));
     } catch (e) {
       console.error("Starting a check-in failed:", e?.message || e);
+      if (aiOutOfCredits(e)) return res.status(503).json({ error: AI_RESTING_MESSAGE, resting: true });
       res.status(500).json({ error: "Zivora couldn't start the check-in. Please try again." });
     }
   });
@@ -309,6 +311,7 @@ export function assessmentRoutes({ requireUser, adminClient, ai, timeZone = "Asi
       res.json({ reply, question, done: false });
     } catch (e) {
       console.error("Check-in answer failed:", e?.message || e);
+      if (aiOutOfCredits(e)) return res.status(503).json({ error: AI_RESTING_MESSAGE, resting: true });
       res.status(500).json({ error: "Zivora had a problem. Please send your answer again." });
     }
   });

@@ -18,6 +18,7 @@ import {
 import { ageFrom, localDay, startLevel, offered } from "./assessment-core.js";
 import { refreshQuietly, withDecisions } from "./mastery.js";
 import { skillsForAi } from "./mastery-core.js";
+import { aiOutOfCredits, AI_RESTING_MESSAGE } from "./ai-errors.js";
 import { frameworkForAi, subjectKeyByName } from "./mastery-framework.js";
 import { curriculumForTutor } from "./curriculum-map.js";
 
@@ -177,6 +178,7 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
       res.status(201).json(forChild(created));
     } catch (e) {
       console.error("Starting a tutor session failed:", e?.message || e);
+      if (aiOutOfCredits(e)) return res.status(503).json({ error: AI_RESTING_MESSAGE, resting: true });
       res.status(500).json({ error: "Zivora couldn't start. Please try again." });
     }
   });
@@ -228,6 +230,7 @@ export function tutorSessionRoutes({ requireUser, adminClient, ai, timeZone = "A
       res.json({ reply, done: false, ...(resource ? { resource } : {}) });
     } catch (e) {
       console.error("Tutor message failed:", e?.message || e);
+      if (aiOutOfCredits(e)) return res.status(503).json({ error: AI_RESTING_MESSAGE, resting: true });
       res.status(500).json({ error: "Zivora had a problem. Please send that again." });
     }
   });
