@@ -5,6 +5,7 @@
 // message would.
 import express from "express";
 import rateLimit from "express-rate-limit";
+import { aiOutOfCredits, AI_RESTING_VOICE_MESSAGE } from "./ai-errors.js";
 import { VOICE_LIMITS, audioType, checkAudio, cleanLanguage, cleanSpeakText, dailyBudget } from "./voice-core.js";
 
 export function voiceRoutes({ requireUser, ai, timeZone = "Asia/Karachi", now = () => new Date() }) {
@@ -47,6 +48,7 @@ export function voiceRoutes({ requireUser, ai, timeZone = "Asia/Karachi", now = 
       res.json({ text, lang: language });
     } catch (e) {
       console.error("Transcribing failed:", e?.message || e);
+      if (aiOutOfCredits(e)) return res.status(503).json({ error: AI_RESTING_VOICE_MESSAGE, resting: true });
       res.status(502).json({ error: "Zivora couldn't listen just now. Please try again or type it." });
     }
   });
@@ -61,6 +63,7 @@ export function voiceRoutes({ requireUser, ai, timeZone = "Asia/Karachi", now = 
       res.set({ "Content-Type": "audio/mpeg", "Cache-Control": "no-store" }).send(audio);
     } catch (e) {
       console.error("Speaking failed:", e?.message || e);
+      if (aiOutOfCredits(e)) return res.status(503).json({ error: AI_RESTING_VOICE_MESSAGE, resting: true });
       res.status(502).json({ error: "Zivora couldn't read that aloud just now." });
     }
   });

@@ -7,7 +7,7 @@ Last checked: 23 December 2026. "Live" means it is merged to `main`, deployed on
 |---|---|
 | Hosting | Live. One Node.js service on Railway (Singapore) serves the pages and the API, and deploys from `main`. |
 | Database and sign-in | Live. Supabase project `zivora-academy-live` (Mumbai, ap-south-1, **free plan**), migrations 001 to 028 and 031 to 046 applied (029 and 030 are not used: the library and workload migrations were renumbered 033 and 034 after the learner portal's 031 and 032 went live first). |
-| AI provider | Live. OpenAI, called only from the server and swappable through `server/ai-provider.js`. The model is set by `OPENAI_MODEL` on Railway. |
+| AI provider | Live. OpenAI, called only from the server and swappable through `server/ai-provider.js`. The model is set by `OPENAI_MODEL` on Railway. It runs on prepaid OpenAI credits: on 26 Dec 2026 they ran out and the tutor, check-ins and voice stopped until credits were added. Since then a child sees a calm "helper is having a rest, tell a grown-up" message in that case (`server/ai-errors.js`). |
 | Custom domain | Not set up. It is pending at Domain.pk, so the Railway address is used. |
 
 ## Features
