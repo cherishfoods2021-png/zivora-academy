@@ -21,9 +21,11 @@ const aiSeen = [];
 // EMAIL_API_URL=http://127.0.0.1:3998/emails).
 const emailsSeen = [];
 // And for OpenAI's speech endpoints (voice chat): any recording is heard as
-// "15" in English or "پندرہ" in Urdu; speech comes back as a tiny fake MP3.
+// "15" in English or "پندرہ" in Urdu; speech comes back as a tiny fake MP3
+// from the old speech endpoint, or as PCM over a stand-in Realtime WebSocket
+// (/v1/realtime, the read-aloud voice since 26 Dec 2026).
 const audioSeen = [];
-http.createServer((req, res) => {
+const aiServer = http.createServer((req, res) => {
   let body = "";
   req.on("data", c => body += c.toString("latin1"));
   req.on("end", () => {
@@ -109,7 +111,47 @@ http.createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ id: "resp_1", object: "response", created_at: 1, status: "completed", model: "fake", output: [{ type: "message", id: "m1", status: "completed", role: "assistant", content: [{ type: "output_text", text, annotations: [] }] }] }));
   });
-}).listen(3998);
+});
+aiServer.on("upgrade", async (req, sock) => {
+  if (!req.url.startsWith("/v1/realtime")) return sock.destroy();
+  const { createHash } = await import("node:crypto");
+  const accept = createHash("sha1").update(req.headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
+  sock.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
+  const model = new URL(req.url, "http://x").searchParams.get("model");
+  const send = obj => {
+    const p = Buffer.from(JSON.stringify(obj));
+    const h = p.length < 126 ? Buffer.from([0x81, p.length]) : Buffer.from([0x81, 126, p.length >> 8, p.length & 255]);
+    sock.write(Buffer.concat([h, p]));
+  };
+  let buf = Buffer.alloc(0), session = null;
+  sock.on("error", () => {});
+  sock.on("data", d => {
+    buf = Buffer.concat([buf, d]);
+    while (buf.length >= 2) {
+      let len = buf[1] & 0x7f, off = 2;
+      if (len === 126) { if (buf.length < 4) return; len = buf.readUInt16BE(2); off = 4; }
+      else if (len === 127) { if (buf.length < 10) return; len = Number(buf.readBigUInt64BE(2)); off = 10; }
+      if (buf.length < off + 4 + len) return;
+      const mask = buf.subarray(off, off + 4);
+      const data = Buffer.from(buf.subarray(off + 4, off + 4 + len)).map((b, k) => b ^ mask[k % 4]);
+      const opcode = buf[0] & 0x0f;
+      buf = buf.subarray(off + 4 + len);
+      if (opcode === 8) return sock.end();
+      if (opcode !== 1) continue;
+      const ev = JSON.parse(data.toString("utf8"));
+      if (ev.type === "session.update") session = ev.session;
+      if (ev.type === "conversation.item.create") {
+        const input = ev.item.content[0].text;
+        audioSeen.push({ kind: "speak", model, input, instructions: session?.instructions || "", voice: session?.audio?.output?.voice });
+      }
+      if (ev.type === "response.create") {
+        send({ type: "response.output_audio.delta", delta: Buffer.alloc(960).toString("base64") });
+        send({ type: "response.done", response: { status: "completed" } });
+      }
+    }
+  });
+});
+aiServer.listen(3998);
 
 async function mkUser(email) {
   const { data, error } = await admin.auth.admin.createUser({ email, password: "Test-pass-123", email_confirm: true });
@@ -1155,7 +1197,7 @@ check("A learner opening the parent dashboard is sent to her own space, nothing 
   check("Voice is for learners only: a parent gets 403, no sign-in 401", r.status === 403 && r2.status === 403 && r3.status === 401, [r.status, r2.status, r3.status].join());
   r = await vApi("/transcribe?lang=ur", vToken, Buffer.alloc(4000, 1), "audio/webm;codecs=opus");
   const heard = await r.json();
-  check("A learner's Urdu recording comes back as Urdu text", r.status === 200 && heard.text === "پندرہ" && audioSeen.at(-1).lang === "ur" && audioSeen.at(-1).model === "gpt-4o-mini-transcribe", JSON.stringify(heard));
+  check("A learner's Urdu recording comes back as Urdu text", r.status === 200 && heard.text === "پندرہ" && audioSeen.at(-1).lang === "ur" && audioSeen.at(-1).model === "gpt-transcribe", JSON.stringify(heard));
   r = await vApi("/transcribe", vToken, "<script>", "text/html");
   check("Only audio is accepted (415)", r.status === 415, String(r.status));
 
@@ -1182,6 +1224,7 @@ check("A learner opening the parent dashboard is sent to her own space, nothing 
   const vRow = await pg("select (items->0->>'spoken') || '|' || (items->0->>'lang') || '|' || (select string_agg(t->>'via', ',') from jsonb_array_elements(transcript) t where t->>'role'='user') from public.ai_assessments where student_id='" + anamta + "' and subject=(select subject from public.ai_assessments where student_id='" + anamta + "' order by started_at desc limit 1)");
   check("The spoken answer is saved as text marked spoken; no recording is stored", vRow === "true|ur|voice" && (await pg("select count(*) from information_schema.columns where table_schema='public' and data_type='bytea'")) === "0", vRow);
   check("Zivora's questions are read aloud to her (greeting, then the next question)", audioSeen.filter(a => a.kind === "speak").length >= spokeBefore + 2 && audioSeen.at(-1).instructions.includes("Urdu"));
+  check("Read-aloud uses the Realtime voice (gpt-realtime-2.1-mini, coral), told to read word for word", audioSeen.at(-1).model === "gpt-realtime-2.1-mini" && audioSeen.at(-1).voice === "coral" && audioSeen.at(-1).instructions.includes("word for word"), audioSeen.at(-1).model);
   check("Her spoken answer shows a microphone, and every Zivora message has a Listen button", await d5.evaluate(() =>
     [...document.querySelectorAll("#checkInMessages .bubble.me")].some(b => b.textContent.includes("🎤")) &&
     [...document.querySelectorAll("#checkInMessages .bubble.zivora")].every(b => b.querySelector("button.say"))));

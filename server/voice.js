@@ -6,7 +6,7 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
 import { aiOutOfCredits, AI_RESTING_VOICE_MESSAGE } from "./ai-errors.js";
-import { VOICE_LIMITS, audioType, checkAudio, cleanLanguage, cleanSpeakText, dailyBudget } from "./voice-core.js";
+import { VOICE_LIMITS, audioMime, audioType, checkAudio, cleanLanguage, cleanSpeakText, dailyBudget } from "./voice-core.js";
 
 export function voiceRoutes({ requireUser, ai, timeZone = "Asia/Karachi", now = () => new Date() }) {
   const router = express.Router();
@@ -60,7 +60,7 @@ export function voiceRoutes({ requireUser, ai, timeZone = "Asia/Karachi", now = 
     if (!speakBudget.take(req.user.id, today(), t.text.length)) return res.status(429).json({ error: "Zivora has read aloud a lot today. You can read the messages, and listening is back tomorrow." });
     try {
       const audio = await ai.speak({ text: t.text, language: cleanLanguage(req.body?.lang) });
-      res.set({ "Content-Type": "audio/mpeg", "Cache-Control": "no-store" }).send(audio);
+      res.set({ "Content-Type": audioMime(audio), "Cache-Control": "no-store" }).send(audio);
     } catch (e) {
       console.error("Speaking failed:", e?.message || e);
       if (aiOutOfCredits(e)) return res.status(503).json({ error: AI_RESTING_VOICE_MESSAGE, resting: true });
