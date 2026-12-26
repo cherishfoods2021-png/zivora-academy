@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
-import { audioType, checkAudio, cleanLanguage, cleanSpeakText, messageMode, modeTag, VOICE_LIMITS, VOICE_RULES, CHECKIN_VOICE_RULES } from "./voice-core.js";
+import { audioMime, audioType, checkAudio, cleanLanguage, cleanSpeakText, messageMode, modeTag, VOICE_LIMITS, VOICE_RULES, CHECKIN_VOICE_RULES } from "./voice-core.js";
 import { voiceRoutes } from "./voice.js";
 import { turnInput, tutorInstructions, evidenceFrom, forChild } from "./tutor-core.js";
 import { turnInput as checkInTurnInput, assessorInstructions } from "./assessment-core.js";
@@ -64,21 +64,56 @@ test("evidence and the child's view mark spoken messages", () => {
   assert.equal(v.messages[0].spoken, true);
 });
 
-test("the OpenAI provider sends recordings and text to the audio endpoints", async () => {
+test("the OpenAI provider sends recordings to the new listening model and reads aloud with the Realtime voice", async () => {
   const seen = {};
   const client = { audio: {
     transcriptions: { create: async args => { seen.t = args; return { text: "  چار  " }; } },
     speech: { create: async args => { seen.s = args; return { arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer }; } }
   } };
-  const p = openAiProvider({ model: "m", client, transcribeModel: "stt-x" });
+  const realtime = async args => { seen.r = args; return { audio: Buffer.from("RIFF....WAVEdata"), transcript: args.text }; };
+  const quiet = { log() {}, warn() {} };
+  const p = openAiProvider({ model: "m", client, realtime, log: quiet });
   assert.equal(await p.transcribe({ audio: Buffer.alloc(2000), mime: "audio/webm", language: "ur" }), "چار");
-  assert.equal(seen.t.model, "stt-x");
+  assert.equal(seen.t.model, "gpt-transcribe");
   assert.equal(seen.t.language, "ur");
   assert.equal(seen.t.file.name, "speech.webm");
   const audio = await p.speak({ text: "شاباش!", language: "ur" });
-  assert.deepEqual([...audio], [1, 2, 3]);
+  assert.equal(audio.toString("latin1", 0, 4), "RIFF");
+  assert.equal(seen.r.model, "gpt-realtime-2.1-mini");
+  assert.equal(seen.r.voice, "coral");
+  assert.match(seen.r.instructions, /Urdu/);
+  assert.equal(seen.s, undefined);
+  // A Railway setting that still names a retiring model is ignored.
+  const old = openAiProvider({ model: "m", client, realtime, log: quiet, speechModel: "gpt-4o-mini-tts", transcribeModel: "gpt-4o-mini-transcribe" });
+  await old.speak({ text: "Well done!", language: "en" });
+  assert.equal(seen.r.model, "gpt-realtime-2.1-mini");
+  await old.transcribe({ audio: Buffer.alloc(2000), mime: "audio/webm", language: "en" });
+  assert.equal(seen.t.model, "gpt-transcribe");
+});
+
+test("until OpenAI switches them off, the older voice models are a fallback, but not when credits run out", async () => {
+  const seen = { t: [] };
+  const quiet = { log() {}, warn() {} };
+  const client = { audio: {
+    transcriptions: { create: async args => { seen.t.push(args.model); if (args.model === "gpt-transcribe") throw Object.assign(new Error("400 bad model"), { status: 400 }); return { text: "four" }; } },
+    speech: { create: async args => { seen.s = args; return { arrayBuffer: async () => new Uint8Array([7]).buffer }; } }
+  } };
+  const p = openAiProvider({ model: "m", client, log: quiet, realtime: async () => { throw new Error("The Realtime connection closed early (1006)."); } });
+  assert.equal(await p.transcribe({ audio: Buffer.alloc(2000), mime: "audio/webm" }), "four");
+  assert.deepEqual(seen.t, ["gpt-transcribe", "gpt-4o-mini-transcribe"]);
+  assert.deepEqual([...(await p.speak({ text: "Well done!" }))], [7]);
   assert.equal(seen.s.model, "gpt-4o-mini-tts");
-  assert.match(seen.s.instructions, /Urdu/);
+  assert.equal(seen.s.voice, "coral");
+  const broke = openAiProvider({ model: "m", client, log: quiet, realtime: async () => { throw Object.assign(new Error("You have no credits remaining."), { code: "insufficient_quota", status: 429 }); } });
+  seen.s = undefined;
+  await assert.rejects(broke.speak({ text: "Well done!" }), /no credits/);
+  assert.equal(seen.s, undefined);
+});
+
+test("speak answers are sent with the right audio type", () => {
+  assert.equal(audioMime(Buffer.from("RIFF\0\0\0\0WAVEfmt ")), "audio/wav");
+  assert.equal(audioMime(Buffer.from("ID3fake")), "audio/mpeg");
+  assert.equal(audioMime(null), "audio/mpeg");
 });
 
 // The routes, with a stand-in sign-in and AI.
