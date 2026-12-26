@@ -292,6 +292,7 @@
       if (!r.ok) throw new Error();
       // Shared with My avatar, where each badge unlocks a reward.
       window.ZivoraLastAchievements = a;
+      showPoints(a.points, a.counts);
       window.dispatchEvent(new CustomEvent("zivora:achievements", { detail: a }));
       list.replaceChildren(...(a.earned || []).map(b => { const n = el("span", "badge", b.icon + " " + b.title); n.dataset.badge = b.key; return n; }));
       if (!(a.earned || []).length) list.replaceChildren(el("p", "muted", "Your first badge is one chat with Zivora away!"));
@@ -311,10 +312,28 @@
       showWeek(a.week);
     } catch (_) {
       list.replaceChildren(el("p", "muted", "Your badges couldn't load. Try again later."));
+      if ($("pointsBox")) $("pointsBox").hidden = true;
       next.textContent = "";
       $("badgeProgress").replaceChildren();
       $("weekCard").hidden = true;
     }
+  }
+
+  // Learning points: one running total from effort (chats, check-ins, journal,
+  // days of learning), worked out on the server. Never marks, never compared.
+  function showPoints(p, counts) {
+    const box = $("pointsBox");
+    if (!box || !p || typeof p.total !== "number") { if (box) box.hidden = true; return; }
+    box.hidden = false;
+    $("pointsTotal").textContent = String(p.total);
+    $("pointsWeek").textContent = p.week > 0 ? `+${p.week} this week. Keep going!` : "Learn today to earn your first points this week!";
+    const per = p.per || {}, c = counts || {}, n = (k, one, many) => { const v = Number(c[k]) || 0; return `${v} ${v === 1 ? one : many}`; };
+    $("pointsList").replaceChildren(...[
+      ["chats", "💬 Each chat you finish with Zivora", n("chats", "chat", "chats")],
+      ["checkins", "✅ Each check-in you finish", n("checkins", "check-in", "check-ins")],
+      ["reflections", "📔 Each journal entry", n("reflections", "entry", "entries")],
+      ["days", "📅 Each day you learn", n("days", "day", "days")]
+    ].map(([k, what, have]) => { const li = el("li", null, `${what}: ${per[k] || 0} points (you have ${have}, ${(p.parts || {})[k] || 0} points)`); li.dataset.points = k; return li; }));
   }
 
   // My learning week: how many chats, check-ins and journal entries on each of

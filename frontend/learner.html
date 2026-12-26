@@ -69,6 +69,11 @@
   .today p.line { padding:12px 18px; border-radius:11px; }
   .note { margin:8px 0 0; }
   .badges { display:flex; flex-wrap:wrap; gap:8px; }
+  .points { background:#FFF8DC; border:2px solid #F4CB45; border-radius:16px; padding:10px 14px; margin:0 0 12px; }
+  .points-total { margin:0; font-size:22px; font-weight:700; color:var(--deep, #1b3a6b); }
+  .points-total strong { font-size:30px; }
+  .points p.muted { margin:2px 0 0; }
+  .points ul { margin:6px 0; padding-left:20px; }
   .comments { display:grid; gap:6px; margin:8px 0; }
   .badge { background:var(--sun); border-radius:14px; padding:10px 14px; font-weight:600; }
   /* Sky and sunshine: a colour for each subject, Today lines and charts. */
@@ -223,6 +228,11 @@
     </section>
     <section class="card" id="achievementsCard">
       <h2>My achievements</h2>
+      <div class="points" id="pointsBox" hidden>
+        <p class="points-total"><span aria-hidden="true">⭐</span> <strong id="pointsTotal">0</strong> learning points</p>
+        <p class="muted" id="pointsWeek"></p>
+        <details id="pointsHow"><summary>How I earn points</summary><ul id="pointsList"></ul><p class="muted note">Points are for learning and trying, never for being fast or getting answers right. They never go down.</p></details>
+      </div>
       <p class="muted" style="margin-top:0" data-older-only>For trying, exploring and thinking about your learning. Every badge stays yours.</p>
       <div class="badges" id="badgeList"></div>
       <div id="badgeProgress"></div>

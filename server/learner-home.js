@@ -12,7 +12,7 @@ import { ageFrom, localDay, offered } from "./assessment-core.js";
 import { TUTOR_SUBJECTS, TUTOR_LIMITS } from "./tutor-core.js";
 import { loadLevels } from "./levels.js";
 import { levelsFor, childView } from "./levels-core.js";
-import { ageBand, holidayOn, todayList, unitsBySubject, effortCounts, achievements, effortWeek } from "./learner-home-core.js";
+import { ageBand, holidayOn, todayList, unitsBySubject, effortCounts, achievements, effortWeek, pointsOf, weekRows, POINTS } from "./learner-home-core.js";
 
 export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/Karachi", now = () => new Date() }) {
   const router = express.Router();
@@ -94,7 +94,11 @@ export function learnerHomeRoutes({ requireUser, adminClient, timeZone = "Asia/K
       if (sessions.error || checkins.error || reflections.error) throw sessions.error || checkins.error || reflections.error;
       const dayOf = t => localDay(t, timeZone);
       const rows = { sessions: sessions.data, checkins: checkins.data, reflections: reflections.data, dayOf };
-      res.json(achievements(effortCounts(rows), effortWeek({ ...rows, today: localDay(now(), timeZone) })));
+      const today = localDay(now(), timeZone);
+      const counts = effortCounts(rows);
+      const out = achievements(counts, effortWeek({ ...rows, today }));
+      out.points = { ...pointsOf(counts), week: pointsOf(effortCounts(weekRows({ ...rows, today }))).total, per: POINTS };
+      res.json(out);
     } catch (e) {
       console.error("Loading achievements failed:", e?.message || e);
       res.status(500).json({ error: "Your achievements couldn't load. Please try again." });

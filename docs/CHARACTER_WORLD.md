@@ -69,3 +69,6 @@ Each phase is a separate piece of work and goes live only with the owner's yes.
 - No database change: rewards are worked out from the badges, and the choice is kept in the avatar's look like any other. The lock is on the page; the database accepts any of Zivora's choices, so a child who got round the page could wear a reward early. Nothing is compared, so that harms no one; a database check can be added later if wanted.
 - Code: `REWARDS`, `locked()` and `unlockedOnly()` in `frontend/avatar-core.js` (and the 2D drawings), the 3D shapes in `frontend/avatar3d-core.js`, the Rewards tab in `frontend/avatar-view.js`. Tests in `frontend/avatar-core.test.js`, `frontend/avatar3d-core.test.js` and the browser test.
 
+## Learning points (26 Dec 2026)
+- My home's achievements card shows one running total of ⭐ learning points, "+N this week" and "How I earn points": 10 for each chat finished with Zivora, 15 for each check-in finished, 5 for each journal entry, 5 for each day of learning. Effort only, never marks or speed; it never goes down and is never shown beside another child's. Worked out on the server with the badges, so no database change.
+

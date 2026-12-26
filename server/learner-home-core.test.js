@@ -161,3 +161,22 @@ test("an online class shows a Join line all day on its Join days, only with a Zo
   for (const bad of ["http://zoom.us/j/1", "https://meet.google.com.evil.com/x", "javascript:alert(1)", "https://example.com/", "https://meet.google.com/a b", null])
     assert.equal(joinLink(bad), null, String(bad));
 });
+
+test("learning points count effort only, never go down, and the week counts only the last 7 days", async () => {
+  const { pointsOf, weekRows, POINTS } = await import("./learner-home-core.js");
+  assert.deepEqual(POINTS, { chats: 10, checkins: 15, reflections: 5, days: 5 });
+  const p = pointsOf({ chats: 3, checkins: 1, reflections: 2, days: 4, subjects: 9 });
+  assert.equal(p.total, 30 + 15 + 10 + 20);
+  assert.deepEqual(p.parts, { chats: 30, checkins: 15, reflections: 10, days: 20 });
+  assert.equal(pointsOf(null).total, 0);
+  assert.equal(pointsOf({ chats: -5, days: "x" }).total, 0);
+  // More effort never lowers the total
+  assert.ok(pointsOf({ chats: 4, checkins: 1, reflections: 2, days: 4 }).total > p.total);
+  const rows = {
+    sessions: [{ status: "finished", learner_messages: 2, subject: "Mathematics", started_at: "2027-01-10T05:00:00Z" }, { status: "finished", learner_messages: 2, subject: "Mathematics", started_at: "2027-01-01T05:00:00Z" }],
+    checkins: [{ subject: "Science", finished_at: "2027-01-09T06:00:00Z", started_at: "2027-01-09T05:00:00Z" }],
+    reflections: [{ reflected_on: "2027-01-04" }, { reflected_on: "2027-01-03" }]
+  };
+  const w = weekRows({ ...rows, today: "2027-01-10" });
+  assert.deepEqual([w.sessions.length, w.checkins.length, w.reflections.length], [1, 1, 1]);
+});
