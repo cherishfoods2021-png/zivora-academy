@@ -695,7 +695,7 @@ await d5.waitForSelector('#menu [data-go="learn"]', { visible: true, timeout: 15
 await d5.click('#menu [data-go="learn"]');
 await d5.waitForSelector('#tutorSubjects button[data-subject="maths"]:not([disabled])', { timeout: 15000 });
 check("The learner's note is not shown again after she pressed Got it", await d5.evaluate(() => document.getElementById("childNotice").hidden));
-check("The learner sees nine tutor subjects, Pakistan Studies included (Islamic studies only when chosen)", (await d5.$$eval("#tutorSubjects button", b => b.map(x => x.dataset.subject))).join() === "maths,english,science,logic,coding,creativity,life,urdu,pakistan");
+check("The learner sees ten tutor subjects, Spoken English and Pakistan Studies included (Islamic studies only when chosen)", (await d5.$$eval("#tutorSubjects button", b => b.map(x => x.dataset.subject))).join() === "maths,english,spoken,science,logic,coding,creativity,life,urdu,pakistan");
 await d5.click('#tutorSubjects button[data-subject="maths"]');
 await d5.waitForFunction(() => document.querySelectorAll("#tutorMessages .bubble").length >= 1, { timeout: 15000 });
 async function tutorSay(text) {
@@ -1292,8 +1292,10 @@ check("A learner opening the parent dashboard is sent to her own space, nothing 
   const spMine = await (await tApi("/mine", vToken)).json();
   check("Spoken English is a lesson in Learn with Zivora, with pronunciation checks switched on", spMine.subjects.some(x => x.key === "spoken" && x.name === "Spoken English" && x.spoken) && spMine.pronunciation === true);
   await d5.click("#tutorBack");
+  // Back reloads the subject list, so wait for the new buttons before tapping one.
+  await sleep(1500);
   await d5.waitForSelector('#tutorSubjects button[data-subject="spoken"]:not([disabled])', { timeout: 15000 });
-  await d5.click('#tutorSubjects button[data-subject="spoken"]');
+  await d5.evaluate(() => document.querySelector('#tutorSubjects button[data-subject="spoken"]').click());
   await d5.waitForSelector("#tutorMessages .sayit [data-say-it-mic]", { visible: true, timeout: 15000 });
   const spOpen = aiSeen.filter(x => x.name === "zivora_spoken_open").at(-1);
   check("The speaking coach is told about today's role-play scene for her English stage, and gets the Speaking and listening goals",
