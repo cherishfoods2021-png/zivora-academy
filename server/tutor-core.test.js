@@ -64,7 +64,7 @@ test("evidence is kept only when the AI recorded a real attempt", () => {
 test("the child sees only the conversation and the friendly next line", () => {
   const out = forChild({ id: "1", subject: "Science", status: "finished", transcript: [{ role: "assistant", text: "Hi" }, { role: "user", text: "Hello" }],
     evidence: [{ result: "correct" }], summary: { for_child: "Next time: magnets!", misconceptions: "secret" } });
-  assert.deepEqual(out, { id: "1", subject: "Science", done: true, messages: [{ from: "zivora", text: "Hi" }, { from: "me", text: "Hello" }], next: "Next time: magnets!" });
+  assert.deepEqual(out, { id: "1", subject: "Science", done: true, messages: [{ i: 0, from: "zivora", text: "Hi" }, { i: 1, from: "me", text: "Hello" }], next: "Next time: magnets!" });
 });
 
 test("schemas are strict and list every property as required", () => {
@@ -91,7 +91,10 @@ test("every check-in subject has the same name as a tutor subject, so evidence l
     assert.ok(PLAN_SUBJECTS.includes(s.name), s.name);
   }
   assert.equal(Object.keys(SUBJECTS).length, 10);
-  assert.equal(Object.keys(TUTOR_SUBJECTS).length, 10);
+  // The ten check-in subjects, plus Spoken English, a speaking lesson whose
+  // evidence counts toward English (docs/SPOKEN_ENGLISH.md).
+  assert.equal(Object.keys(TUTOR_SUBJECTS).length, 11);
+  assert.equal(TUTOR_SUBJECTS.spoken.records, "English");
   // Every check-in subject is a Mastery Framework subject with the same key.
   const { SUBJECTS: FW } = await import("./mastery-framework.js");
   for (const [k, s] of Object.entries(SUBJECTS)) assert.equal(FW[k]?.name, s.name, k);

@@ -456,8 +456,11 @@
   // ---------- learning with the AI tutor ----------
   // The server loads what the tutor knows from this child's records and keeps
   // the conversation; this page only shows the messages.
-  let tutor = null;
+  let tutor = null, tutorInfo = { pronunciation: false };
   const QUICK_LABELS = { another_way: "Explain another way", example: "Show me an example", try_alone: "Let me try alone", break: "I need a break" };
+  // Spoken English only (docs/SPOKEN_ENGLISH.md).
+  const SPOKEN_LABELS = { slowly: "Say it slowly", urdu_help: "Help in Urdu", new_scene: "New scene" };
+  const isSpokenLesson = () => Boolean(tutor && tutor.subject === "Spoken English");
   async function tutorApi(method, path, body) {
     const { data: { session } } = await sb.auth.getSession();
     const r = await fetch("/api/tutor-sessions" + path, {
@@ -490,6 +493,56 @@
     box.append(card);
     box.scrollTop = box.scrollHeight;
   }
+  // "Say it like me": Zivora's sentence to say back. Only the newest card
+  // stays; the page sends its number (i), and the server reads the sentence
+  // from the saved conversation.
+  function sayItCard(line, i) {
+    if (!line) return;
+    const box = $("tutorMessages");
+    for (const old of box.querySelectorAll(".sayit")) old.remove();
+    const card = el("div", "sayit");
+    card.dataset.sayIt = String(i);
+    const hear = el("button", "light", "🔊 Hear it");
+    hear.type = "button";
+    hear.addEventListener("click", () => V && V.speak(line, { force: true }));
+    const say = el("button", "mic", "🎤 Say it");
+    say.type = "button";
+    say.dataset.sayItMic = "";
+    const actions = el("p", "actions");
+    actions.append(hear, say);
+    card.append(el("small", "muted", "Say it like me"), el("strong", "line", line), actions);
+    box.append(card);
+    box.scrollTop = box.scrollHeight;
+    if (V) V.attachSayIt(say, { onStatus: t => { $("tutorMsg").textContent = t; }, onWav: blob => sendSayIt(blob, line, i) });
+  }
+  async function sendSayIt(blob, line, i) {
+    const msg = $("tutorMsg");
+    msg.textContent = "";
+    if (!tutor) return;
+    if (!tutorInfo.pronunciation) {
+      // Pronunciation checks are off: send what Zivora heard as a spoken message.
+      try { const text = await V.transcribe(blob); await sendTutor({ text, via: "voice" }, text, true); }
+      catch (e) { msg.textContent = e.message; }
+      return;
+    }
+    const { data: { session } } = await sb.auth.getSession();
+    try {
+      const r = await fetch("/api/tutor-sessions/" + tutor.id + "/say-it?msg=" + encodeURIComponent(i), {
+        method: "POST", headers: { "Content-Type": "audio/wav", Authorization: "Bearer " + (session ? session.access_token : "") }, body: blob
+      });
+      const data = await r.json().catch(() => ({}));
+      if (r.status === 503 && data.off) { tutorInfo.pronunciation = false; return sendSayIt(blob, line, i); }
+      if (!r.ok) { msg.textContent = data.error || "Zivora couldn't check that. Please try again."; return; }
+      tutorBubble("me", data.heard || line, true);
+      tutorBubble("zivora", data.reply);
+      if (V) V.speak(data.reply);
+      if (data.say_it) sayItCard(data.say_it, data.i);
+      if (data.done) tutorDone(true, data.next);
+    } catch (_) { msg.textContent = "Zivora couldn't check that. Please try again."; }
+  }
+  function paintQuick() {
+    for (const b of $("tutorQuick").children) b.hidden = Boolean(b.dataset.spokenOnly) && !isSpokenLesson();
+  }
   function tutorDone(done, next) {
     $("tutorForm").hidden = done;
     $("tutorDone").hidden = !done;
@@ -502,6 +555,9 @@
     $("tutorChat").hidden = false;
     $("tutorMessages").replaceChildren();
     for (const m of data.messages) { tutorBubble(m.from, m.text, m.spoken); if (m.resource) resourceCard(m.resource); }
+    const lastSay = data.done ? null : [...data.messages].reverse().find(m => m.from === "zivora");
+    if (lastSay && lastSay.say_it) sayItCard(lastSay.say_it, lastSay.i);
+    paintQuick();
     tutorDone(data.done, data.next);
   }
   function showTutorPick() {
@@ -516,6 +572,7 @@
     msg.textContent = "";
     try {
       const data = await tutorApi("GET", "/mine");
+      tutorInfo = { pronunciation: Boolean(data.pronunciation) };
       if (data.open) return showTutorChat(data.open);
       box.replaceChildren(...data.subjects.map(s => {
         const b = el("button", null, s.name);
@@ -554,6 +611,7 @@
       const r = await tutorApi("POST", "/" + tutor.id + "/message", { ...body, lang: V ? V.lang() : "en" });
       tutorBubble("zivora", r.reply);
       if (r.resource) resourceCard(r.resource);
+      if (r.say_it) sayItCard(r.say_it, r.i);
       if (V) V.speak(r.reply);
       if (r.done) tutorDone(true, r.next);
       return true;
@@ -567,10 +625,11 @@
       for (const b of $("tutorQuick").children) b.disabled = false;
     }
   }
-  for (const [key, label] of Object.entries(QUICK_LABELS)) {
+  for (const [key, label] of [...Object.entries(QUICK_LABELS), ...Object.entries(SPOKEN_LABELS)]) {
     const b = el("button", null, label);
     b.type = "button";
     b.dataset.quick = key;
+    if (SPOKEN_LABELS[key]) { b.dataset.spokenOnly = "1"; b.hidden = true; }
     b.addEventListener("click", () => sendTutor({ quick: key }, label));
     $("tutorQuick").append(b);
   }

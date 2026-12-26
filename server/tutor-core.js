@@ -7,10 +7,14 @@
 import { objectiveFor } from "./mastery-framework.js";
 import { resourceForChild } from "./curriculum-map.js";
 import { messageMode, modeTag, VOICE_RULES } from "./voice-core.js";
+import { SPOKEN_SUBJECT, SPOKEN_GUIDE, pronunciationNote, pronunciationLine } from "./spoken-english-core.js";
 
 export const TUTOR_SUBJECTS = {
   maths: { name: "Mathematics", hint: "Numbers, shapes, problems" },
   english: { name: "English", hint: "Reading, words, writing" },
+  // A speaking coach (docs/SPOKEN_ENGLISH.md). Its evidence counts toward
+  // English (records), mostly the Speaking and listening strand.
+  spoken: { name: SPOKEN_SUBJECT, hint: "Talk, role-play and say it clearly", records: "English", spoken: true, guide: SPOKEN_GUIDE },
   science: { name: "Science", hint: "How the world works" },
   logic: { name: "Logical reasoning", hint: "Patterns and puzzles" },
   coding: { name: "Coding & technology", hint: "Step-by-step thinking" },
@@ -40,8 +44,18 @@ export const QUICK = {
   another_way: "Can you explain it another way?",
   example: "Can you show me an example?",
   try_alone: "Let me try one on my own.",
-  break: "I need a break."
+  break: "I need a break.",
+  // Spoken English only (the page shows them in that lesson).
+  slowly: "Can you say that again slowly?",
+  urdu_help: "Can you help me in Urdu, please?",
+  new_scene: "Can we try a new scene?"
 };
+export const SPOKEN_QUICK = ["slowly", "urdu_help", "new_scene"];
+
+// The subject a session's evidence and records belong to: Spoken English
+// counts toward English.
+export const recordSubject = name => Object.values(TUTOR_SUBJECTS).find(s => s.name === name)?.records || name;
+export const isSpoken = name => Boolean(Object.values(TUTOR_SUBJECTS).find(s => s.name === name)?.spoken);
 
 export const RESULTS = ["correct", "partially_correct", "incorrect", "not_attempted", "unclear"];
 export const SUPPORT = ["independent", "prompt", "hint", "explanation", "worked_example"];
@@ -82,7 +96,7 @@ function programmeFrom(pathway, lesson) {
   };
 }
 
-export function tutorContext({ student, age, subject, assessments = [], mastery = [], sessions = [], tracked = null, pathway = null, lesson = null, framework = null, curriculum = null }) {
+export function tutorContext({ student, age, subject, assessments = [], mastery = [], sessions = [], tracked = null, pathway = null, lesson = null, framework = null, curriculum = null, spoken = null }) {
   const programme = programmeFrom(pathway, lesson);
   const last = sessions[0];
   return {
@@ -99,6 +113,7 @@ export function tutorContext({ student, age, subject, assessments = [], mastery 
     ...(tracked ? { tracked_skills: tracked.known_skills, due_for_recall: tracked.due_for_recall } : {}),
     ...(framework ? { framework } : {}),
     ...(curriculum ? { curriculum } : {}),
+    ...(spoken ? { spoken_english: spoken } : {}),
     skills: mastery.slice(0, 12).map(m => ({ skill: clip(m.skill, 120), status: clip(m.status, 40), date: m.observed_on || null })),
     earlier_sessions: sessions.slice(0, 3).map(s => ({
       date: clip(s.started_at, 10),
@@ -265,6 +280,18 @@ export const TURN_SCHEMA = {
   }
 };
 
+// Spoken English adds the sentence for the child to say back (may be empty).
+export const SPOKEN_OPEN_SCHEMA = {
+  ...OPEN_SCHEMA,
+  required: [...OPEN_SCHEMA.required, "say_it"],
+  properties: { ...OPEN_SCHEMA.properties, say_it: { type: "string" } }
+};
+export const SPOKEN_TURN_SCHEMA = {
+  ...TURN_SCHEMA,
+  required: [...TURN_SCHEMA.required, "say_it"],
+  properties: { ...TURN_SCHEMA.properties, say_it: { type: "string" } }
+};
+
 export const SUMMARY_PARTS = [
   ["worked_on", "What we worked on"],
   ["independent", "Done on their own"],
@@ -290,7 +317,7 @@ export function turnInput(transcript) {
   // A child's message says if it was spoken or in Urdu (voice-core.js).
   return transcript.slice(-24).map(m => m.role === "assistant"
     ? { role: "assistant", content: clip(m.text, 2000) }
-    : { role: "user", content: modeTag(m) + clip(m.text, 2000) });
+    : { role: "user", content: modeTag(m) + clip(m.text, 2000) + (m.pron ? " " + pronunciationNote(m.pron) : "") });
 }
 
 export function summaryInstructions(ctx) {
@@ -311,6 +338,10 @@ Rules (Zivora blueprint):
   question, then move to fractions of 20").
 - for_child: one or two cheerful sentences for the child about what they
   practised and what's next. No marks or levels.
+- If the conversation has pronunciation checks (Spoken English), say in
+  next_step which words or sounds to practise, and in evidence_strength how
+  many checks there were. Pronunciation scores are for the parent and teacher;
+  for_child mentions none.
 `.trim();
 }
 
@@ -320,7 +351,9 @@ export function summaryInput(row) {
     end_reason: row.end_reason || null,
     evidence: (row.evidence || []).slice(-40),
     conversation: (row.transcript || []).slice(-60).map(m => ({ from: m.role === "assistant" ? "tutor" : "child", text: (m.role === "assistant" ? "" : modeTag(m)) + clip(m.text, 600),
-      ...(m.resource ? { offered_resource: `${m.resource.provider}: ${m.resource.title}` } : {}) }))
+      ...(m.resource ? { offered_resource: `${m.resource.provider}: ${m.resource.title}` } : {}),
+      ...(m.say_it ? { asked_to_say: m.say_it } : {}),
+      ...(m.pron ? { pronunciation: pronunciationLine(m.pron) } : {}) }))
   }) }];
 }
 
@@ -362,7 +395,7 @@ export function forChild(row) {
     id: row.id,
     subject: row.subject,
     done: row.status !== "open",
-    messages: (row.transcript || []).map(m => ({ from: m.role === "assistant" ? "zivora" : "me", text: m.text, ...(m.via === "voice" ? { spoken: true } : {}), ...(m.resource ? { resource: m.resource } : {}) })),
+    messages: (row.transcript || []).map((m, i) => ({ i, from: m.role === "assistant" ? "zivora" : "me", text: m.text, ...(m.via === "voice" ? { spoken: true } : {}), ...(m.resource ? { resource: m.resource } : {}), ...(m.say_it ? { say_it: m.say_it } : {}), ...(m.pron ? { said_it: true } : {}) })),
     next: row.summary?.for_child || null
   };
 }
