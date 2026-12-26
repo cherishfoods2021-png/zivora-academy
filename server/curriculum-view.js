@@ -4,6 +4,7 @@
 // them: changes go through a reviewed, tested pull request, as CLAUDE.md says.
 // No secrets: model names and switches only, never keys.
 import { createRequire } from "node:module";
+import { chooseSpeechModel, chooseTranscribeModel } from "./voice-models.js";
 import { SUBJECTS as FRAMEWORK } from "./mastery-framework.js";
 import { TUTOR_SUBJECTS, TUTOR_LIMITS, tutorContext, tutorInstructions } from "./tutor-core.js";
 import { SUBJECTS as CHECKIN_SUBJECTS, LIMITS as CHECKIN_LIMITS, LEVEL_AGES, OPTIONAL_SUBJECTS } from "./assessment-core.js";
@@ -40,8 +41,8 @@ export function curriculumView(env = {}) {
       provider: env.AI_PROVIDER || "openai",
       tutor: env.OPENAI_MODEL || "(default)",
       checkins: env.OPENAI_ASSESSMENT_MODEL || env.OPENAI_MODEL || "(default)",
-      listening: env.OPENAI_TRANSCRIBE_MODEL || "gpt-4o-mini-transcribe",
-      speaking: env.OPENAI_TTS_MODEL || "gpt-4o-mini-tts",
+      listening: chooseTranscribeModel(env.OPENAI_TRANSCRIBE_MODEL),
+      speaking: chooseSpeechModel(env.OPENAI_TTS_MODEL),
       autoApprove: env.ZIVORA_AI_AUTO_APPROVE === "true"
     },
     subjects,

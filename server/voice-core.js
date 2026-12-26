@@ -11,9 +11,11 @@ export const VOICE_LIMITS = {
   perMinute: 20,              // per learner, for listening and speaking each
   // Daily caps per learner, so voice can't run up a big bill (owner: a daily
   // cap on voice, 23 Dec 2026). About 20 minutes of listening (recordings are
-  // about 16 KB a second) and about 15 minutes of Zivora speaking a day.
+  // about 16 KB a second) and about 9 minutes of Zivora speaking a day (owner's
+  // "Shorter cap", 26 Dec 2026: the Realtime voice costs about 1.7 times the
+  // old one, so the cap went down from 15 minutes to keep the most a day the same).
   listenBytesPerDay: 20_000_000,
-  speakCharsPerDay: 15_000
+  speakCharsPerDay: 9_000
 };
 
 // Counts each learner's use per day, in the server's memory (a restart starts
@@ -51,6 +53,12 @@ export function checkAudio(buffer, type) {
   if (!Buffer.isBuffer(buffer) || buffer.length < VOICE_LIMITS.minAudioBytes) return { status: 400, error: "I didn't hear anything. Hold the button a little longer and try again." };
   if (buffer.length > VOICE_LIMITS.maxAudioBytes) return { status: 413, error: "That was a long one! Please say it in a shorter piece." };
   return null;
+}
+
+// The audio type of what speak() returned: WAV from the Realtime voice, MP3 otherwise.
+export function audioMime(buf) {
+  return Buffer.isBuffer(buf) && buf.length >= 12 && buf.toString("latin1", 0, 4) === "RIFF" && buf.toString("latin1", 8, 12) === "WAVE"
+    ? "audio/wav" : "audio/mpeg";
 }
 
 // Text to read aloud: plain, trimmed and capped.

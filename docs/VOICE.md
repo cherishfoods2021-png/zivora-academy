@@ -36,15 +36,15 @@ It follows the AI Agent Blueprint (section on voice: "the same teaching and asse
 
 ## How it works
 - `POST /api/voice/transcribe?lang=en|ur` (body: the recording, `audio/webm`, `audio/ogg`, `audio/mp4`, `audio/mpeg`, `audio/wav`; at most about 1.5 MB) returns `{ text }`.
-- `POST /api/voice/speak` (`{ text, lang }`, at most 1,200 characters) returns MP3 audio.
+- `POST /api/voice/speak` (`{ text, lang }`, at most 1,200 characters) returns WAV audio (MP3 if the older speech model was used as a fallback).
 - Learner logins only (parents and teachers get 403), 20 requests a minute per learner for each. `server/voice.js`.
-- Speech goes through `server/ai-provider.js`, so the service can be swapped: OpenAI `gpt-4o-mini-transcribe` (speech to text) and `gpt-4o-mini-tts` (text to speech, voice `coral`). Railway variables `OPENAI_TRANSCRIBE_MODEL`, `OPENAI_TTS_MODEL` and `OPENAI_TTS_VOICE` change them. It uses the existing `OPENAI_API_KEY`; nothing new to set up.
+- Speech goes through `server/ai-provider.js`, so the service can be swapped: OpenAI `gpt-transcribe` (speech to text) and `gpt-realtime-2.1-mini` (text to speech, voice `coral`), since 26 Dec 2026. OpenAI switches off the older `gpt-4o-mini-tts` on 6 Jan 2027 and `gpt-4o-mini-transcribe` on 26 Feb 2027; until then they are used only if the new model fails (never when credits have run out). `gpt-realtime-2.1-mini` only works over OpenAI's Realtime API, so the server opens one short WebSocket per reply and asks the model to read the text word for word (`server/realtime-speech.js`); a rough word check logs a warning if it seems to have answered instead. Railway variables `OPENAI_TRANSCRIBE_MODEL`, `OPENAI_TTS_MODEL` and `OPENAI_TTS_VOICE` change them; a variable that still names a retiring model is ignored (`server/voice-models.js`). It uses the existing `OPENAI_API_KEY`; nothing new to set up.
 - The page plays replies from `blob:` addresses (CSP `media-src 'self' blob:`).
 
 ## Cost (owner chose this on 21 Dec 2026)
-Daily caps per learner (owner, 23 Dec 2026): about 20 minutes of listening (20 MB of recordings) and about 15 minutes of reading aloud (15,000 letters) a day, so at most about Rs 80 a learner a day. Past a cap the child is asked to type, or to read the messages, until the next day.
+Daily caps per learner (owner, 23 Dec 2026; read-aloud lowered by the owner's "Shorter cap", 26 Dec 2026): about 20 minutes of listening (20 MB of recordings) and about 9 minutes of reading aloud (9,000 letters) a day, so at most about Rs 80 to 90 a learner a day. Past a cap the child is asked to type, or to read the messages, until the next day.
 
-OpenAI, through Zivora's server: about Rs 1 a minute for listening to the child and about Rs 4 a minute for Zivora speaking. Listen and read-aloud cost only when audio is played; switching off "Zivora reads to me" stops the automatic reading.
+OpenAI, through Zivora's server: about Rs 1.3 a minute for listening to the child and about Rs 7 a minute for Zivora speaking (the Realtime voice costs about 1.7 times the old speech model, per OpenAI's model pages). Listen and read-aloud cost only when audio is played; switching off "Zivora reads to me" stops the automatic reading.
 
 ## Not yet done
 - Not yet tried with the real speech models, so the quality of Urdu listening and speaking is untested. Try it with the children and adjust (for example the voice) before relying on it.
