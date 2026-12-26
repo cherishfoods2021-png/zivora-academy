@@ -92,8 +92,9 @@ test("the choices cover what the owner asked for and stay inclusive", () => {
   for (const g of a.GROUPS) assert.ok(a.TABS.some(t => t[0] === g.tab), g.key);
 });
 
-test("companions: four of Zivora's own, a friendly line a day, never about marks", () => {
-  assert.deepEqual(Object.keys(a.COMPANIONS), ["zippy", "ollie", "piko", "lumi"]);
+test("companions: six of Zivora's own, a friendly line a day, never about marks", () => {
+  assert.deepEqual(Object.keys(a.COMPANIONS), ["zippy", "ollie", "piko", "lumi", "billo", "kachu"]);
+  assert.match(a.COMPANIONS.billo.name, /Cat/);
   assert.equal(a.normalize({}).companion, "none");
   assert.equal(a.normalize({ companion: "dragon" }).companion, "none");
   assert.equal(a.normalize({ companion: "lumi" }).companion, "lumi");
@@ -103,7 +104,7 @@ test("companions: four of Zivora's own, a friendly line a day, never about marks
   assert.equal(three.size, 3);
   assert.equal(a.buddyLine("nobody"), "");
   for (const c of Object.values(a.COMPANIONS)) for (const line of c.lines) assert.equal(/mark|score|level|master|secure|correct|wrong|fail/i.test(line), false, line);
-  for (const id of ["none", "zippy", "ollie", "piko", "lumi", "<img onerror=x>"]) {
+  for (const id of ["none", "zippy", "ollie", "piko", "lumi", "billo", "kachu", "<img onerror=x>"]) {
     const s = a.buddySvg(id, 48);
     assert.match(s, /^<svg [^>]*width="48"/);
     assert.equal(/script|onerror|undefined|NaN/.test(s), false, id);

@@ -124,7 +124,7 @@
            el("div", {}, [el("h2", { text: info.name }), el("p", { class: "buddy-line", text: "“" + C.buddyLine(id) + "”" }),
              el("p", { class: "muted note", text: info.name.split(" ")[0] + " " + info.role + "." }), go])]
         : [el("div", { class: "buddy-pic" }, [picture({ companion: "none" }, 96, "buddy")]),
-           el("div", {}, [el("h2", { text: "Pick a buddy" }), el("p", { text: "Zippy, Ollie, Piko or Lumi can learn alongside you." }), go])]));
+           el("div", {}, [el("h2", { text: "Pick a buddy" }), el("p", { text: "Zippy, Ollie, Piko, Lumi, Billo or Kachu can learn alongside you." }), go])]));
     }
     function paintHello() {
       if (!hello) return;

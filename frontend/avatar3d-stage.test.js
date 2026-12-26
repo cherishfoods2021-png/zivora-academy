@@ -39,7 +39,7 @@ test("picking a buddy puts it beside the child, and none takes it away", () => {
   frames = []; renders = 0;
   const s = new Stage(host, core.DEFAULT);
   step(1000);
-  for (const id of ["zippy", "ollie", "piko", "lumi"]) {
+  for (const id of ["zippy", "ollie", "piko", "lumi", "billo", "kachu"]) {
     const before = renders;
     s.set({ ...core.DEFAULT, companion: id });
     step(1200);

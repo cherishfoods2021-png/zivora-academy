@@ -436,6 +436,8 @@ export function buildCompanion(T, id) {
   const flat = (hex, o = {}) => { const m = new T.MeshBasicMaterial({ color: new T.Color(hex), ...o }); mats.push(m); return m; };
   const mesh = (g, m, x = 0, y = 0, z = 0) => { const n = new T.Mesh(g, m); n.position.set(x, y, z); return n; };
   const ball = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const n = mesh(new T.SphereGeometry(r, 22, 16), m, x, y, z); n.scale.set(sx, sy, sz); return n; };
+  // Small details get fewer faces, so the buddies stay light on a Chromebook.
+  const bit = (r, m, x, y, z, sx = 1, sy = 1, sz = 1) => { const n = mesh(new T.SphereGeometry(r, 10, 8), m, x, y, z); n.scale.set(sx, sy, sz); return n; };
   const ink = flat("#2B1F1A"), white = flat("#FFFFFF");
   const root = new T.Group(), eyes = [];
   const eye = (x, y, z, r = 0.09, parent = root) => {
@@ -519,6 +521,56 @@ export function buildCompanion(T, id) {
       // A floating sparkle (imagination).
       const star = mesh(starRing(T, 0.12, 0), gold, 0.55, 1.75, 0.2); root.add(star);
       return { root, eyes, star, dispose: () => dispose(root, mats) };
+    }
+    case "billo": {   // cat: soft grey tabby, cream muzzle, pink ears and nose, whiskers, a puzzle-piece tag
+      const fur = mat("#9AA3AE"), stripe = mat("#6F7884"), cream = mat("#F4EEE6"), pink = mat("#F2B5BF"), nose = mat("#E88A9A");
+      root.add(ball(0.5, fur, 0, 0.55, 0, 1, 1.1, 0.92), ball(0.3, cream, 0, 0.5, 0.3, 1, 1.2, 0.6));
+      for (const s of [-1, 1]) {
+        root.add(ball(0.14, cream, 0.22 * s, 0.08, 0.12, 1, 0.6, 1.3));
+        const paw = ball(0.12, fur, 0.42 * s, 0.6, 0.22, 0.9, 1.4, 0.9); paw.rotation.z = 0.35 * s; root.add(paw);
+        const ear = mesh(new T.ConeGeometry(0.17, 0.34, 4), fur, 0.3 * s, 1.68, 0); ear.rotation.set(0, Math.PI / 4, -0.3 * s); root.add(ear);
+        const inner = mesh(new T.ConeGeometry(0.09, 0.2, 4), pink, 0.31 * s, 1.66, 0.07); inner.rotation.set(0, Math.PI / 4, -0.3 * s); root.add(inner);
+        eye(0.18 * s, 1.32, 0.43, 0.1);
+        for (const dy of [-0.03, 0.05]) { const w = mesh(new T.BoxGeometry(0.34, 0.012, 0.012), ink, 0.36 * s, 1.14 + dy, 0.42); w.rotation.z = dy * 3 * s; root.add(w); }
+      }
+      root.add(ball(0.48, fur, 0, 1.27, 0.03, 1.08, 0.98, 1));
+      // Tabby stripes on the forehead and back
+      for (const [x, y, z, r] of [[0, 1.68, 0.18, 0], [-0.14, 1.63, 0.24, 0.35], [0.14, 1.63, 0.24, -0.35]]) { const st = bit(0.05, stripe, x, y, z, 0.8, 2, 0.5); st.rotation.z = r; root.add(st); }
+      for (const y of [0.42, 0.62, 0.82]) for (const s of [-1, 1]) { const st = bit(0.06, stripe, 0.2 * s, y, -0.42, 2.2, 0.6, 0.5); st.rotation.z = 0.25 * s; root.add(st); }
+      root.add(ball(0.22, cream, 0, 1.13, 0.36, 1.15, 0.8, 0.9));
+      root.add(ball(0.05, nose, 0, 1.2, 0.56, 1.3, 0.9, 1));
+      smile(1.07, 0.55, 0.07);
+      const tail = new T.Group(); tail.position.set(-0.4, 0.3, -0.3); tail.rotation.z = 0.7;
+      tail.add(ball(0.1, fur, 0, 0.3, 0, 1, 3.4, 1), ball(0.1, fur, 0.1, 0.68, 0, 1, 1.4, 1), bit(0.075, stripe, 0, 0.18, 0.06, 1.3, 0.5, 1), bit(0.075, stripe, 0.02, 0.42, 0.06, 1.3, 0.5, 1)); root.add(tail);
+      // A teal collar with a yellow puzzle-piece tag (puzzles)
+      const collar = mesh(new T.TorusGeometry(0.29, 0.05, 8, 22), mat("#2C9C9A"), 0, 0.93, 0.04); collar.rotation.x = Math.PI / 2; root.add(collar);
+      const tag = new T.Group(), yellow = mat("#F4CB45"); tag.position.set(0, 0.78, 0.38);
+      tag.add(mesh(new T.BoxGeometry(0.2, 0.2, 0.05), yellow), bit(0.055, yellow, 0.1, 0, 0), bit(0.055, yellow, 0, 0.1, 0));
+      root.add(tag);
+      return { root, eyes, tail, dispose: () => dispose(root, mats) };
+    }
+    case "kachu": {   // turtle: green, standing, a brown shell with darker plates, a leaf on the head
+      const skin = mat("#5BAE6A"), belly = mat("#E8D98A"), shell = mat("#B9803F"), plate = mat("#8E5E2A");
+      root.add(ball(0.5, skin, 0, 0.6, 0, 1, 1.15, 0.9), ball(0.36, belly, 0, 0.58, 0.24, 1, 1.25, 0.55));
+      // The shell: a dome on the back (radius 0.62 across, 0.8 up, 0.66 deep)
+      const back = mesh(new T.SphereGeometry(0.62, 26, 16, 0, Math.PI * 2, 0, Math.PI / 2), shell, 0, 0.62, -0.05); back.rotation.x = -Math.PI / 2; back.scale.set(1.05, 1.07, 1.3); root.add(back);
+      for (const [x, y] of [[0, 0.62], [-0.3, 0.84], [0.3, 0.84], [-0.3, 0.4], [0.3, 0.4], [0, 1.02], [0, 0.22]]) {
+        const k = Math.max(0, 1 - (x / 0.65) ** 2 - ((y - 0.62) / 0.8) ** 2);
+        root.add(bit(0.12, plate, x, y, -0.05 - 0.66 * Math.sqrt(k) - 0.01, 1, 1, 0.3));
+      }
+      for (const s of [-1, 1]) {
+        root.add(ball(0.15, skin, 0.24 * s, 0.1, 0.12, 1, 0.6, 1.3));
+        const arm = ball(0.13, skin, 0.48 * s, 0.72, 0.12, 0.9, 1.5, 0.9); arm.rotation.z = 0.45 * s; root.add(arm);
+        eye(0.17 * s, 1.36, 0.42, 0.1);
+      }
+      root.add(ball(0.44, skin, 0, 1.3, 0.05, 1.05, 0.95, 1));
+      root.add(ball(0.2, mat("#7CC686"), 0, 1.15, 0.36, 1.2, 0.75, 0.8));
+      smile(1.1, 0.53, 0.09);
+      for (const s of [-1, 1]) root.add(ball(0.06, flat("#F07C8A", { transparent: true, opacity: 0.45 }), 0.27 * s, 1.18, 0.4, 1, 0.7, 0.4));
+      // A little leaf on top (growing a little every day)
+      const leaf = ball(0.12, mat("#3FA36B"), 0.08, 1.8, 0, 1.6, 0.4, 0.8); leaf.rotation.z = -0.5; root.add(leaf);
+      root.add(mesh(new T.CylinderGeometry(0.015, 0.015, 0.12, 5), mat("#2F8A58"), 0, 1.73, 0));
+      return { root, eyes, dispose: () => dispose(root, mats) };
     }
     default: return null;
   }

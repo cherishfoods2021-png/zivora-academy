@@ -40,7 +40,7 @@
       ["bowtie", "Bow tie"], ["badge", "Star badge"], ["earrings", "Earrings"],
       ["backpack", "Explorer backpack"], ["cape", "Star cape"], ["wings", "Sparkle wings"]] },
     { key: "companion", label: "My buddy", tab: "buddy", kind: "style", options: [
-      ["none", "No buddy yet"], ["zippy", "Zippy the Fox"], ["ollie", "Ollie the Owl"], ["piko", "Piko the Panda"], ["lumi", "Lumi the Dragon"]] },
+      ["none", "No buddy yet"], ["zippy", "Zippy the Fox"], ["ollie", "Ollie the Owl"], ["piko", "Piko the Panda"], ["lumi", "Lumi the Dragon"], ["billo", "Billo the Cat"], ["kachu", "Kachu the Turtle"]] },
     { key: "bg", label: "Background", tab: "background", kind: "colour", options: [
       ["mint", "Mint", "#CFEFDC"], ["sky", "Sky", "#CFE6F7"], ["sun", "Sunshine", "#FFF0C2"], ["peach", "Peach", "#FFDCCB"],
       ["lilac", "Lilac", "#E6DBF7"], ["rose", "Rose", "#F9D6E3"], ["sand", "Sand", "#EFE6D4"], ["sea", "Sea", "#BFE7E4"], ["space", "Starry space", "#22305E"]] }
@@ -71,7 +71,7 @@
     for (const g of GROUPS) if (locked(g.key, L[g.key], earned)) L[g.key] = DEFAULT[g.key];
     return L;
   }
-  // The four companions (character world, phase 2): Zivora's own characters.
+  // The companions (character world, phase 2, two more on 26 Dec 2026): Zivora's own characters.
   // Each has a role and a few friendly lines, picked by the day, never from
   // marks or results, and never about how the child is doing.
   const COMPANIONS = {
@@ -82,7 +82,11 @@
     piko: { name: "Piko the Panda", role: "cheers you on", colour: "#2A2A30", lines: [
       "Take your time. I'm proud of you for trying.", "Mistakes help us learn. Let's try again together!", "You're doing great. One small step at a time."] },
     lumi: { name: "Lumi the Dragon", role: "loves imagining", colour: "#8A5BD0", lines: [
-      "Let's imagine something amazing today!", "Your ideas are like sparkles. Let's make one shine!", "What would you create if you could make anything?"] }
+      "Let's imagine something amazing today!", "Your ideas are like sparkles. Let's make one shine!", "What would you create if you could make anything?"] },
+    billo: { name: "Billo the Cat", role: "loves puzzles", colour: "#9AA3AE", lines: [
+      "Every puzzle has a way in. Let's find it together!", "Let's look closely. Little clues add up!", "Tricky ones are the most fun to work out."] },
+    kachu: { name: "Kachu the Turtle", role: "takes it step by step", colour: "#5BAE6A", lines: [
+      "Slow and steady, one step at a time.", "Keep going! Every little try counts.", "No need to rush. Let's take our time and do it well."] }
   };
   // Today's line from a companion: the same all day, a different one tomorrow.
   function buddyLine(id, date = new Date()) {
@@ -103,6 +107,8 @@
       case "zippy": return open + `<path d="M52 44 L80 80 L50 92 Z M148 44 L120 80 L150 92 Z" fill="#F28A2E"/><circle cx="100" cy="110" r="52" fill="#F28A2E"/><ellipse cx="100" cy="132" rx="30" ry="22" fill="#FFF3E2"/><circle cx="100" cy="122" r="6" fill="#3B2416"/>` + eyes(102) + grin(136) + `</svg>`;
       case "ollie": return open + `<path d="M58 50 L74 82 L52 84 Z M142 50 L126 82 L148 84 Z" fill="#8B5A3C"/><ellipse cx="100" cy="112" rx="56" ry="58" fill="#8B5A3C"/><circle cx="80" cy="104" r="20" fill="#E9D2B0" stroke="#D9A520" stroke-width="5"/><circle cx="120" cy="104" r="20" fill="#E9D2B0" stroke="#D9A520" stroke-width="5"/>` + eyes(104, 10) + `<path d="M92 124 L108 124 L100 138 Z" fill="#F29A38"/></svg>`;
       case "piko": return open + `<circle cx="62" cy="62" r="18" fill="#2A2A30"/><circle cx="138" cy="62" r="18" fill="#2A2A30"/><circle cx="100" cy="108" r="54" fill="#FBFAF6"/><ellipse cx="80" cy="102" rx="13" ry="17" fill="#2A2A30" transform="rotate(20 80 102)"/><ellipse cx="120" cy="102" rx="13" ry="17" fill="#2A2A30" transform="rotate(-20 120 102)"/><circle cx="80" cy="100" r="5" fill="#fff"/><circle cx="120" cy="100" r="5" fill="#fff"/><ellipse cx="100" cy="122" rx="7" ry="5" fill="#2A2A30"/>` + grin(130) + `</svg>`;
+      case "billo": return open + `<path d="M58 46 L82 78 L54 88 Z M142 46 L118 78 L146 88 Z" fill="#9AA3AE"/><path d="M62 56 L78 76 L60 82 Z M138 56 L122 76 L140 82 Z" fill="#F2B5BF"/><circle cx="100" cy="110" r="52" fill="#9AA3AE"/><g fill="#6F7884"><rect x="94" y="60" width="12" height="18" rx="5"/><rect x="74" y="66" width="9" height="14" rx="4" transform="rotate(-20 78 72)"/><rect x="117" y="66" width="9" height="14" rx="4" transform="rotate(20 121 72)"/></g><ellipse cx="100" cy="130" rx="26" ry="18" fill="#F4EEE6"/><path d="M95 120 L105 120 L100 126 Z" fill="#E88A9A"/>` + eyes(104) + grin(132) + `<g stroke="${INK}" stroke-width="2" stroke-linecap="round"><path d="M70 124 L46 120M70 130 L46 134M130 124 L154 120M130 130 L154 134"/></g></svg>`;
+      case "kachu": return open + `<ellipse cx="100" cy="150" rx="62" ry="40" fill="#B9803F"/><g fill="#8E5E2A"><circle cx="72" cy="150" r="10"/><circle cx="100" cy="142" r="11"/><circle cx="128" cy="150" r="10"/></g><circle cx="100" cy="98" r="46" fill="#5BAE6A"/><ellipse cx="100" cy="116" rx="24" ry="14" fill="#A6D9A0"/>` + eyes(92) + grin(118) + `<path d="M100 52 Q112 36 126 42 Q114 52 100 52 Z" fill="#3FA36B"/><path d="M100 52 L100 46" stroke="#2F8A58" stroke-width="3"/></svg>`;
       case "lumi": return open + `<path d="M74 50 L82 80 L66 78 Z M126 50 L118 80 L134 78 Z" fill="#F4CB45"/><circle cx="100" cy="108" r="52" fill="#8A5BD0"/><ellipse cx="100" cy="128" rx="28" ry="18" fill="#9A6EE0"/><circle cx="92" cy="124" r="3" fill="#4A2D7A"/><circle cx="108" cy="124" r="3" fill="#4A2D7A"/>` + eyes(100) + grin(134) + `<path d="M156 40 l4 10 l10 0 l-8 6 l3 10 l-9 -6 l-9 6 l3 -10 l-8 -6 l10 0 Z" fill="#F4CB45"/></svg>`;
     }
     return open + `</svg>`;
