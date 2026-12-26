@@ -89,6 +89,69 @@
     });
   }
 
+  // Spoken English: records one "say it like me" sentence as a 16 kHz mono
+  // WAV (wav-core.js), the format the pronunciation check needs. Tap to
+  // start, tap again to stop (or it stops by itself after maxMs).
+  // onWav(blob) gets the recording; onStatus(text) shows short messages.
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const canWav = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && AudioCtx && window.ZivoraWav);
+  function attachSayIt(button, { onWav, onStatus, maxMs = 15_000 }) {
+    if (!canWav) { button.hidden = true; return; }
+    const idle = button.textContent;
+    const reset = () => { button.textContent = idle; button.classList.remove("live"); button.disabled = false; button.setAttribute("aria-pressed", "false"); };
+    button.addEventListener("click", async () => {
+      if (recording && recording.button === button) { recording.stop(); return; }
+      if (recording) return;
+      stopPlaying();
+      let stream;
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); }
+      catch (_) { onStatus("Zivora can't use the microphone. Ask a grown-up to allow it, or type instead."); return; }
+      const ctx = new AudioCtx();
+      const src = ctx.createMediaStreamSource(stream);
+      const proc = ctx.createScriptProcessor(4096, 1, 1);
+      const chunks = [];
+      proc.onaudioprocess = e => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+      src.connect(proc);
+      proc.connect(ctx.destination);   // the output stays silent; browsers only run it when connected
+      let done = false;
+      const stop = async () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        try { proc.disconnect(); src.disconnect(); } catch (_) { /* already off */ }
+        stream.getTracks().forEach(t => t.stop());
+        const rate = ctx.sampleRate;
+        ctx.close().catch(() => {});
+        recording = null;
+        button.textContent = "Checking...";
+        button.classList.remove("live");
+        button.disabled = true;
+        const W = window.ZivoraWav;
+        const blob = new Blob([W.encodeWav(W.downsample(W.join(chunks), rate))], { type: "audio/wav" });
+        try { await onWav(blob); } finally { reset(); }
+      };
+      const timer = setTimeout(stop, maxMs);
+      recording = { button, stop };
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      button.textContent = "⏹ I'm done";
+      button.classList.add("live");
+      button.setAttribute("aria-pressed", "true");
+      onStatus("Say the sentence, then tap \"I'm done\".");
+    });
+  }
+
+  // Turns a WAV recording into text (when pronunciation checks are off).
+  async function transcribe(blob) {
+    const r = await fetch("/api/voice/transcribe?lang=en", {
+      method: "POST",
+      headers: { "Content-Type": "audio/wav", Authorization: "Bearer " + (await getToken()) },
+      body: blob
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || "Zivora couldn't hear that. Please try again.");
+    return data.text;
+  }
+
   // The language and read-aloud settings at the top of the page.
   function attachSettings({ langButtons, readAloudBox, note }) {
     const paint = () => {
@@ -103,8 +166,8 @@
 
   window.ZivoraVoice = {
     init(tokenGetter) { getToken = tokenGetter; },
-    attachMic, attachSettings, speak, stopPlaying,
+    attachMic, attachSettings, attachSayIt, transcribe, speak, stopPlaying,
     lang: () => settings.lang,
-    canRecord
+    canRecord, canWav
   };
 })();

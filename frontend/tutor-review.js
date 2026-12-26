@@ -16,6 +16,12 @@
     for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
     return n;
   }
+  const num = v => (Number.isFinite(Number(v)) ? String(Math.round(Number(v))) : "-");
+  function pronLine(p) {
+    if (p.status !== "Success") return "Pronunciation check of \"" + (p.ref || "") + "\": not heard clearly";
+    const words = Array.isArray(p.practise) && p.practise.length ? "; to practise: " + p.practise.join(", ") : "; all words clear";
+    return "Pronunciation check of \"" + (p.ref || "") + "\": overall " + num(p.overall) + ", accuracy " + num(p.accuracy) + ", fluency " + num(p.fluency) + ", completeness " + num(p.completeness) + " (out of 100)" + words;
+  }
   const when = t => (t ? new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
   let getToken = null, box = null, target = null;
   async function api(path) {
@@ -92,6 +98,10 @@
         const p = el("p", null, null, { style: "margin:4px 0;white-space:pre-wrap" });
         p.append(el("strong", null, (m.role === "assistant" ? "Zivora" : (names[s.student_id] || "Learner") + (m.via === "voice" ? " (spoken)" : "")) + ": "), document.createTextNode(m.text));
         d.append(p);
+        // Spoken English: the sentence the child was asked to say back, and
+        // Azure's pronunciation scores (for parents and teachers only).
+        if (typeof m.say_it === "string" && m.say_it) d.append(el("p", "sub", "Say it like me: " + m.say_it, { style: "margin:0 0 4px 16px" }));
+        if (m.pron && typeof m.pron === "object") d.append(el("p", "sub", pronLine(m.pron), { style: "margin:0 0 4px 16px", "data-pronunciation": "" }));
         // An outside resource the tutor offered (Curriculum Map). Offered only:
         // Zivora can't see whether the learner used it.
         if (m.resource && m.resource.title) {

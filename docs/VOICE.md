@@ -46,6 +46,9 @@ Daily caps per learner (owner, 23 Dec 2026; read-aloud lowered by the owner's "S
 
 OpenAI, through Zivora's server: about Rs 1.3 a minute for listening to the child and about Rs 7 a minute for Zivora speaking (the Realtime voice costs about 1.7 times the old speech model, per OpenAI's model pages). Listen and read-aloud cost only when audio is played; switching off "Zivora reads to me" stops the automatic reading.
 
+## Spoken English
+The Spoken English lesson (`docs/SPOKEN_ENGLISH.md`) uses the same microphone, listening and read-aloud, plus a "Say it like me" button that records a short WAV for Microsoft Azure's pronunciation check (`POST /api/tutor-sessions/:id/say-it`). Those recordings are not stored either.
+
 ## Not yet done
 - Not yet tried with the real speech models, so the quality of Urdu listening and speaking is untested. Try it with the children and adjust (for example the voice) before relying on it.
 - Reading aloud *by the child* as an assessed skill (fluency, Quran recitation) is not assessed from audio; the AI sees only text.

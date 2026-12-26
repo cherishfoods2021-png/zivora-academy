@@ -20,6 +20,7 @@ import { levelRoutes } from "./levels.js";
 import { planRoutes } from "./plans.js";
 import { providerFromEnv } from "./ai-provider.js";
 import { voiceRoutes } from "./voice.js";
+import { pronunciationFromEnv } from "./pronunciation.js";
 import { adminRoutes } from "./admin.js";
 import { familyRoutes } from "./family.js";
 import { resourceRoutes } from "./resources.js";
@@ -38,6 +39,8 @@ export function createApp(env = process.env, deps = {}) {
   const openai = deps.openai ?? (env.OPENAI_API_KEY ? new OpenAI({ apiKey: env.OPENAI_API_KEY, ...(env.OPENAI_BASE_URL ? { baseURL: env.OPENAI_BASE_URL } : {}) }) : null);
   // The AI that runs check-ins. Swappable: see ai-provider.js.
   const assessor = providerFromEnv(env, { aiProvider: deps.aiProvider, openai: deps.openai });
+  // Pronunciation checks for Spoken English (Azure), off without a key.
+  const pronunciation = deps.pronunciation !== undefined ? deps.pronunciation : pronunciationFromEnv(env);
   const mailer = deps.mailer ?? mailerFromEnv(env);
   const alerts = { mailer, appUrl: env.ZIVORA_APP_URL || "" };
   const makeClient = deps.createClient ?? createClient;
@@ -149,7 +152,7 @@ export function createApp(env = process.env, deps = {}) {
   }));
 
   app.use("/api/tutor-sessions", tutorSessionRoutes({
-    requireUser, adminClient, ai: assessor,
+    requireUser, adminClient, ai: assessor, pronunciation,
     timeZone: env.ZIVORA_TIME_ZONE || "Asia/Karachi",
     now: deps.now, alerts
   }));

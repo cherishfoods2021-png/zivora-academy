@@ -50,6 +50,11 @@
   .voicebar input[type=checkbox] { width:auto; display:inline; }
   button.mic { background:#c2562f; font-size:19px; padding:14px 22px; }
   button.mic.live { background:#8f2d12; animation:pulse 1.2s infinite; }
+  /* Spoken English: "say it like me" sentence (docs/SPOKEN_ENGLISH.md) */
+  .sayit { background:var(--sun, #fff1c2); border-radius:16px; padding:12px 14px; margin:8px 0; max-width:92%; }
+  .sayit strong.line { display:block; font-size:20px; margin:4px 0 8px; }
+  .sayit .actions { display:flex; flex-wrap:wrap; gap:8px; margin:0; }
+  .sayit button { padding:10px 16px; }
   @keyframes pulse { 50% { box-shadow:0 0 0 8px #c2562f33; } }
   .bubble .say { display:inline-block; background:#fff; color:var(--green); padding:3px 10px; margin-left:8px; font-size:14px; border-radius:20px; }
   .bubble .spoken { font-size:13px; color:var(--muted); margin-left:6px; }
@@ -336,6 +341,7 @@
 <script src="/config.js"></script>
 <script src="/vendor/supabase.js"></script>
 <script src="privacy-notice.js"></script>
+<script src="wav-core.js"></script>
 <script src="voice.js"></script>
 <script src="charts.js"></script>
 <script src="learner-home-core.js"></script>

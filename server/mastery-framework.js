@@ -653,6 +653,11 @@ export function objectives(subjectKey) {
 
 export const findObjective = id => objectives(String(id || "").split(".")[0]).find(o => o.id === id) || null;
 
+// Tutor lessons whose evidence counts toward another subject: a Spoken
+// English lesson (server/tutor-core.js) gives English evidence.
+export const LESSON_SUBJECTS = { "Spoken English": "English" };
+export const recordSubjectOf = name => LESSON_SUBJECTS[name] || name;
+
 export const subjectKeyByName = name => Object.keys(SUBJECTS).find(k => SUBJECTS[k].name === name) || null;
 
 // The objective with this id, if it belongs to the subject (by name).

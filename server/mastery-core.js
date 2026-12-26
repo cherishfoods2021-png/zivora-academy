@@ -22,7 +22,7 @@
 // attempt, but Secure mastery (and above) also needs at least one independent
 // success from an AI check (check-in or tutor).
 
-import { objectiveFor } from "./mastery-framework.js";
+import { objectiveFor, recordSubjectOf } from "./mastery-framework.js";
 
 export const STATUSES = ["Not assessed", "Introduced", "Developing", "Supported understanding", "Demonstrated independently", "Secure mastery", "Retention confirmed"];
 export const STATUS_MEANING = {
@@ -82,7 +82,7 @@ export function tutorAttempts(rows) {
   for (const r of rows || []) {
     for (const e of r.evidence || []) {
       if (!e.objective && !e.objective_id) continue;
-      out.push({ subject: r.subject, objective: e.objective, ...(e.objective_id ? { objective_id: e.objective_id } : {}), source: "tutor", id: r.id, date: clip(e.at || r.started_at, 10), result: e.result, support: e.support });
+      out.push({ subject: recordSubjectOf(r.subject), objective: e.objective, ...(e.objective_id ? { objective_id: e.objective_id } : {}), source: "tutor", id: r.id, date: clip(e.at || r.started_at, 10), result: e.result, support: e.support });
     }
   }
   return out;

@@ -25,10 +25,23 @@ const emailsSeen = [];
 // from the old speech endpoint, or as PCM over a stand-in Realtime WebSocket
 // (/v1/realtime, the read-aloud voice since 26 Dec 2026).
 const audioSeen = [];
+// And for Azure's pronunciation check (AZURE_SPEECH_KEY=test-azure
+// AZURE_SPEECH_ENDPOINT=http://127.0.0.1:3998): "three" needs practice.
+const azureSeen = [];
 const aiServer = http.createServer((req, res) => {
   let body = "";
   req.on("data", c => body += c.toString("latin1"));
   req.on("end", () => {
+    if (req.url.startsWith("/speech/recognition/conversation/cognitiveservices/v1")) {
+      const params = JSON.parse(Buffer.from(String(req.headers["pronunciation-assessment"] || ""), "base64").toString("utf8") || "{}");
+      const raw = Buffer.from(body, "latin1");
+      azureSeen.push({ url: req.url, key: req.headers["ocp-apim-subscription-key"], type: req.headers["content-type"], params, riff: body.slice(0, 4), rate: raw.length > 28 ? raw.readUInt32LE(24) : 0, bytes: raw.length });
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ RecognitionStatus: "Success", DisplayText: "I would like tree mangoes please.", NBest: [{ Display: "I would like tree mangoes please.",
+        PronScore: 71.4, AccuracyScore: 68, FluencyScore: 80, CompletenessScore: 100,
+        Words: ["I", "would", "like", "three", "mangoes", "please"].map(w => ({ Word: w, AccuracyScore: w === "three" ? 32 : 92, ErrorType: w === "three" ? "Mispronunciation" : "None",
+          ...(w === "three" ? { Phonemes: [{ Phoneme: "th", AccuracyScore: 12 }, { Phoneme: "r", AccuracyScore: 80 }] } : {}) })) }] }));
+    }
     if (req.url === "/v1/audio/transcriptions") {
       const field = n => (body.match(new RegExp('name="' + n + '"\\r\\n\\r\\n([^\\r]*)')) || [])[1];
       const lang = field("language");
@@ -76,6 +89,15 @@ const aiServer = http.createServer((req, res) => {
         resource_id: (q.instructions.match(/"curriculum":\{.*?"resources":\[\{"id":"([^"]+)"/) || [])[1] || "" };
       else out = { reply: a === "4" ? "Yes! How did you work it out? Now half of 10?" : "Nearly. Let's share them out together.", phase: "practise_together",
         evidence: { recorded: true, objective: "Halves", objective_id: "maths.fractions.1.1", task: "Half of 8", response: a, result: a === "4" ? "correct" : "incorrect", support: "independent", note: "shared equally" }, end_session: false, wellbeing_flag: "" };
+    } else if (name === "zivora_spoken_open") {
+      out = { goal: "Role-play at the fruit shop", message: "Hi Anamta! Today you are at the fruit shop. Let's practise asking politely.", say_it: "I would like three mangoes please" };
+    } else if (name === "zivora_spoken_turn") {
+      const a = q.input[q.input.length - 1].content;
+      const none = { recorded: false, objective: "", task: "", response: "", result: "none", support: "none", note: "" };
+      out = a.includes("[pronunciation check")
+        ? { reply: "Great try! For three, put your tongue between your teeth. What fruit do you want next?", phase: "practise_together", evidence: none, resource_id: "", end_session: false, wellbeing_flag: "", say_it: "" }
+        : { reply: "Lovely! You could also say: Thank you very much.", phase: "practise_together", resource_id: "", end_session: false, wellbeing_flag: "", say_it: "Thank you very much",
+            evidence: { recorded: true, objective: "Speaks in full sentences", objective_id: "reading.speaking.1.1", task: "Thank the shopkeeper", response: a, result: "correct", support: "independent", note: "full sentence" } };
     } else if (name === "zivora_tutor_summary") {
       out = { worked_on: "Halves of small numbers", independent: "Half of 8", with_help: "Nothing yet", misconceptions: "None seen", engagement: "Focused",
         next_step: "Halves of 10 and 12", evidence_strength: "Two attempts; provisional", continuation_point: "Ask half of 12 fresh", for_child: "You found halves! Next time: bigger halves." };
@@ -224,7 +246,7 @@ await d1.screenshot({ path: "/tmp/e2e/3-upload.png" });
 await d1.click("#zivoraUploadYes");
 await d1.waitForFunction(() => document.querySelector("#zivoraCloudBadge")?.textContent.includes("Saved"), { timeout: 20000 });
 await d1.screenshot({ path: "/tmp/e2e/4-signed-in.png" });
-check("The parent's agreement is recorded with the notice version", (await pg("select count(*) from public.consents c join public.family_groups f on f.id=c.family_id where f.name='Family A' and c.wording_version='2026-12-21-voice'")) === "1");
+check("The parent's agreement is recorded with the notice version", (await pg("select count(*) from public.consents c join public.family_groups f on f.id=c.family_id where f.name='Family A' and c.wording_version='2026-12-26-pronunciation'")) === "1");
 check("Learners created in the database", (await pg("select string_agg(display_name, ',' order by display_name) from public.students")) === "Anamta,Hoorab,Mayeda");
 check("Pre-cloud assessment uploaded into the assessments table, linked to Hoorab", (await pg("select s.display_name from public.assessment_records r join public.students s on s.id=r.student_id where r.teacher_notes='pre-cloud record' and r.client_ref='1' and r.score=7")) === "Hoorab");
 check("Other pre-cloud records uploaded to the family records", (await pg("select count(*) from public.family_app_state where key='zivora-growth-points-v21'")) === "1");
@@ -1263,6 +1285,57 @@ check("A learner opening the parent dashboard is sent to her own space, nothing 
   check("With \"Zivora reads to me\" off, replies are not read aloud", audioSeen.filter(a => a.kind === "speak").length === offN);
   await d5.click("#tutorFinish");
   await d5.waitForFunction(() => !document.getElementById("tutorDone").hidden, { timeout: 15000 });
+
+  // Spoken English (docs/SPOKEN_ENGLISH.md): a role-play lesson by stage, and
+  // "say it like me" sentences checked for pronunciation by (stand-in) Azure.
+  await pg("update public.tutor_sessions set started_at = started_at - interval '1 day' where student_id='" + anamta + "'");
+  const spMine = await (await tApi("/mine", vToken)).json();
+  check("Spoken English is a lesson in Learn with Zivora, with pronunciation checks switched on", spMine.subjects.some(x => x.key === "spoken" && x.name === "Spoken English" && x.spoken) && spMine.pronunciation === true);
+  await d5.click("#tutorBack");
+  await d5.waitForSelector('#tutorSubjects button[data-subject="spoken"]:not([disabled])', { timeout: 15000 });
+  await d5.click('#tutorSubjects button[data-subject="spoken"]');
+  await d5.waitForSelector("#tutorMessages .sayit [data-say-it-mic]", { visible: true, timeout: 15000 });
+  const spOpen = aiSeen.filter(x => x.name === "zivora_spoken_open").at(-1);
+  check("The speaking coach is told about today's role-play scene for her English stage, and gets the Speaking and listening goals",
+    /spoken English lesson: a speaking coach/.test(spOpen.instructions) && /"spoken_english":\{"english_stage":[1-5],"stage_from":"[^"]+","todays_scene":\{"title":"[^"]+"/.test(spOpen.instructions)
+    && /reading\.speaking\.1\.1/.test(spOpen.instructions) && !/reading\.comprehension/.test(spOpen.instructions), spOpen.instructions.slice(0, 120));
+  check("The lesson shows the sentence to say back and the Spoken English buttons", await d5.evaluate(() =>
+    document.querySelector("#tutorMessages .sayit strong.line")?.textContent === "I would like three mangoes please"
+    && ["slowly", "urdu_help", "new_scene"].every(k => !document.querySelector('#tutorQuick button[data-quick="' + k + '"]').hidden)));
+  const spRow = await pg("select id from public.tutor_sessions where student_id='" + anamta + "' and status='open' and subject='Spoken English'");
+  r = await fetch(APP + "/api/tutor-sessions/" + spRow + "/say-it?msg=0", { method: "POST", headers: { "Content-Type": "audio/wav", Authorization: "Bearer " + tokenA }, body: Buffer.alloc(20000) });
+  const r2s = await fetch(APP + "/api/tutor-sessions/" + spRow + "/say-it?msg=5", { method: "POST", headers: { "Content-Type": "audio/wav", Authorization: "Bearer " + vToken }, body: Buffer.alloc(20000) });
+  check("Only the learner can send a say-it recording, and only for a sentence Zivora gave (403, 400)", r.status === 403 && r2s.status === 400, r.status + "," + r2s.status);
+  const nS = await d5.evaluate(() => document.querySelectorAll("#tutorMessages .bubble").length);
+  await d5.click("#tutorMessages .sayit [data-say-it-mic]");
+  await sleep(1500);
+  await d5.click("#tutorMessages .sayit [data-say-it-mic]");
+  await d5.waitForFunction(k => document.querySelectorAll("#tutorMessages .bubble").length > k + 1, { timeout: 15000 }, nS);
+  const az = azureSeen.at(-1) || {};
+  check("Her recording goes to Azure once as 16 kHz WAV with the key and Zivora's own sentence", azureSeen.length === 1 && az.key === "test-azure" && az.riff === "RIFF" && az.rate === 16000
+    && /audio\/wav; codecs=audio\/pcm; samplerate=16000/.test(az.type) && az.params.ReferenceText === "I would like three mangoes please" && az.params.GradingSystem === "HundredMark" && /language=en-US/.test(az.url), JSON.stringify({ ...az, params: undefined }));
+  const pronRow = await pg("select (t->'pron'->>'overall') || '|' || (t->'pron'->'practise'->>0) || '|' || (t->>'via') from public.tutor_sessions s, jsonb_array_elements(s.transcript) t where s.id='" + spRow + "' and t ? 'pron'");
+  check("The scores are saved on her message for the parent and teacher (no recording kept)", pronRow === "71|three|voice", pronRow);
+  const spTurn = aiSeen.filter(x => x.name === "zivora_spoken_turn").at(-1).input.at(-1).content;
+  check("The tutor hears which word to practise, without any score, and answers with a tip", spTurn.includes('[pronunciation check of "I would like three mangoes please": words to practise: three; hardest sounds: three (sound th)') && !/71|68|32/.test(spTurn), spTurn);
+  const kidSees = await d5.evaluate(() => document.getElementById("tutorMessages").innerText);
+  check("She sees what Zivora heard and a friendly tip, never a score", kidSees.includes("I would like tree mangoes please.") && kidSees.includes("put your tongue between your teeth") && !/\b(71|68|80|100)\b|accuracy|fluency/i.test(kidSees));
+  await d5.type("#tutorText", "Thank you");
+  const nS2 = await d5.evaluate(() => document.querySelectorAll("#tutorMessages .bubble").length);
+  await d5.click("#tutorSend");
+  await d5.waitForFunction(k => document.querySelectorAll("#tutorMessages .bubble").length > k + 1 && document.querySelector("#tutorMessages .sayit strong.line")?.textContent === "Thank you very much", { timeout: 15000 }, nS2);
+  check("Only the newest say-it card stays on the page", (await d5.$$("#tutorMessages .sayit")).length === 1);
+  await d5.screenshot({ path: "/tmp/e2e/16b-spoken-english.png", fullPage: true });
+  await d5.click("#tutorFinish");
+  await d5.waitForFunction(() => !document.getElementById("tutorDone").hidden, { timeout: 15000 });
+  const spSkill = await pg("select subject || '|' || skill_key from public.skill_progress where student_id='" + anamta + "' and skill_key='reading.speaking.1.1'");
+  check("Spoken English evidence counts toward English, under the Speaking and listening goal", spSkill === "English|reading.speaking.1.1", spSkill);
+  await d1.evaluate(() => window.ZivoraTutorReview.load());
+  await d1.waitForFunction(() => document.getElementById("tutorSessions")?.innerText.includes("Spoken English"), { timeout: 15000 });
+  await d1.evaluate(() => document.querySelectorAll("#tutorSessions details").forEach(x => { x.open = true; }));
+  const pSp = await d1.evaluate(() => document.getElementById("tutorSessions").innerText);
+  check("The parent sees the sentence, what she said and the pronunciation scores", pSp.includes("Say it like me: I would like three mangoes please")
+    && pSp.includes('Pronunciation check of "I would like three mangoes please": overall 71, accuracy 68, fluency 80, completeness 100 (out of 100); to practise: three'));
 }
 
 // Sign out, new password, remove login
