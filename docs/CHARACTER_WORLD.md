@@ -12,7 +12,7 @@ copies of any other platform's characters, avatars or islands.
 
 ## Phases
 1. **Avatar creator (built, in 3D):** every child makes their own avatar in their learning space and changes it whenever they like. It shows beside "Hello" in their space, on their tab in My children for their parents, and on My students for their teacher.
-2. **Companions (built):** Zippy the Fox (loves exploring), Ollie the Owl (loves knowing things), Piko the Panda (cheers you on) and Lumi the Dragon (loves imagining). Stars, gems and trophies for effort and learning milestones come later.
+2. **Companions (built):** Zippy the Fox (loves exploring), Ollie the Owl (loves knowing things), Piko the Panda (cheers you on) and Lumi the Dragon (loves imagining), plus Billo the Cat (loves puzzles) and Kachu the Turtle (takes it step by step), added at the owner's ask on 26 Dec 2026. Billo and Kachu are Urdu-flavoured names (billi, cat; kachhua, turtle). Stars, gems and trophies for effort and learning milestones come later.
 3. **Zivora Island (built, in 3D):** one island with seven learning zones that open learning in that subject (moved ahead of the room at the owner's ask, "Start the island", 24 Dec 2026).
 4. **Rewards (built):** each of the nine effort badges on My home unlocks something new for the avatar (owner's ask, "Start the rewards", 24 Dec 2026).
 5. The child's own room to decorate, with their achievements and projects.
@@ -38,7 +38,7 @@ Each phase is a separate piece of work and goes live only with the owner's yes.
 ## Phase 2 in detail: companions
 - Each child picks one buddy in My avatar ("My buddy" tab) and can change it any time. The buddy stands beside their avatar on the 3D stage, bobs, blinks (Zippy wags his tail, Lumi's sparkle spins), and shows on My home with one friendly line a day.
 - The lines are fixed in `frontend/avatar-core.js` (three per companion, picked by the date). They are about curiosity, effort and imagination, never about marks, results or levels, and never compare children. The AI tutor's teaching stays separate from the companions.
-- The choice is kept in the avatar's look (`companion`: none, zippy, ollie, piko or lumi) in `learner_avatars`, so there is no new table. Children who haven't picked one see "Pick a buddy" on My home.
+- The choice is kept in the avatar's look (`companion`: none, zippy, ollie, piko, lumi, billo or kachu) in `learner_avatars`, so there is no new table. Children who haven't picked one see "Pick a buddy" on My home.
 - Built in 3D by `buildCompanion()` in `frontend/avatar3d-core.js` (Zivora's own designs from simple shapes), with a 2D face for devices without WebGL 2.
 
 ## Phase 3 in detail: Zivora Island
