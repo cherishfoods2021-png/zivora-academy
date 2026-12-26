@@ -71,8 +71,8 @@ test("the avatar has eyes to blink and a right arm to wave", () => {
   assert.equal(calm.eyes.length, 0);
 });
 
-test("the four companions build, blink and stay light; none means no companion", () => {
-  for (const id of ["zippy", "ollie", "piko", "lumi"]) {
+test("the six companions build, blink and stay light; none means no companion", () => {
+  for (const id of ["zippy", "ollie", "piko", "lumi", "billo", "kachu"]) {
     const c = buildCompanion(T, id);
     assert.ok(c && finite(c.root), id);
     assert.equal(c.eyes.length, 2, id);
